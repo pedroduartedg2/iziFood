@@ -1,6 +1,8 @@
 // WhatsApp, Instagram e afins não rodam o app: só leem as etiquetas do HTML.
 // O vercel.json manda para cá apenas esses robôs, e devolvemos nome, descrição e logo da loja.
 
+import { CHAVE_PADRAO, URL_PADRAO } from "../src/projeto.js";
+
 declare const process: { env: Record<string, string | undefined> };
 
 const escapar = (texto: string) =>
@@ -9,13 +11,13 @@ const escapar = (texto: string) =>
 export async function GET(pedido: Request): Promise<Response> {
   const { searchParams, origin } = new URL(pedido.url);
   const slug = searchParams.get("slug") ?? "";
-  const banco = process.env.VITE_SUPABASE_URL;
-  const chave = process.env.VITE_SUPABASE_KEY;
+  const banco = process.env.VITE_SUPABASE_URL || URL_PADRAO;
+  const chave = process.env.VITE_SUPABASE_KEY || CHAVE_PADRAO;
 
   let titulo = "iziFood";
   let descricao = "Peça nas lojas da sua cidade.";
   let imagem = `${origin}/icone-512.png`;
-  if (banco && chave && /^[a-z0-9-]{3,40}$/.test(slug)) {
+  if (/^[a-z0-9-]{3,40}$/.test(slug)) {
     try {
       const resposta = await fetch(`${banco}/rest/v1/rpc/ver_loja`, {
         method: "POST",

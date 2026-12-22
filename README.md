@@ -66,16 +66,17 @@ As regras ficam em `supabase/migrations`. O app nunca escreve direto em `pedidos
    npx supabase login
    npx supabase link
    npx supabase db push
+   npx supabase functions deploy enviar-push
    ```
 
-3. Copie `.env.example` para `.env.local` e preencha a URL e a chave pública do projeto.
+3. Coloque a URL e a chave pública do projeto em `src/projeto.ts`. Para usar outro projeto só no seu computador, copie `.env.example` para `.env.local`.
 4. Rode com `npm run dev`. Loja e entregador precisam de navegadores ou perfis separados para testar no mesmo computador.
-5. Publique a pasta `dist` (gerada por `npm run build`) em qualquer hospedagem estática com HTTPS, com as mesmas variáveis do `.env.local`.
-6. No Supabase, em Authentication > URL Configuration, coloque em Site URL o endereço publicado com `/painel` no final.
+5. Publique a pasta `dist` (gerada por `npm run build`) em qualquer hospedagem estática com HTTPS.
+6. No Supabase, em Authentication > URL Configuration, coloque em Site URL o endereço publicado com `/painel` no final e, em Redirect URLs, o mesmo endereço com `/**`.
 
 A hospedagem precisa devolver `index.html` para qualquer caminho. Para Vercel e Netlify isso já está configurado no repositório.
 
-O e-mail padrão do Supabase tem limite baixo de envio. Antes de abrir para o público, configure um SMTP próprio em Authentication.
+O e-mail padrão do Supabase só chega para quem é da equipe do projeto. Para outras pessoas criarem conta, configure um SMTP próprio em Authentication ou, só para testar, desligue a confirmação de e-mail.
 
 ## Aprovar cadastros
 
@@ -89,26 +90,14 @@ insert into privado.administradores select id from auth.users where email = 'SEU
 
 Sem esta parte, os avisos chegam só com o app aberto.
 
-1. Gere as chaves:
+No SQL Editor, conte ao banco onde está a função e faça a primeira chamada, que cria as chaves:
 
-   ```bash
-   npx web-push generate-vapid-keys
-   ```
+```sql
+select vault.create_secret('https://SEU-PROJETO.supabase.co/functions/v1/enviar-push', 'push_url');
+select net.http_post(url := 'https://SEU-PROJETO.supabase.co/functions/v1/enviar-push');
+```
 
-2. Coloque a chave pública em `VITE_VAPID_PUBLICA` e gere o app de novo.
-3. Invente um segredo longo e publique a função:
-
-   ```bash
-   npx supabase secrets set VAPID_PUBLICA=... VAPID_PRIVADA=... VAPID_CONTATO=mailto:voce@exemplo.com PUSH_SEGREDO=...
-   npx supabase functions deploy enviar-push
-   ```
-
-4. No SQL Editor, conte ao banco onde está a função, com o mesmo segredo:
-
-   ```sql
-   select vault.create_secret('https://SEU-PROJETO.supabase.co/functions/v1/enviar-push', 'push_url');
-   select vault.create_secret('O_MESMO_PUSH_SEGREDO', 'push_segredo');
-   ```
+A resposta "não autorizado" nessa chamada é esperada. Os segredos nascem no servidor e ficam no Vault, então não há nada para copiar.
 
 No iPhone, notificação só funciona com o app adicionado à Tela de Início (iOS 16.4 ou mais novo).
 

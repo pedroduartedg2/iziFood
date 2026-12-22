@@ -1,11 +1,10 @@
 import { createClient } from "@supabase/supabase-js";
+import { CHAVE_PADRAO, URL_PADRAO } from "../projeto";
 
-const url: string | undefined = import.meta.env.VITE_SUPABASE_URL;
-const chave: string | undefined = import.meta.env.VITE_SUPABASE_KEY;
-
-export const configurado = Boolean(url && chave);
-// Sem configuração o App mostra as instruções e nunca chega a usar este cliente.
-export const supabase = createClient(url || "http://localhost", chave || "ausente");
+export const supabase = createClient(
+  import.meta.env.VITE_SUPABASE_URL || URL_PADRAO,
+  import.meta.env.VITE_SUPABASE_KEY || CHAVE_PADRAO,
+);
 
 /** Chama uma função do banco e lança um Error com a mensagem em português que ela devolve. */
 export async function chamar<T = void>(funcao: string, parametros: Record<string, unknown> = {}): Promise<T> {

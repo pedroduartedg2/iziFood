@@ -8,14 +8,30 @@ const env = (nome: string) => {
   return valor;
 };
 
-const segredo = env("PUSH_SEGREDO");
-webpush.setVapidDetails(env("VAPID_CONTATO"), env("VAPID_PUBLICA"), env("VAPID_PRIVADA"));
-
 const banco = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), {
   auth: { persistSession: false },
 });
 
+// Na primeira chamada cria o par de chaves do Web Push. Depois usa sempre o que está no Vault.
+async function configurar(): Promise<string> {
+  const ler = async (parametros = {}) => {
+    const { data, error } = await banco.rpc("segredos_push", parametros);
+    if (error) throw error;
+    return data as { segredo: string | null; chaves: { publica: string; privada: string } | null };
+  };
+  let { segredo, chaves } = await ler();
+  if (!segredo) throw new Error("Falta push_segredo no Vault");
+  if (!chaves) {
+    const { publicKey, privateKey } = webpush.generateVAPIDKeys();
+    ({ chaves } = await ler({ p_chaves: { publica: publicKey, privada: privateKey } }));
+  }
+  webpush.setVapidDetails("https://izi-food.vercel.app", chaves!.publica, chaves!.privada);
+  return segredo;
+}
+let segredo: string | undefined;
+
 Deno.serve(async (req) => {
+  segredo ??= await configurar();
   if (req.headers.get("x-segredo") !== segredo) return new Response("não autorizado", { status: 401 });
 
   const { avisos: ids } = (await req.json()) as { avisos: number[] };

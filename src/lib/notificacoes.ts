@@ -1,8 +1,6 @@
 import { chamar } from "./supabase";
 import type { Aviso } from "./tipos";
 
-const VAPID: string | undefined = import.meta.env.VITE_VAPID_PUBLICA;
-
 export type SituacaoNotificacao = "ativa" | "pedir" | "bloqueada" | "instalar" | "indisponivel";
 
 export function situacaoNotificacao(): SituacaoNotificacao {
@@ -19,11 +17,13 @@ const bytes = (base64url: string) =>
 
 /** Liga este aparelho ao usuário atual, para o push chegar mesmo com o app fechado. */
 export async function registrarAparelho() {
-  if (situacaoNotificacao() !== "ativa" || !VAPID || !("PushManager" in window)) return;
+  if (situacaoNotificacao() !== "ativa" || !("PushManager" in window)) return;
+  const chave = await chamar<string | null>("chave_push");
+  if (!chave) return;
   const sw = await navigator.serviceWorker.ready;
   const inscricao =
     (await sw.pushManager.getSubscription()) ??
-    (await sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(VAPID) }));
+    (await sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(chave) }));
   const { endpoint, keys } = inscricao.toJSON();
   await chamar("registrar_dispositivo", { p_endpoint: endpoint, p_p256dh: keys?.p256dh, p_auth: keys?.auth });
 }
