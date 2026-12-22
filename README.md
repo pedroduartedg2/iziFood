@@ -113,6 +113,8 @@ npm run banco
 npm run banco:testar
 ```
 
+O GitHub faz o mesmo a cada envio (`.github/workflows/testes.yml`): monta o app e testa o banco do zero.
+
 ## Ainda não tem
 
 - Confirmação automática do Pix e cartão pelo app: a loja confere o Pix, e o cartão passa na entrega. Automatizar exige conta em um provedor de pagamento.
