@@ -1,51 +1,30 @@
 import { Check, MessageCircle } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
 import { BotaoAcao, Carregando, Vazio } from "../../componentes/Base";
+import { faltaPix, mensagem } from "../../lib/acompanhamento";
+import { gravarSacola, lerPedidos } from "../../lib/aparelho";
 import { linkWhatsApp, quando, reais } from "../../lib/formato";
+import { tocar } from "../../lib/notificacoes";
 import { chamar } from "../../lib/supabase";
 import { type Acompanhamento, finalizado, ROTULO_VEICULO } from "../../lib/tipos";
 import logo from "../../logo.svg";
+import { PagarPix } from "./PagarPix";
 
 const INTERVALO = 10_000;
 
-const ETAPAS = ["Pedido enviado", "Loja confirmou", "Entregador a caminho da loja", "Saiu para entrega", "Entregue"];
-
-/** Quantas etapas já aconteceram. */
-function progresso(p: Acompanhamento) {
-  if (p.status === "entregue") return 5;
-  if (p.status === "coletado") return 4;
-  if (p.status === "aceito" || p.status === "na_loja") return 3;
-  return p.confirmado ? 2 : 1;
-}
-
-function mensagem(p: Acompanhamento): { titulo: string; texto: string } {
-  const entregador = p.entregador_nome ?? "O entregador";
-  switch (p.status) {
-    case "recebido":
-      return p.confirmado
-        ? { titulo: "Pedido em preparo", texto: `${p.loja_nome} confirmou e está preparando.` }
-        : { titulo: "Esperando a loja", texto: `${p.loja_nome} vai confirmar seu pedido em instantes.` };
-    case "buscando":
-      return {
-        titulo: p.pronto ? "Pedido pronto" : "Pedido em preparo",
-        texto: "A loja já está chamando um entregador.",
-      };
-    case "aceito":
-      return { titulo: "Entregador a caminho da loja", texto: `${entregador} vai buscar seu pedido.` };
-    case "na_loja":
-      return { titulo: "Entregador na loja", texto: `${entregador} está pegando seu pedido.` };
-    case "coletado":
-      return { titulo: "Seu pedido está a caminho", texto: `${entregador} está indo até você.` };
-    case "entregue":
-      return { titulo: "Pedido entregue", texto: "Bom apetite!" };
-    case "nao_entregue":
-      return { titulo: "Não conseguimos entregar", texto: "Fale com a loja para resolver." };
-    case "cancelado":
-      return p.confirmado
-        ? { titulo: "Pedido cancelado", texto: "Se tiver dúvida, fale com a loja." }
-        : { titulo: "Pedido cancelado", texto: "Ele não foi confirmado e nada será cobrado." };
-  }
+/** Etapas do pedido e quantas já aconteceram. */
+function etapas(p: Acompanhamento) {
+  const pix = p.pagamento === "pix";
+  const nomes = ["Pedido enviado", "Loja aceitou", ...(pix ? ["Pix recebido"] : []), "Entregador a caminho da loja", "Saiu para entrega", "Entregue"];
+  const antes = pix ? 1 : 0;
+  const feitas =
+    p.status === "entregue" ? 5 + antes
+    : p.status === "coletado" ? 4 + antes
+    : p.status === "aceito" || p.status === "na_loja" ? 3 + antes
+    : !p.confirmado ? 1
+    : pix && p.pix_confirmado ? 3 : 2;
+  return { nomes, feitas };
 }
 
 export function Acompanhar() {
@@ -64,6 +43,21 @@ export function Acompanhar() {
     }
   }, [token]);
 
+  const titulo = pedido ? mensagem(pedido).titulo : "";
+  const anterior = useRef("");
+  useEffect(() => {
+    if (!titulo) return;
+    // Quem deixou a página aberta em outra aba percebe a mudança.
+    document.title = `${titulo} | iziFood`;
+    if (anterior.current && anterior.current !== titulo) {
+      tocar();
+      navigator.vibrate?.(200);
+    }
+    anterior.current = titulo;
+    return () => void (document.title = "iziFood");
+  }, [titulo]);
+
+  const navegar = useNavigate();
   const encerrado = pedido ? finalizado(pedido.status) : pedido === null;
   useEffect(() => {
     if (encerrado) return;
@@ -86,13 +80,21 @@ export function Acompanhar() {
     );
   }
 
-  const { titulo, texto } = mensagem(pedido);
-  const feitas = progresso(pedido);
+  const { texto } = mensagem(pedido);
+  const { nomes, feitas } = etapas(pedido);
+  const pagando = faltaPix(pedido) && pedido.pix;
   const interrompido = pedido.status === "cancelado" || pedido.status === "nao_entregue";
 
-  async function cancelar() {
+  function repetir() {
+    // O cardápio confere os itens e descarta o que não existe mais.
+    const feito = lerPedidos().find((p) => p.token === token);
+    if (feito) gravarSacola(feito.slug, feito.itens);
+    void navegar(`/loja/${pedido!.loja_slug}`);
+  }
+
+  async function agir(funcao: string) {
     try {
-      await chamar("cancelar_meu_pedido", { p_token: token });
+      await chamar(funcao, { p_token: token });
       await atualizar();
     } catch (e) {
       await atualizar();
@@ -103,7 +105,7 @@ export function Acompanhar() {
   return (
     <div className="painel">
       <header className="topo">
-        <Link to="/"><img src={logo} alt="iziFood" height={30} /></Link>
+        <Link className="logo" to="/"><img src={logo} alt="iziFood" height={30} /></Link>
         <small>nº {pedido.numero}, {quando(pedido.criado_em)}</small>
       </header>
       <main className="estreito">
@@ -113,9 +115,10 @@ export function Acompanhar() {
             <h1>{titulo}</h1>
             <p>{texto}</p>
           </div>
-          {!interrompido && (
+          {pagando && <PagarPix pedido={pedido} pix={pagando} aoInformar={() => agir("informar_pix")} />}
+          {!interrompido && !(pagando && !pedido.pix_informado) && (
             <ol className="etapas">
-              {ETAPAS.map((etapa, i) => (
+              {nomes.map((etapa, i) => (
                 <li key={etapa} className={i < feitas ? "feita" : ""} aria-current={i === feitas - 1 ? "step" : undefined}>
                   <span>{i < feitas && <Check aria-hidden />}</span>
                   {etapa}
@@ -130,11 +133,14 @@ export function Acompanhar() {
             </p>
           )}
           <div className="acoes">
+            {encerrado && pedido.loja_slug && (
+              <button className="botao principal" onClick={repetir}>Pedir de novo</button>
+            )}
             <a className="botao secundario" href={linkWhatsApp(pedido.loja_telefone)} target="_blank" rel="noreferrer">
               <MessageCircle /> Falar com a loja
             </a>
             {pedido.status === "recebido" && !pedido.confirmado && (
-              <BotaoAcao classe="texto" acao={cancelar}>Cancelar pedido</BotaoAcao>
+              <BotaoAcao classe="texto" acao={() => agir("cancelar_meu_pedido")}>Cancelar pedido</BotaoAcao>
             )}
           </div>
         </section>
@@ -144,7 +150,10 @@ export function Acompanhar() {
           <ul className="resumo-itens">
             {pedido.itens.map((i, n) => (
               <li key={n}>
-                <span>{i.quantidade}x {i.nome}{i.observacao && <small>{i.observacao}</small>}</span>
+                <span>
+                  {i.quantidade}x {i.nome}
+                  {(i.opcoes || i.observacao) && <small>{[i.opcoes, i.observacao].filter(Boolean).join(". ")}</small>}
+                </span>
                 <span>{reais(i.preco_centavos * i.quantidade)}</span>
               </li>
             ))}
@@ -154,12 +163,10 @@ export function Acompanhar() {
             <div><dt>Total</dt><dd>{reais(pedido.total_centavos)}</dd></div>
           </dl>
           <p>
-            Pagar na entrega com {pedido.pagamento === "dinheiro" ? "dinheiro" : "cartão"}
+            {pedido.pagamento === "pix" ? (pedido.pix_confirmado ? "Pago com Pix" : "Pagamento com Pix")
+              : `Pagar na entrega com ${pedido.pagamento === "dinheiro" ? "dinheiro" : "cartão"}`}
             {pedido.troco_centavos && `, troco para ${reais(pedido.troco_centavos)}`}.
           </p>
-          {encerrado && pedido.loja_slug && (
-            <Link className="botao principal" to={`/loja/${pedido.loja_slug}`}>Pedir de novo</Link>
-          )}
         </section>
       </main>
     </div>

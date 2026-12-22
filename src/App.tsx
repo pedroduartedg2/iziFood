@@ -3,12 +3,13 @@ import { useEffect, useState } from "react";
 import { Carregando, TelaMarca } from "./componentes/Base";
 import { supabase } from "./lib/supabase";
 import type { Perfil } from "./lib/tipos";
+import { Admin } from "./telas/Admin";
 import { Entrar, NovaSenha } from "./telas/Entrar";
 import { FormPerfil } from "./telas/FormPerfil";
 import { Painel } from "./telas/Painel";
 
 /** Área da loja e do entregador. */
-export default function App() {
+export default function App({ admin = false }: { admin?: boolean }) {
   const [sessao, setSessao] = useState<Session | null | undefined>();
   const [recuperando, setRecuperando] = useState(false);
   const [perfil, setPerfil] = useState<Perfil | null | undefined>();
@@ -43,6 +44,7 @@ export default function App() {
   if (sessao === undefined) return <Carregando />;
   if (recuperando && sessao) return <NovaSenha aoTerminar={() => setRecuperando(false)} />;
   if (!sessao) return <Entrar />;
+  if (admin) return <Admin />;
   if (perfil === undefined) return <Carregando texto={falhou ? "Sem conexão. Tentando de novo..." : undefined} />;
   if (perfil === null) {
     return (

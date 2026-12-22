@@ -34,6 +34,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="/loja/:slug" element={<PaginaLoja />} />
             <Route path="/pedido/:token" element={<Acompanhar />} />
             <Route path="/painel" element={<App />} />
+            <Route path="/admin" element={<App admin />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

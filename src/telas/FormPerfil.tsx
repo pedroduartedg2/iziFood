@@ -1,7 +1,8 @@
 import { Bike, Store } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Campo } from "../componentes/Base";
-import { formatarTelefone, telefoneValido } from "../lib/formato";
+import { CampoTelefone } from "../componentes/Campos";
+import { telefoneValido } from "../lib/formato";
 import { mensagemDeErro, supabase } from "../lib/supabase";
 import { type Perfil, ROTULO_VEICULO } from "../lib/tipos";
 
@@ -19,7 +20,7 @@ export function FormPerfil(props: { usuario: string; perfil: Perfil | null; aoSa
     const dados = new FormData(e.currentTarget);
     const texto = (nome: string) => String(dados.get(nome) ?? "").trim();
     const telefone = telefoneValido(texto("telefone"));
-    if (!telefone) return setErro("Digite o telefone com DDD, por exemplo (11) 99999-0000.");
+    if (!telefone) return setErro("Digite o celular com DDD, por exemplo (11) 99999-0000.");
     const linha = {
       nome: texto("nome"),
       telefone,
@@ -63,12 +64,7 @@ export function FormPerfil(props: { usuario: string; perfil: Perfil | null; aoSa
           <Campo rotulo={empresa ? "Nome do negócio" : "Seu nome"}>
             {(id) => <input id={id} name="nome" defaultValue={perfil?.nome} minLength={2} maxLength={80} required />}
           </Campo>
-          <Campo rotulo="Telefone com DDD">
-            {(id) => (
-              <input id={id} name="telefone" type="tel" autoComplete="tel-national" required
-                defaultValue={perfil ? formatarTelefone(perfil.telefone) : ""} />
-            )}
-          </Campo>
+          <CampoTelefone inicial={perfil?.telefone} />
           {empresa ? (
             <Campo rotulo="Endereço da coleta" dica="Rua, número e bairro. É para onde o entregador vai.">
               {(id) => (

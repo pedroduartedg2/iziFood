@@ -20,6 +20,25 @@ export function telefoneValido(texto: string): string | null {
 
 export const formatarTelefone = (d: string) => `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}`;
 
+/** Vai pondo parênteses e traço enquanto a pessoa digita. */
+export function mascararTelefone(texto: string) {
+  let d = soDigitos(texto);
+  if (d.length > 11 && d.startsWith("55")) d = d.slice(2);
+  d = d.slice(0, 11);
+  if (d.length < 3) return d;
+  if (d.length < 7) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}`;
+}
+
+/** 2490 vira "24,90", para preencher campos. */
+export const editavel = (centavos: number) => (centavos / 100).toFixed(2).replace(".", ",");
+
+export function haQuanto(iso: string) {
+  const minutos = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);
+  if (minutos < 1) return "agora";
+  return minutos < 60 ? `há ${minutos} min` : quando(iso);
+}
+
 const mesmoDia = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 export const ehHoje = (iso: string) => mesmoDia(new Date(iso), new Date());
 

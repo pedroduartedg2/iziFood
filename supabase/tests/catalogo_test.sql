@@ -68,13 +68,14 @@ set local role anon;
 select throws_ok($$ select * from produtos $$, '42501', null, 'cliente não lê tabelas');
 select throws_ok($$ select * from pedido_links $$, '42501', null, 'nem os links dos pedidos');
 select throws_ok($$ select confirmar_pedido(gen_random_uuid()) $$, '42501', null, 'nem confirma pedido');
-select is((select count(*)::int from listar_lojas()), 2, 'vê as lojas com produtos');
+select is((select count(*)::int from listar_lojas()), 0, 'loja em análise não aparece na lista');
 select is(jsonb_array_length(ver_loja('burger-do-ze') -> 'produtos'), 1, 'produto indisponível não aparece');
 select is(ver_loja('nao-existe'), null, 'loja inexistente devolve nulo');
 select throws_ok($$ select pede(21, 5700) $$, 'P0001', 'A loja está fechada agora.', 'loja fechada não recebe');
 
 reset role;
 update lojas set aberta = true;
+update perfis set situacao = 'aprovado';
 set local role anon;
 select throws_ok($$ select pede(21, 5000) $$, 'P0001', null, 'total diferente do real é recusado');
 select throws_ok($$ select pede(21, 3200, 1) $$, 'P0001', 'O pedido não chegou ao valor mínimo da loja.', 'respeita o mínimo');

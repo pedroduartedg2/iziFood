@@ -41,6 +41,10 @@ insert into perfis (id, tipo, nome, telefone, cidade, uf, veiculo) values
   (auth.uid(), 'entregador', 'Caio', '21999990003', 'Rio de Janeiro', 'RJ', 'moto');
 update perfis set online = true where id = auth.uid();
 
+reset role;
+update perfis set situacao = 'aprovado';
+set local role authenticated;
+
 -- Perfis
 select is((select count(*)::int from perfis), 1, 'cada um só vê o próprio perfil');
 select throws_ok($$ update perfis set tipo = 'empresa' where id = auth.uid() $$, '42501', null, 'tipo não muda');

@@ -27,6 +27,7 @@ export function Entrar() {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const [recado, setRecado] = useState("");
+  const [visivel, setVisivel] = useState(false);
 
   const trocar = (novo: Modo) => {
     setModo(novo);
@@ -68,14 +69,17 @@ export function Entrar() {
         {modo !== "recuperar" && (
           <Campo rotulo="Senha" dica={modo === "criar" ? "No mínimo 8 caracteres." : undefined}>
             {(id) => (
-              <input
-                id={id}
-                name="senha"
-                type="password"
-                autoComplete={modo === "criar" ? "new-password" : "current-password"}
-                minLength={modo === "criar" ? 8 : undefined}
-                required
-              />
+              <span className="senha">
+                <input
+                  id={id}
+                  name="senha"
+                  type={visivel ? "text" : "password"}
+                  autoComplete={modo === "criar" ? "new-password" : "current-password"}
+                  minLength={modo === "criar" ? 8 : undefined}
+                  required
+                />
+                <button type="button" onClick={() => setVisivel(!visivel)}>{visivel ? "Esconder" : "Mostrar"}</button>
+              </span>
             )}
           </Campo>
         )}

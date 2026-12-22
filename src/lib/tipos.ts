@@ -9,7 +9,16 @@ export type Status =
   | "cancelado";
 
 export type Veiculo = "moto" | "bicicleta" | "carro" | "a_pe";
-export type Pagamento = "pago" | "dinheiro" | "cartao";
+export type Pagamento = "pago" | "dinheiro" | "cartao" | "pix";
+
+/** Tamanho, adicional ou bairro: um nome e um preço. */
+export interface Opcao {
+  nome: string;
+  preco_centavos: number;
+}
+
+/** Sete dias a partir de domingo. null no dia: fechado. */
+export type Horarios = ({ abre: string; fecha: string } | null)[];
 
 export interface Perfil {
   id: string;
@@ -22,6 +31,7 @@ export interface Perfil {
   veiculo: Veiculo | null;
   placa: string | null;
   online: boolean;
+  situacao: "pendente" | "aprovado" | "bloqueado";
 }
 
 export interface Pedido {
@@ -29,6 +39,8 @@ export interface Pedido {
   origem: "manual" | "catalogo";
   /** null enquanto a loja não aceita um pedido do catálogo. */
   confirmado_em: string | null;
+  pix_informado_em: string | null;
+  pix_confirmado_em: string | null;
   numero: number;
   status: Status;
   pronto: boolean;
@@ -61,7 +73,7 @@ export interface Pedido {
 
 export interface Aviso {
   id: number;
-  pedido_id: string;
+  pedido_id: string | null;
   tipo: string;
   titulo: string;
   corpo: string;
@@ -82,8 +94,10 @@ export const ROTULO_STATUS: Record<Status, string> = {
 
 /** O que a loja lê no cartão: "recebido" muda de sentido quando o pedido vem do catálogo. */
 export function rotuloParaLoja(p: Pedido) {
+  if (p.status === "aceito") return "Entregador a caminho";
   if (p.status !== "recebido") return ROTULO_STATUS[p.status];
-  return p.confirmado_em ? "Em preparo" : "Pedido novo";
+  if (!p.confirmado_em) return "Pedido novo";
+  return p.pagamento === "pix" && !p.pix_confirmado_em ? "Esperando o Pix" : "Em preparo";
 }
 
 export interface Loja {
@@ -93,6 +107,11 @@ export interface Loja {
   categoria: string;
   taxa_centavos: number;
   minimo_centavos: number;
+  /** Vazio: taxa única para a cidade toda. */
+  bairros: Opcao[];
+  /** null: abre e fecha à mão. */
+  horarios: Horarios | null;
+  chave_pix: string | null;
   aberta: boolean;
 }
 
@@ -103,12 +122,23 @@ export interface Produto {
   categoria: string;
   preco_centavos: number;
   foto: string | null;
+  /** Com tamanhos, o preço de cada um substitui preco_centavos, que guarda o menor. */
+  tamanhos: Opcao[];
+  adicionais: Opcao[];
   disponivel: boolean;
 }
 
 /** Loja como aparece na lista pública. */
-export interface LojaResumo extends Omit<Loja, "id"> {
+export interface LojaResumo {
+  slug: string;
   nome: string;
+  descricao: string | null;
+  categoria: string;
+  taxa_centavos: number;
+  taxa_varia: boolean;
+  aberta: boolean;
+  /** "hoje às 18:00", quando fechada e com horário automático. */
+  abre: string | null;
   cidade: string;
   uf: string;
   cidade_chave: string;
@@ -116,7 +146,9 @@ export interface LojaResumo extends Omit<Loja, "id"> {
 }
 
 /** Loja aberta pelo cliente, só com os produtos disponíveis. */
-export interface Cardapio extends Omit<Loja, "id"> {
+export interface Cardapio extends Omit<Loja, "id" | "chave_pix"> {
+  aceita_pix: boolean;
+  abre: string | null;
   nome: string;
   cidade: string;
   uf: string;
@@ -138,7 +170,17 @@ export interface Acompanhamento {
   total_centavos: number;
   pagamento: Pagamento;
   troco_centavos: number | null;
-  itens: { nome: string; quantidade: number; preco_centavos: number; observacao: string | null }[];
+  pix_informado: boolean;
+  pix_confirmado: boolean;
+  /** Só vem quando é hora de pagar. */
+  pix: { chave: string; nome: string; cidade: string } | null;
+  itens: {
+    nome: string;
+    opcoes: string | null;
+    quantidade: number;
+    preco_centavos: number;
+    observacao: string | null;
+  }[];
 }
 
 export const ROTULO_VEICULO: Record<Veiculo, string> = {

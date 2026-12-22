@@ -4,6 +4,8 @@ export interface ItemSacola {
   produto_id: string;
   quantidade: number;
   observacao: string;
+  tamanho: string | null;
+  adicionais: string[];
 }
 
 export interface DadosCliente {
@@ -17,7 +19,9 @@ export interface DadosCliente {
 export interface PedidoFeito {
   token: string;
   loja: string;
+  slug: string;
   quando: string;
+  itens: ItemSacola[];
 }
 
 function ler<T>(chave: string, padrao: T): T {

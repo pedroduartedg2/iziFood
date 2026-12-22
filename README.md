@@ -8,6 +8,7 @@ O cliente pede pelo catálogo da loja, a loja aceita e chama um entregador, e o 
 | `/loja/nome-da-loja` | cliente: cardápio e sacola, é o link que a loja divulga |
 | `/pedido/...` | cliente: acompanha o pedido, sem precisar de conta |
 | `/painel` | loja e entregador, com login |
+| `/admin` | quem opera o iziFood: aprova e bloqueia cadastros |
 
 ## Como funciona
 
@@ -22,6 +23,8 @@ O cliente pede pelo catálogo da loja, a loja aceita e chama um entregador, e o 
 | `cancelado` | loja cancela, até a coleta | entregador |
 
 Pedido do catálogo espera a loja aceitar ou recusar. Até lá, o cliente pode cancelar, e o painel aberto toca de tempos em tempos.
+
+No Pix, o cliente recebe o código com o valor pronto quando a loja aceita, e o dinheiro cai direto na chave da loja. A loja confere no banco dela e toca em "Recebi o Pix". Só depois disso pode chamar o entregador.
 
 A loja também pode marcar o pedido como pronto (avisa o entregador), e o entregador pode desistir até a coleta (avisa a loja e chama outros).
 
@@ -55,6 +58,14 @@ As regras ficam em `supabase/migrations`. O app nunca escreve direto em `pedidos
 A hospedagem precisa devolver `index.html` para qualquer caminho. Para Vercel e Netlify isso já está configurado no repositório.
 
 O e-mail padrão do Supabase tem limite baixo de envio. Antes de abrir para o público, configure um SMTP próprio em Authentication.
+
+## Aprovar cadastros
+
+Loja só aparece no catálogo, e entregador só recebe entrega, depois de aprovado em `/admin`. Para liberar a sua conta, crie o login no app e rode no SQL Editor:
+
+```sql
+insert into privado.administradores select id from auth.users where email = 'SEU_EMAIL';
+```
 
 ## Ligar o push
 
@@ -94,8 +105,6 @@ npm run banco:testar
 
 ## Ainda não tem
 
-- Pagamento online ou Pix: o cliente paga na entrega, com cartão ou dinheiro.
-- Aprovação de lojas e entregadores: qualquer pessoa pode se cadastrar.
-- Horário de funcionamento: a loja abre e fecha à mão.
-- Adicionais e tamanhos de produto: o cliente escreve na observação.
-- Área de entrega: a taxa é única para a cidade toda.
+- Confirmação automática do Pix e cartão pelo app: a loja confere o Pix, e o cartão passa na entrega. Automatizar exige conta em um provedor de pagamento.
+- Aviso para o cliente com a página fechada: ele acompanha pelo link do pedido.
+- Repasse da taxa ao entregador: a loja acerta com ele por fora.
