@@ -142,6 +142,20 @@ section.cartao { width: 100%; max-width: 480px; margin: auto; }
 .entregador div { display: grid; }
 .entregador div span { font-size: .85rem; color: var(--cinza); }
 
+.vendas { display: grid; gap: 14px; }
+.vendas .cartao .taxa small { font-size: .8rem; }
+.barras { display: flex; height: 150px; }
+.barras button { flex: 1 1 0; min-width: 0; padding: 0; display: grid; grid-template-rows: 1fr 20px; justify-items: center; }
+.barras span { width: 100%; padding: 0 1px; height: 100%; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--linha); }
+.barras i { width: 100%; max-width: 24px; border-radius: 4px 4px 0 0; background: var(--marca); opacity: .45; }
+.barras [aria-pressed="true"] i { opacity: 1; }
+.barras small { font-size: .75rem; white-space: nowrap; line-height: 20px; }
+.barras [aria-pressed="true"] small { color: var(--tinta); font-weight: 600; }
+.ranking { display: grid; gap: 14px; }
+.ranking li { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 12px; align-items: baseline; }
+.ranking b, .ranking small { font-variant-numeric: tabular-nums; text-align: right; }
+.ranking b { min-width: 2.2em; }
+.ranking i { grid-column: 1 / -1; height: 8px; border-radius: 0 4px 4px 0; background: var(--marca); }
 .vazio { padding: 48px 16px; text-align: center; display: grid; gap: 6px; justify-items: center; }
 .vazio p { color: var(--cinza); max-width: 36ch; }
 .resumo { display: grid; padding: 18px; border-radius: var(--raio); background: var(--marca-escura); color: #fff; }

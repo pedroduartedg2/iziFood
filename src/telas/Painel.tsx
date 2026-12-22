@@ -15,6 +15,7 @@ import { Compartilhar, MeuCatalogo } from "./MeuCatalogo";
 import { MinhaLoja } from "./MinhaLoja";
 import { NovoPedido } from "./NovoPedido";
 import { JanelaPlano } from "./Plano";
+import { Vendas } from "./Vendas";
 
 type Aba = "pedidos" | "catalogo" | "historico" | "perfil";
 
@@ -377,13 +378,14 @@ export function Painel(props: {
     const hoje = historico.filter((p) => p.status === "entregue" && ehHoje(p.atualizado_em));
     const total = hoje.reduce((soma, p) => soma + (empresa ? (p.cliente?.valor_centavos ?? 0) : p.taxa_centavos), 0);
     if (!historico.length) return <Vazio titulo="Nada por aqui ainda">Os pedidos encerrados aparecem nesta tela.</Vazio>;
+    const ultimo = historico.reduce((m, p) => (p.atualizado_em > m ? p.atualizado_em : m), "");
     return (
       <>
-        <div className="resumo">
+        {papel === "dono" || papel === "gerente" ? <><Vendas empresa={perfil.id} versao={ultimo} /><h2>Pedidos encerrados</h2></> : <div className="resumo">
           <span>{empresa ? "Vendas de hoje" : "Ganhos de hoje"}</span>
           <b>{reais(total)}</b>
           <small>{hoje.length === 1 ? "1 entrega concluída" : `${hoje.length} entregas concluídas`}{empresa && ", já com a taxa de entrega"}</small>
-        </div>
+        </div>}
         <ul className="linhas">
           {historico.map((p) => <LinhaHistorico key={p.id} pedido={p} papel={perfil.tipo} />)}
         </ul>
