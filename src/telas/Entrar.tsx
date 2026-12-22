@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from "react";
+import { Link } from "react-router";
 import { Campo, TelaMarca } from "../componentes/Base";
 import { supabase } from "../lib/supabase";
 
@@ -38,7 +39,7 @@ export function Entrar() {
     const dados = new FormData(e.currentTarget);
     const email = String(dados.get("email")).trim();
     const password = String(dados.get("senha"));
-    const voltarPara = window.location.origin;
+    const voltarPara = `${window.location.origin}/painel`;
     setOcupado(true);
     setErro("");
     setRecado("");
@@ -86,6 +87,7 @@ export function Entrar() {
         {modo !== "entrar" && <button className="botao texto" onClick={() => trocar("entrar")}>Já tenho conta</button>}
         {modo !== "criar" && <button className="botao texto" onClick={() => trocar("criar")}>Criar conta</button>}
         {modo === "entrar" && <button className="botao texto" onClick={() => trocar("recuperar")}>Esqueci a senha</button>}
+        <Link className="botao texto" to="/">Quero fazer um pedido</Link>
       </div>
     </TelaMarca>
   );

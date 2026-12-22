@@ -1,20 +1,27 @@
 # iziFood
 
-App que liga o negócio ao entregador. A loja registra o pedido e chama; o primeiro entregador online da cidade que aceitar busca na loja e leva ao cliente. Cada etapa avisa o outro lado na hora.
+O cliente pede pelo catálogo da loja, a loja aceita e chama um entregador, e o primeiro entregador online da cidade que aceitar busca e entrega. Cada etapa avisa quem precisa saber.
 
-Este é o primeiro passo. O próximo é o catálogo, onde o cliente final faz o pedido.
+| Endereço | Para quem |
+| --- | --- |
+| `/` | cliente: lista de lojas |
+| `/loja/nome-da-loja` | cliente: cardápio e sacola, é o link que a loja divulga |
+| `/pedido/...` | cliente: acompanha o pedido, sem precisar de conta |
+| `/painel` | loja e entregador, com login |
 
 ## Como funciona
 
 | Etapa | Quem faz | Quem é avisado |
 | --- | --- | --- |
-| `recebido` | loja salva o pedido | ninguém |
+| `recebido` | cliente pede pelo catálogo, ou loja registra à mão | loja, se veio do catálogo |
 | `buscando` | loja chama entregador | entregadores online da cidade |
 | `aceito` | entregador aceita | loja |
 | `na_loja` | entregador chega para coletar | loja |
 | `coletado` | entregador sai com o pedido | loja |
 | `entregue` ou `nao_entregue` | entregador encerra | loja |
 | `cancelado` | loja cancela, até a coleta | entregador |
+
+Pedido do catálogo espera a loja aceitar ou recusar. Até lá, o cliente pode cancelar, e o painel aberto toca de tempos em tempos.
 
 A loja também pode marcar o pedido como pronto (avisa o entregador), e o entregador pode desistir até a coleta (avisa a loja e chama outros).
 
@@ -26,7 +33,7 @@ Antes de aceitar, o entregador vê só a loja, o bairro, a taxa e a forma de pag
 - Banco, login e tempo real: Supabase
 - Notificação com o app fechado: Web Push, enviada pela função `enviar-push`
 
-As regras ficam em `supabase/migrations`. O app nunca escreve direto em `pedidos`, só chama funções como `aceitar_pedido`.
+As regras ficam em `supabase/migrations`. O app nunca escreve direto em `pedidos`, só chama funções como `aceitar_pedido`. Quem não tem login não lê nenhuma tabela, só usa as funções públicas do catálogo.
 
 ## Colocar no ar
 
@@ -43,7 +50,9 @@ As regras ficam em `supabase/migrations`. O app nunca escreve direto em `pedidos
 3. Copie `.env.example` para `.env.local` e preencha a URL e a chave pública do projeto.
 4. Rode com `npm run dev`. Loja e entregador precisam de navegadores ou perfis separados para testar no mesmo computador.
 5. Publique a pasta `dist` (gerada por `npm run build`) em qualquer hospedagem estática com HTTPS, com as mesmas variáveis do `.env.local`.
-6. No Supabase, em Authentication > URL Configuration, coloque o endereço publicado em Site URL.
+6. No Supabase, em Authentication > URL Configuration, coloque em Site URL o endereço publicado com `/painel` no final.
+
+A hospedagem precisa devolver `index.html` para qualquer caminho. Para Vercel e Netlify isso já está configurado no repositório.
 
 O e-mail padrão do Supabase tem limite baixo de envio. Antes de abrir para o público, configure um SMTP próprio em Authentication.
 
@@ -83,7 +92,10 @@ npm run banco
 npm run banco:testar
 ```
 
-## Para o catálogo
+## Ainda não tem
 
-- Criar as tabelas de produtos e uma função que registre o pedido com `origem = 'catalogo'` e `status = 'recebido'`, avisando a loja.
-- Daí em diante o fluxo já existe: a loja toca em "Chamar entregador".
+- Pagamento online ou Pix: o cliente paga na entrega, com cartão ou dinheiro.
+- Aprovação de lojas e entregadores: qualquer pessoa pode se cadastrar.
+- Horário de funcionamento: a loja abre e fecha à mão.
+- Adicionais e tamanhos de produto: o cliente escreve na observação.
+- Área de entrega: a taxa é única para a cidade toda.

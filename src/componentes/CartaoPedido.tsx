@@ -1,7 +1,7 @@
 import { MapPin, MessageCircle, Navigation, Phone, Store } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatarTelefone, linkMapa, linkWhatsApp, quando, reais } from "../lib/formato";
-import { type Pedido, type Perfil, ROTULO_STATUS, ROTULO_VEICULO } from "../lib/tipos";
+import { type Pedido, type Perfil, ROTULO_STATUS, ROTULO_VEICULO, rotuloParaLoja } from "../lib/tipos";
 
 function Contato({ nome, telefone }: { nome: string; telefone: string }) {
   return (
@@ -36,17 +36,17 @@ export function CartaoPedido(props: { pedido: Pedido; papel: Perfil["tipo"]; chi
   const paradaCliente = p.status === "coletado" ? "atual" : "";
 
   return (
-    <article className="cartao">
+    <article className={p.confirmado_em ? "cartao" : "cartao novo"}>
       <header>
         <div>
           <strong className={`estado ${p.status}`}>
-            {entregador && p.status === "buscando" ? "Entrega disponível" : ROTULO_STATUS[p.status]}
+            {!entregador ? rotuloParaLoja(p) : p.status === "buscando" ? "Entrega disponível" : ROTULO_STATUS[p.status]}
           </strong>
           <small>nº {p.numero}, {quando(p.criado_em)}</small>
         </div>
         <div className="taxa">
-          <b>{reais(p.taxa_centavos)}</b>
-          <small>{entregador ? "você recebe" : "entrega"}</small>
+          <b>{reais(!entregador && cliente ? cliente.valor_centavos : p.taxa_centavos)}</b>
+          <small>{entregador ? "você recebe" : `entregador ${reais(p.taxa_centavos)}`}</small>
         </div>
       </header>
 

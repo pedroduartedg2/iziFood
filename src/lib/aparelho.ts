@@ -1,0 +1,50 @@
+// O cliente não tem conta: sacola, endereço e pedidos ficam só neste aparelho.
+
+export interface ItemSacola {
+  produto_id: string;
+  quantidade: number;
+  observacao: string;
+}
+
+export interface DadosCliente {
+  nome: string;
+  telefone: string;
+  endereco: string;
+  bairro: string;
+  complemento: string;
+}
+
+export interface PedidoFeito {
+  token: string;
+  loja: string;
+  quando: string;
+}
+
+function ler<T>(chave: string, padrao: T): T {
+  try {
+    return (JSON.parse(localStorage.getItem(chave) ?? "null") as T | null) ?? padrao;
+  } catch {
+    return padrao;
+  }
+}
+
+function gravar(chave: string, valor: unknown) {
+  try {
+    localStorage.setItem(chave, JSON.stringify(valor));
+  } catch {
+    // Navegação privada pode bloquear. O pedido funciona, só não fica lembrado.
+  }
+}
+
+export const lerSacola = (slug: string) => ler<ItemSacola[]>(`sacola:${slug}`, []);
+export const gravarSacola = (slug: string, itens: ItemSacola[]) => gravar(`sacola:${slug}`, itens);
+
+export const lerCliente = () => ler<Partial<DadosCliente>>("cliente", {});
+export const gravarCliente = (dados: DadosCliente) => gravar("cliente", dados);
+
+export const lerPedidos = () => ler<PedidoFeito[]>("pedidos", []);
+export const lembrarPedido = (pedido: PedidoFeito) =>
+  gravar("pedidos", [pedido, ...lerPedidos().filter((p) => p.token !== pedido.token)].slice(0, 10));
+
+export const lerCidade = () => ler("cidade", "");
+export const gravarCidade = (chave: string) => gravar("cidade", chave);

@@ -1,13 +1,14 @@
 import type { Session } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { Carregando, TelaMarca } from "./componentes/Base";
-import { configurado, supabase } from "./lib/supabase";
+import { supabase } from "./lib/supabase";
 import type { Perfil } from "./lib/tipos";
 import { Entrar, NovaSenha } from "./telas/Entrar";
 import { FormPerfil } from "./telas/FormPerfil";
 import { Painel } from "./telas/Painel";
 
-export function App() {
+/** Área da loja e do entregador. */
+export default function App() {
   const [sessao, setSessao] = useState<Session | null | undefined>();
   const [recuperando, setRecuperando] = useState(false);
   const [perfil, setPerfil] = useState<Perfil | null | undefined>();
@@ -39,17 +40,6 @@ export function App() {
     };
   }, [usuario]);
 
-  if (!configurado) {
-    return (
-      <TelaMarca>
-        <h1>Falta conectar o Supabase</h1>
-        <p>
-          Copie <code>.env.example</code> para <code>.env.local</code>, preencha a URL e a chave pública do projeto e
-          reinicie o app. O passo a passo está no README.
-        </p>
-      </TelaMarca>
-    );
-  }
   if (sessao === undefined) return <Carregando />;
   if (recuperando && sessao) return <NovaSenha aoTerminar={() => setRecuperando(false)} />;
   if (!sessao) return <Entrar />;

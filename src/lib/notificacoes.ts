@@ -41,7 +41,7 @@ let audio: AudioContext | undefined;
 // Navegadores só liberam som depois de um toque na tela.
 document.addEventListener("pointerdown", () => void (audio ??= new AudioContext()).resume(), { passive: true });
 
-function tocar() {
+export function tocar() {
   if (audio?.state !== "running") return;
   [660, 880].forEach((frequencia, i) => {
     const inicio = audio!.currentTime + i * 0.18;

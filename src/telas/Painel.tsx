@@ -1,17 +1,18 @@
-import { Bell, BellRing, ClipboardList, History, Plus, UserRound } from "lucide-react";
+import { Bell, BellRing, ClipboardList, History, Plus, UserRound, Utensils } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BotaoAcao, Carregando, Janela, Vazio } from "../componentes/Base";
 import { CartaoPedido, LinhaHistorico } from "../componentes/CartaoPedido";
 import { ehHoje, quando, reais } from "../lib/formato";
-import { desligarAparelho, registrarAparelho, situacaoNotificacao } from "../lib/notificacoes";
+import { desligarAparelho, registrarAparelho, situacaoNotificacao, tocar } from "../lib/notificacoes";
 import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
 import { type Pedido, type Perfil, finalizado } from "../lib/tipos";
 import { useDados } from "../lib/useDados";
 import logo from "../logo.svg";
 import { FormPerfil } from "./FormPerfil";
+import { MeuCatalogo } from "./MeuCatalogo";
 import { NovoPedido } from "./NovoPedido";
 
-type Aba = "pedidos" | "historico" | "perfil";
+type Aba = "pedidos" | "catalogo" | "historico" | "perfil";
 interface Confirmacao {
   titulo: string;
   texto: string;
@@ -81,13 +82,47 @@ export function Painel({ perfil, setPerfil }: { perfil: Perfil; setPerfil: (p: P
     await supabase.auth.signOut();
   }
 
-  const ativos = (pedidos ?? []).filter((p) => !finalizado(p.status));
+  const ativos = (pedidos ?? [])
+    .filter((p) => !finalizado(p.status))
+    .sort((a, b) => Number(Boolean(a.confirmado_em)) - Number(Boolean(b.confirmado_em)));
+  const novos = empresa ? ativos.filter((p) => !p.confirmado_em).length : 0;
+
+  // Um toque só passa batido na correria da cozinha: repete até a loja responder.
+  useEffect(() => {
+    if (!novos) return;
+    const alarme = setInterval(tocar, 8000);
+    return () => clearInterval(alarme);
+  }, [novos]);
+
   const historico = (pedidos ?? []).filter((p) => finalizado(p.status));
 
   function acoes(p: Pedido) {
     const id = { p_id: p.id };
     if (empresa) {
       const nome = p.entregador_nome;
+      if (!p.confirmado_em) {
+        return (
+          <>
+            <BotaoAcao classe="principal" acao={() => executar("confirmar_pedido", id)}>Aceitar pedido</BotaoAcao>
+            <BotaoAcao classe="secundario" acao={() => executar("chamar_entregador", id)}>
+              Aceitar e chamar entregador
+            </BotaoAcao>
+            <button
+              className="botao texto"
+              onClick={() =>
+                setConfirmacao({
+                  titulo: `Recusar o pedido nº ${p.numero}?`,
+                  texto: "O cliente verá que a loja não pôde atender.",
+                  botao: "Recusar pedido",
+                  acao: () => executar("cancelar_pedido", id),
+                })
+              }
+            >
+              Recusar
+            </button>
+          </>
+        );
+      }
       return (
         <>
           {p.status === "recebido" && (
@@ -228,6 +263,7 @@ export function Painel({ perfil, setPerfil }: { perfil: Perfil; setPerfil: (p: P
         <nav aria-label="Principal">
           {([
             ["pedidos", empresa ? "Pedidos" : "Entregas", ClipboardList],
+            ...(empresa ? ([["catalogo", "Catálogo", Utensils]] as const) : []),
             ["historico", "Histórico", History],
             ["perfil", "Perfil", UserRound],
           ] as const).map(([valor, nome, Icone]) => (
@@ -263,6 +299,7 @@ export function Painel({ perfil, setPerfil }: { perfil: Perfil; setPerfil: (p: P
         )}
 
         {aba === "pedidos" && telaPedidos()}
+        {aba === "catalogo" && <MeuCatalogo perfil={perfil} mostrar={mostrar} />}
         {aba === "historico" && telaHistorico()}
         {aba === "perfil" && (
           <section className="cartao">

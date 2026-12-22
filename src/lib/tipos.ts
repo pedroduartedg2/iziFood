@@ -26,6 +26,9 @@ export interface Perfil {
 
 export interface Pedido {
   id: string;
+  origem: "manual" | "catalogo";
+  /** null enquanto a loja não aceita um pedido do catálogo. */
+  confirmado_em: string | null;
   numero: number;
   status: Status;
   pronto: boolean;
@@ -67,7 +70,7 @@ export interface Aviso {
 }
 
 export const ROTULO_STATUS: Record<Status, string> = {
-  recebido: "Entregador não chamado",
+  recebido: "Em preparo",
   buscando: "Procurando entregador",
   aceito: "A caminho da loja",
   na_loja: "Na loja",
@@ -76,6 +79,67 @@ export const ROTULO_STATUS: Record<Status, string> = {
   nao_entregue: "Não entregue",
   cancelado: "Cancelado",
 };
+
+/** O que a loja lê no cartão: "recebido" muda de sentido quando o pedido vem do catálogo. */
+export function rotuloParaLoja(p: Pedido) {
+  if (p.status !== "recebido") return ROTULO_STATUS[p.status];
+  return p.confirmado_em ? "Em preparo" : "Pedido novo";
+}
+
+export interface Loja {
+  id: string;
+  slug: string;
+  descricao: string | null;
+  categoria: string;
+  taxa_centavos: number;
+  minimo_centavos: number;
+  aberta: boolean;
+}
+
+export interface Produto {
+  id: string;
+  nome: string;
+  descricao: string | null;
+  categoria: string;
+  preco_centavos: number;
+  foto: string | null;
+  disponivel: boolean;
+}
+
+/** Loja como aparece na lista pública. */
+export interface LojaResumo extends Omit<Loja, "id"> {
+  nome: string;
+  cidade: string;
+  uf: string;
+  cidade_chave: string;
+  foto: string | null;
+}
+
+/** Loja aberta pelo cliente, só com os produtos disponíveis. */
+export interface Cardapio extends Omit<Loja, "id"> {
+  nome: string;
+  cidade: string;
+  uf: string;
+  produtos: Omit<Produto, "disponivel">[];
+}
+
+export interface Acompanhamento {
+  numero: number;
+  status: Status;
+  confirmado: boolean;
+  pronto: boolean;
+  criado_em: string;
+  loja_nome: string;
+  loja_telefone: string;
+  loja_slug: string | null;
+  entregador_nome: string | null;
+  entregador_veiculo: Veiculo | null;
+  taxa_centavos: number;
+  total_centavos: number;
+  pagamento: Pagamento;
+  troco_centavos: number | null;
+  itens: { nome: string; quantidade: number; preco_centavos: number; observacao: string | null }[];
+}
 
 export const ROTULO_VEICULO: Record<Veiculo, string> = {
   moto: "Moto",

@@ -18,7 +18,8 @@ self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((janelas) => {
-      return janelas.length ? janelas[0].focus() : self.clients.openWindow("/");
+      const painel = janelas.find((j) => new URL(j.url).pathname.startsWith("/painel"));
+      return painel ? painel.focus() : self.clients.openWindow("/painel");
     }),
   );
 });

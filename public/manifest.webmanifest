@@ -1,9 +1,9 @@
 {
-  "name": "iziFood Entregas",
+  "name": "iziFood",
   "short_name": "iziFood",
   "lang": "pt-BR",
-  "id": "/",
-  "start_url": "/",
+  "id": "/painel",
+  "start_url": "/painel",
   "display": "standalone",
   "background_color": "#8b0303",
   "theme_color": "#8b0303",
