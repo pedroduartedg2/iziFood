@@ -1,0 +1,34 @@
+const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+export const reais = (centavos: number) => moeda.format(centavos / 100);
+
+/** "1.250,90", "1250.9" e "12" viram centavos. Devolve null se não for um valor. */
+export function paraCentavos(texto: string): number | null {
+  let t = texto.replace(/[R$\s]/g, "");
+  if (t.includes(",")) t = t.replaceAll(".", "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replaceAll(".", "");
+  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
+  return Math.round(Number(t) * 100);
+}
+
+export const soDigitos = (texto: string) => texto.replace(/\D/g, "");
+
+export function telefoneValido(texto: string): string | null {
+  let d = soDigitos(texto);
+  if (d.length > 11 && d.startsWith("55")) d = d.slice(2);
+  return d.length === 10 || d.length === 11 ? d : null;
+}
+
+export const formatarTelefone = (d: string) => `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}`;
+
+const mesmoDia = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+export const ehHoje = (iso: string) => mesmoDia(new Date(iso), new Date());
+
+export function quando(iso: string) {
+  const data = new Date(iso);
+  const hora = data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  return ehHoje(iso) ? hora : `${data.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}, ${hora}`;
+}
+
+export const linkMapa = (endereco: string) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(endereco)}`;
+export const linkWhatsApp = (telefone: string) => `https://wa.me/55${telefone}`;

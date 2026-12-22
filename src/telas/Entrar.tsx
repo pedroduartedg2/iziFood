@@ -1,0 +1,116 @@
+import { type FormEvent, useState } from "react";
+import { Campo, TelaMarca } from "../componentes/Base";
+import { supabase } from "../lib/supabase";
+
+type Modo = "entrar" | "criar" | "recuperar";
+
+const ERROS: Record<string, string> = {
+  invalid_credentials: "E-mail ou senha incorretos.",
+  user_already_exists: "Este e-mail já tem conta. Use a opção Entrar.",
+  email_exists: "Este e-mail já tem conta. Use a opção Entrar.",
+  email_not_confirmed: "Confirme seu e-mail pelo link que enviamos e tente de novo.",
+  weak_password: "Escolha uma senha mais forte.",
+  over_email_send_rate_limit: "Muitas tentativas. Espere alguns minutos.",
+  over_request_rate_limit: "Muitas tentativas. Espere alguns minutos.",
+};
+const traduzir = (codigo?: string) => ERROS[codigo ?? ""] ?? "Não deu certo agora. Confira sua internet e tente de novo.";
+
+const TEXTOS: Record<Modo, { titulo: string; botao: string }> = {
+  entrar: { titulo: "Entrar", botao: "Entrar" },
+  criar: { titulo: "Criar conta", botao: "Criar conta" },
+  recuperar: { titulo: "Recuperar senha", botao: "Enviar link" },
+};
+
+export function Entrar() {
+  const [modo, setModo] = useState<Modo>("entrar");
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState("");
+  const [recado, setRecado] = useState("");
+
+  const trocar = (novo: Modo) => {
+    setModo(novo);
+    setErro("");
+    setRecado("");
+  };
+
+  async function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const dados = new FormData(e.currentTarget);
+    const email = String(dados.get("email")).trim();
+    const password = String(dados.get("senha"));
+    const voltarPara = window.location.origin;
+    setOcupado(true);
+    setErro("");
+    setRecado("");
+    if (modo === "entrar") {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) setErro(traduzir(error.code));
+    } else if (modo === "criar") {
+      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: voltarPara } });
+      if (error) setErro(traduzir(error.code));
+      else if (!data.session) setRecado("Enviamos um link para o seu e-mail. Abra para confirmar a conta.");
+    } else {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: voltarPara });
+      if (error) setErro(traduzir(error.code));
+      else setRecado("Se este e-mail tiver conta, o link para trocar a senha chega em instantes.");
+    }
+    setOcupado(false);
+  }
+
+  return (
+    <TelaMarca>
+      <form onSubmit={enviar}>
+        <h1>{TEXTOS[modo].titulo}</h1>
+        <Campo rotulo="E-mail">
+          {(id) => <input id={id} name="email" type="email" autoComplete="email" required />}
+        </Campo>
+        {modo !== "recuperar" && (
+          <Campo rotulo="Senha" dica={modo === "criar" ? "No mínimo 8 caracteres." : undefined}>
+            {(id) => (
+              <input
+                id={id}
+                name="senha"
+                type="password"
+                autoComplete={modo === "criar" ? "new-password" : "current-password"}
+                minLength={modo === "criar" ? 8 : undefined}
+                required
+              />
+            )}
+          </Campo>
+        )}
+        {erro && <p className="erro" role="alert">{erro}</p>}
+        {recado && <p className="recado" role="status">{recado}</p>}
+        <button className="botao principal" disabled={ocupado}>{TEXTOS[modo].botao}</button>
+      </form>
+      <div className="alternativas">
+        {modo !== "entrar" && <button className="botao texto" onClick={() => trocar("entrar")}>Já tenho conta</button>}
+        {modo !== "criar" && <button className="botao texto" onClick={() => trocar("criar")}>Criar conta</button>}
+        {modo === "entrar" && <button className="botao texto" onClick={() => trocar("recuperar")}>Esqueci a senha</button>}
+      </div>
+    </TelaMarca>
+  );
+}
+
+export function NovaSenha({ aoTerminar }: { aoTerminar: () => void }) {
+  const [erro, setErro] = useState("");
+  return (
+    <TelaMarca>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const password = String(new FormData(e.currentTarget).get("senha"));
+          const { error } = await supabase.auth.updateUser({ password });
+          if (error) setErro(traduzir(error.code));
+          else aoTerminar();
+        }}
+      >
+        <h1>Nova senha</h1>
+        <Campo rotulo="Senha" dica="No mínimo 8 caracteres.">
+          {(id) => <input id={id} name="senha" type="password" autoComplete="new-password" minLength={8} required />}
+        </Campo>
+        {erro && <p className="erro" role="alert">{erro}</p>}
+        <button className="botao principal">Salvar senha</button>
+      </form>
+    </TelaMarca>
+  );
+}
