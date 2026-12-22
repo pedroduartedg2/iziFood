@@ -231,7 +231,7 @@ button.linha { width: 100%; text-align: left; align-items: center; }
 .barra-sacola .botao { width: 100%; max-width: 648px; }
 .barra-sacola b { margin-left: auto; }
 .escolher { display: grid; gap: 16px; }
-.escolher > .foto { width: 100%; height: 220px; }
+.escolher > .foto { width: 100%; height: min(300px, 40dvh); }
 .escolher label span { font-size: .87rem; font-weight: 600; }
 .adicionar { display: flex; gap: 12px; }
 .adicionar .botao { flex: 1; }
