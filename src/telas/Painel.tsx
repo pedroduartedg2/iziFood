@@ -1,7 +1,7 @@
 import { Bell, BellRing, Check, ClipboardList, History, Plus, Store, UserRound, Utensils } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { BotaoAcao, Carregando, Janela, Marca, Vazio } from "../componentes/Base";
+import { BotaoAcao, Carregando, Janela, Marca, Vazio, LinksLegais } from "../componentes/Base";
 import { CartaoEntregador, CartaoLoja, cobranca, LinhaHistorico, type Online } from "../componentes/CartaoPedido";
 import { ehHoje, quando, reais } from "../lib/formato";
 import { desligarAparelho, registrarAparelho, situacaoNotificacao, tocar } from "../lib/notificacoes";
@@ -486,6 +486,7 @@ export function Painel(props: {
             <div className="rodape">
               {administra && <Link className="botao secundario" to="/admin">Administrar o iziFood</Link>}
               <BotaoAcao classe="texto" acao={sair}>Sair da conta</BotaoAcao>
+              <LinksLegais />
             </div>
           </>
         )}

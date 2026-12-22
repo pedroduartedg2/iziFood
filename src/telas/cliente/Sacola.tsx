@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { Campo, Janela } from "../../componentes/Base";
+import { Aceite, Campo, Janela } from "../../componentes/Base";
 import { CampoDinheiro, CampoTelefone, Escolha } from "../../componentes/Campos";
 import { Quantidade } from "../../componentes/Quantidade";
 import { gravarCliente, type ItemSacola, lembrarPedido, lerCliente } from "../../lib/aparelho";
@@ -196,6 +196,7 @@ export function Sacola(props: {
           <button className="botao principal" disabled={ocupado || falta > 0 || !loja.aberta}>
             {ocupado ? "Enviando..." : "Fazer pedido"} {!ocupado && taxa !== null && <b>{reais(total)}</b>}
           </button>
+          <Aceite ao="Ao pedir" />
           <button type="button" className="botao texto" onClick={() => setFinalizando(false)}>Voltar para a sacola</button>
         </div>
       </form>

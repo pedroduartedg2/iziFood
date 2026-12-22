@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { Link } from "react-router";
-import { Campo, TelaMarca } from "../componentes/Base";
+import { Aceite, Campo, TelaMarca } from "../componentes/Base";
+import { VERSAO_TERMOS } from "../lib/legal";
 import { supabase } from "../lib/supabase";
 
 type Modo = "entrar" | "criar" | "recuperar";
@@ -49,7 +50,9 @@ export function Entrar({ aviso }: { aviso?: string }) {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setErro(traduzir(error.code));
     } else if (modo === "criar") {
-      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: voltarPara } });
+      const { data, error } = await supabase.auth.signUp({
+        email, password, options: { emailRedirectTo: voltarPara, data: { termos: VERSAO_TERMOS } },
+      });
       if (error) setErro(traduzir(error.code));
       else if (!data.session) setRecado("Enviamos um link para o seu e-mail. Abra para confirmar a conta.");
     } else {
@@ -88,6 +91,7 @@ export function Entrar({ aviso }: { aviso?: string }) {
         {erro && <p className="erro" role="alert">{erro}</p>}
         {recado && <p className="recado" role="status">{recado}</p>}
         <button className="botao principal" disabled={ocupado}>{TEXTOS[modo].botao}</button>
+        {modo === "criar" && <Aceite ao="Ao criar a conta" />}
       </form>
       <div className="alternativas">
         {modo !== "entrar" && <button className="botao texto" onClick={() => trocar("entrar")}>Já tenho conta</button>}

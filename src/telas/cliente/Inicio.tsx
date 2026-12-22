@@ -1,7 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Carregando, Marca, Vazio } from "../../componentes/Base";
+import { Carregando, LinksLegais, Marca, Vazio } from "../../componentes/Base";
 import { Foto } from "../../componentes/Foto";
 import { mensagem } from "../../lib/acompanhamento";
 import { gravarCidade, lerCidade, lerPedidos } from "../../lib/aparelho";
@@ -110,6 +110,7 @@ export function Inicio() {
             ))}
           </ul>
         )}
+        <LinksLegais />
       </main>
     </div>
   );

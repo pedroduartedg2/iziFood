@@ -11,6 +11,8 @@ import { PaginaLoja } from "./telas/cliente/PaginaLoja";
 
 // O cliente que só quer pedir não baixa o painel da loja.
 const App = lazy(() => import("./App"));
+const Termos = lazy(() => import("./telas/Legal").then((m) => ({ default: m.Termos })));
+const Privacidade = lazy(() => import("./telas/Legal").then((m) => ({ default: m.Privacidade })));
 
 if ("serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js");
 
@@ -23,6 +25,8 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/:slug" element={<PaginaLoja />} />
           <Route path="/loja/:slug" element={<PaginaLoja />} />
           <Route path="/pedido/:token" element={<Acompanhar />} />
+          <Route path="/termos" element={<Termos />} />
+          <Route path="/privacidade" element={<Privacidade />} />
           <Route path="/painel" element={<App />} />
           <Route path="/convite/:token" element={<App />} />
           <Route path="/admin" element={<App admin />} />

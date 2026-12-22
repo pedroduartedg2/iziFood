@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { Link } from "react-router";
 
 export const Carregando = ({ texto }: { texto?: string }) => (
   <div className="carregando" role="status">
@@ -16,6 +17,18 @@ export const Marca = ({ tamanho }: { tamanho?: "grande" | "mini" }) => (
     </svg>
     <span aria-hidden><b>izi</b>Food</span>
   </span>
+);
+
+export const LinksLegais = () => (
+  <p className="legais"><Link to="/termos">Termos de uso</Link><Link to="/privacidade">Privacidade</Link></p>
+);
+
+/** Abre em outra aba, para não perder o que a pessoa já preencheu. */
+export const Aceite = ({ ao }: { ao: string }) => (
+  <small className="aceite">
+    {ao}, você aceita os <a href="/termos" target="_blank" rel="noreferrer">termos de uso</a> e
+    a <a href="/privacidade" target="_blank" rel="noreferrer">política de privacidade</a>.
+  </small>
 );
 
 export const TelaMarca = ({ children }: { children: ReactNode }) => (

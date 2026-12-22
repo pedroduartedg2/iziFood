@@ -1,0 +1,239 @@
+import { type ReactNode, useEffect } from "react";
+import { Link } from "react-router";
+import { LinksLegais, Marca } from "../componentes/Base";
+import { ATUALIZADO_EM, DOCUMENTO, EMAIL, EMPRESA } from "../lib/legal";
+
+const contato = EMAIL
+  ? <>pelo e-mail <a href={`mailto:${EMAIL}`}>{EMAIL}</a></>
+  : "pelos canais de atendimento do iziFood";
+
+type Secao = [titulo: string, corpo: ReactNode];
+
+function Documento({ titulo, intro, secoes }: { titulo: string; intro: ReactNode; secoes: Secao[] }) {
+  useEffect(() => {
+    const antes = document.title;
+    document.title = `${titulo} | iziFood`;
+    window.scrollTo(0, 0);
+    return () => void (document.title = antes);
+  }, [titulo]);
+  return (
+    <div className="painel">
+      <header className="topo">
+        <Link className="logo" to="/"><Marca /></Link>
+      </header>
+      <main className="estreito documento">
+        <h1>{titulo}</h1>
+        <small>Atualizado em {ATUALIZADO_EM}. {EMPRESA}{DOCUMENTO && `, ${DOCUMENTO}`}</small>
+        {intro}
+        {secoes.map(([nome, corpo]) => (
+          <section key={nome}>
+            <h2>{nome}</h2>
+            {corpo}
+          </section>
+        ))}
+        <LinksLegais />
+      </main>
+    </div>
+  );
+}
+
+export function Termos() {
+  return (
+    <Documento
+      titulo="Termos de uso"
+      intro={
+        <p>
+          O iziFood liga quem quer pedir, as lojas e quem entrega. Ele é oferecido por {EMPRESA}. Ao criar uma conta ou
+          fazer um pedido, você concorda com estes termos. O uso dos seus dados está na{" "}
+          <Link to="/privacidade">Política de privacidade</Link>.
+        </p>
+      }
+      secoes={[
+        ["O papel de cada um", (
+          <ul>
+            <li><b>A loja</b> vende, prepara e responde pelos produtos, preços, prazos e pela nota fiscal.</li>
+            <li><b>O entregador</b> busca o pedido na loja e leva até o cliente. Ele é autônomo, escolhe quando fica online e quais entregas aceita.</li>
+            <li><b>O iziFood</b> oferece o catálogo, os pedidos e os avisos. Não prepara, não vende e não transporta os produtos.</li>
+          </ul>
+        )],
+        ["Para quem faz um pedido", (
+          <ul>
+            <li>Não precisa criar conta. Informe nome, celular e endereço corretos, para o pedido chegar.</li>
+            <li>O pedido vale depois que a loja aceita. Até lá, você pode cancelar pelo app.</li>
+            <li>Depois que a loja aceita, combine o cancelamento direto com ela. O telefone está na página do pedido.</li>
+            <li>Problemas com o pedido, trocas e devoluções são resolvidos com a loja. Se não conseguir, fale com a gente.</li>
+            <li>Seus direitos pelo Código de Defesa do Consumidor continuam valendo.</li>
+          </ul>
+        )],
+        ["Pagamento do pedido", (
+          <ul>
+            <li>Você paga direto à loja por Pix, ou na entrega com cartão ou dinheiro. O dinheiro não passa pelo iziFood.</li>
+            <li>No Pix, a loja confere o pagamento antes de seguir com o pedido. Confira o nome de quem recebe antes de pagar.</li>
+            <li>Se um pedido já pago for cancelado, quem devolve o valor é a loja.</li>
+          </ul>
+        )],
+        ["Para lojas", (
+          <ul>
+            <li>O cadastro passa por uma conferência antes de a loja aparecer no catálogo.</li>
+            <li>Mantenha preços, fotos, horários e disponibilidade corretos, e use só fotos que você pode usar.</li>
+            <li>Siga as regras sanitárias, fiscais e de defesa do consumidor. Bebida alcoólica só para maiores de 18 anos.</li>
+            <li>O valor da entrega é pago pela loja ao entregador, do jeito que os dois combinarem.</li>
+            <li>Quem é dono da loja responde pelas pessoas que convida para a equipe.</li>
+            <li>Use os dados dos clientes só para atender os pedidos.</li>
+          </ul>
+        )],
+        ["Para entregadores", (
+          <ul>
+            <li>É preciso ter 18 anos ou mais e, para carro ou moto, habilitação e documentos em dia.</li>
+            <li>O valor da entrega aparece antes de você aceitar. Quem paga é a loja.</li>
+            <li>Siga as leis de trânsito e cuide do pedido até a entrega.</li>
+            <li>Use o endereço e o telefone do cliente só para fazer aquela entrega.</li>
+          </ul>
+        )],
+        ["Planos e cobrança das lojas", (
+          <ul>
+            <li>Pedir e entregar pelo iziFood é grátis.</li>
+            <li>A loja pode pagar mensalidade, comissão sobre os pedidos entregues pelo catálogo, ou as duas. Os valores e o período grátis aparecem no painel, em Plano e faturas.</li>
+            <li>A comissão é só sobre os produtos. Taxa de entrega e pedidos registrados à mão não entram.</li>
+            <li>Mudanças de preço são avisadas com pelo menos 30 dias de antecedência.</li>
+            <li>Se a fatura passar do prazo, o catálogo da loja fecha até o pagamento. Os dados não são perdidos.</li>
+          </ul>
+        )],
+        ["Sua conta", (
+          <ul>
+            <li>As informações do cadastro devem ser verdadeiras e atuais.</li>
+            <li>Não compartilhe sua senha. Se desconfiar de acesso indevido, troque a senha e avise a gente.</li>
+            <li>Você pode parar de usar e pedir a exclusão da conta quando quiser. Faturas em aberto continuam valendo.</li>
+          </ul>
+        )],
+        ["O que não pode", (
+          <>
+            <ul>
+              <li>Fazer pedidos falsos ou se passar por outra pessoa.</li>
+              <li>Vender produto proibido, vencido ou diferente do anunciado.</li>
+              <li>Usar dados de clientes, lojas ou entregadores para propaganda ou contato sem relação com o pedido.</li>
+              <li>Tentar acessar dados de outras pessoas ou atrapalhar o funcionamento do app.</li>
+            </ul>
+            <p>Podemos suspender quem descumprir estes termos, com aviso prévio sempre que possível.</p>
+          </>
+        )],
+        ["Funcionamento e responsabilidade", (
+          <>
+            <p>
+              Trabalhamos para manter o app no ar, mas podem acontecer falhas e manutenções. Os avisos dependem da
+              internet e do aparelho de cada um, por isso confira também o painel ou a página do pedido.
+            </p>
+            <p>
+              Para lojas e entregadores, na extensão que a lei permitir, nossa responsabilidade fica limitada ao valor
+              pago ao iziFood nos últimos 12 meses. Esse limite não vale para direitos que a lei não deixa afastar, como
+              os do consumidor.
+            </p>
+          </>
+        )],
+        ["Mudanças e contato", (
+          <p>
+            Podemos atualizar estes termos. A data no topo mostra a versão atual, e mudanças importantes são avisadas no
+            app. Valem as leis do Brasil. Dúvidas e reclamações: fale com a gente {contato}.
+          </p>
+        )],
+      ]}
+    />
+  );
+}
+
+export function Privacidade() {
+  return (
+    <Documento
+      titulo="Política de privacidade"
+      intro={
+        <p>
+          Aqui está quais dados o iziFood usa, para quê, quem vê e como pedir para corrigir ou apagar, conforme a Lei
+          Geral de Proteção de Dados (LGPD). Vale para quem pede, para as lojas e para quem entrega.
+        </p>
+      }
+      secoes={[
+        ["Quem cuida dos dados", (
+          <p>
+            {EMPRESA} responde pelos dados usados para o iziFood funcionar. Cada loja também responde pelos dados dos
+            pedidos que recebe e deve usá-los só para atender você.
+          </p>
+        )],
+        ["Quais dados usamos", (
+          <ul>
+            <li><b>De quem pede:</b> nome, celular, endereço, itens, observações, valor e forma de pagamento.</li>
+            <li><b>De quem cuida de uma loja:</b> e-mail, senha, nome, telefone e endereço da loja, cardápio, fotos, chave Pix e faturas.</li>
+            <li><b>De quem entrega:</b> e-mail, senha, nome, celular, cidade, veículo, placa, se está online e as entregas feitas.</li>
+            <li><b>Do aparelho:</b> endereço IP e tipo de navegador, nos registros de segurança dos servidores. Se você ativar os avisos, também o código que permite enviar a notificação.</li>
+          </ul>
+        )],
+        ["O que não coletamos", (
+          <p>
+            Não pedimos sua localização por GPS, não guardamos dados de cartão e não usamos rastreadores nem anúncios.
+          </p>
+        )],
+        ["Para que usamos", (
+          <ul>
+            <li>Fazer o pedido chegar e avisar cada pessoa do andamento, para cumprir o que foi contratado.</li>
+            <li>Conferir cadastros, evitar pedidos falsos e proteger o app, por legítimo interesse.</li>
+            <li>Cobrar as lojas e cumprir obrigações da lei.</li>
+            <li>Enviar notificações no aparelho, só com a sua permissão.</li>
+          </ul>
+        )],
+        ["Quem vê o quê", (
+          <ul>
+            <li><b>A loja</b> vê os dados do pedido que você fez nela, e o nome, celular, veículo e placa de quem entrega.</li>
+            <li><b>O entregador</b> vê só o bairro antes de aceitar. Depois de aceitar, vê seu nome, celular, endereço e os detalhes do pedido. Quando a entrega termina, o app deixa de mostrar esses dados a ele.</li>
+            <li><b>O cliente</b> vê o telefone da loja e o primeiro nome e o veículo de quem entrega.</li>
+            <li><b>Qualquer pessoa</b> vê o catálogo: nome, cidade, cardápio e fotos das lojas.</li>
+            <li><b>Quem tiver o link do pedido</b> vê os itens, o valor e o andamento, mas não seu endereço nem seu celular. Compartilhe só com quem quiser.</li>
+          </ul>
+        )],
+        ["Empresas que ajudam o app a funcionar", (
+          <>
+            <p>Não vendemos dados. Usamos estes serviços:</p>
+            <ul>
+              <li><b>Supabase:</b> banco de dados, login e fotos, com servidores em São Paulo.</li>
+              <li><b>Vercel:</b> hospedagem do app.</li>
+              <li><b>Apple, Google, Mozilla e Microsoft:</b> entrega das notificações, conforme o seu navegador. O conteúdo vai criptografado.</li>
+              <li><b>Google Maps e WhatsApp:</b> só quando alguém toca para abrir a rota ou a conversa.</li>
+            </ul>
+            <p>Algumas dessas empresas são estrangeiras e podem tratar dados fora do Brasil.</p>
+          </>
+        )],
+        ["O que fica no seu aparelho", (
+          <p>
+            A sacola, seu endereço, os últimos 10 pedidos, a cidade escolhida e o login ficam guardados no seu navegador,
+            para você não digitar tudo de novo. Para apagar, limpe os dados do site no navegador.
+          </p>
+        )],
+        ["Por quanto tempo guardamos", (
+          <ul>
+            <li>Dados da conta: enquanto ela existir.</li>
+            <li>Pedidos: ficam no histórico da loja até você pedir a exclusão ou a loja sair do iziFood.</li>
+            <li>O que a lei mandar guardar, como registros de cobrança, fica pelo prazo legal.</li>
+          </ul>
+        )],
+        ["Seus direitos", (
+          <p>
+            Você pode pedir para ver, corrigir, levar ou apagar seus dados, saber com quem foram compartilhados e retirar
+            uma permissão. As notificações você desliga nas configurações do aparelho. Respondemos em até 15 dias. Para
+            proteger você, podemos confirmar que o pedido é seu antes de atender.
+          </p>
+        )],
+        ["Segurança", (
+          <p>
+            A conexão é sempre criptografada, a senha não é guardada em texto legível, e o banco de dados só entrega a
+            cada pessoa o que ela pode ver. Se algo grave acontecer com seus dados, avisamos você e a autoridade
+            responsável.
+          </p>
+        )],
+        ["Contato", (
+          <p>
+            Fale com o encarregado pelos dados {contato}. Você também pode reclamar à Autoridade Nacional
+            de Proteção de Dados (ANPD). Quando esta política mudar, a data no topo muda junto.
+          </p>
+        )],
+      ]}
+    />
+  );
+}

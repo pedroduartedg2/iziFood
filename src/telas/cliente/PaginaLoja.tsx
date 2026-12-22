@@ -1,7 +1,7 @@
 import { ArrowLeft, ShoppingBag } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
-import { Carregando, Janela, Marca, Vazio } from "../../componentes/Base";
+import { Carregando, Janela, LinksLegais, Marca, Vazio } from "../../componentes/Base";
 import { Foto } from "../../componentes/Foto";
 import { Quantidade } from "../../componentes/Quantidade";
 import { gravarSacola, type ItemSacola, lerSacola } from "../../lib/aparelho";
@@ -137,6 +137,7 @@ function Conteudo({ slug }: { slug: string }) {
           </section>
         ))}
         <p className="assinatura">Pedidos pelo <Marca tamanho="mini" /></p>
+        <LinksLegais />
       </main>
 
       {quantidade > 0 && (

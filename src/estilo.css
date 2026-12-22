@@ -323,6 +323,15 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
 .marca.mini { font-size: 1rem; }
 .capa .foto { flex: none; width: 64px; height: 64px; border-radius: 16px; background: #fff; }
 .assinatura { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 24px 0 0; font-size: .85rem; color: var(--cinza); }
+.legais { display: flex; justify-content: center; gap: 8px; font-size: .85rem; color: var(--cinza); }
+.legais a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; }
+.aceite { text-align: center; }
+.aceite a { color: var(--marca-escura); }
+.documento { font-size: 1rem; line-height: 1.6; overflow-wrap: anywhere; }
+.documento section { display: grid; gap: 10px; padding-top: 12px; }
+.documento ul { display: grid; gap: 8px; padding-left: 20px; list-style: disc; }
+.documento li::marker { color: var(--marca); }
+.documento :is(p, li) a { color: var(--marca); }
 .numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .numeros > div { display: grid; gap: 2px; padding: 16px; border-radius: var(--raio); background: #fff; border: 1px solid var(--linha); }
 .numeros b { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
