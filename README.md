@@ -5,10 +5,11 @@ O cliente pede pelo catálogo da loja, a loja aceita e chama um entregador, e o 
 | Endereço | Para quem |
 | --- | --- |
 | `/` | cliente: lista de lojas |
-| `/loja/nome-da-loja` | cliente: cardápio e sacola, é o link que a loja divulga |
+| `/nome-da-loja` | cliente: cardápio e sacola, é o link que a loja divulga |
 | `/pedido/...` | cliente: acompanha o pedido, sem precisar de conta |
 | `/painel` | loja e entregador, com login |
-| `/admin` | quem opera o iziFood: aprova e bloqueia cadastros |
+| `/convite/...` | quem foi chamado para a equipe ou para ser entregador fixo |
+| `/admin` | quem opera o iziFood: aprova cadastros e cuida da cobrança |
 
 ## Como funciona
 
@@ -29,6 +30,23 @@ No Pix, o cliente recebe o código com o valor pronto quando a loja aceita, e o 
 A loja também pode marcar o pedido como pronto (avisa o entregador), e o entregador pode desistir até a coleta (avisa a loja e chama outros).
 
 Antes de aceitar, o entregador vê só a loja, o bairro, a taxa e a forma de pagamento. Nome, telefone e endereço do cliente aparecem no aceite e somem quando a entrega termina.
+
+## Lojas
+
+- **Link próprio:** quem chega por `/nome-da-loja` vê só aquela loja, com logo e sem caminho para as concorrentes. A loja baixa o QR Code pronto para imprimir. No WhatsApp e nas redes, o link aparece com nome, descrição e logo (função `api/previa.ts`, só na Vercel).
+- **Unidades:** um login cuida de várias. Cada unidade tem endereço, pedidos, link e fatura próprios, e pode nascer com o cardápio copiado.
+- **Equipe:** opcional. O padrão é só o dono. Atendente cuida dos pedidos, abre a loja e marca produto em falta. Gerente também muda cardápio e preços. Chave Pix, equipe e cobrança são só do dono.
+- **Entregadores fixos:** entram por convite e a loja escolhe, em cada pedido, se chama os dela ou todos da cidade.
+
+## Cobrança das lojas
+
+Em `/admin`, na aba Cobrança, você define comissão, mensalidade ou as duas. Tudo começa em zero.
+
+- A comissão é sobre os produtos de pedidos do catálogo entregues. Taxa de entrega e pedidos registrados à mão não entram.
+- Loja nova tem um período grátis, contado da aprovação. A mensalidade começa no primeiro mês inteiro depois dele.
+- A fatura fecha sozinha na virada do mês. A loja paga por Pix na sua chave e toca em "Já paguei", e você confirma.
+- Passado o vencimento mais a tolerância, o catálogo da loja fecha até ela pagar.
+- Dá para combinar um preço diferente com uma loja, em Cadastros.
 
 ## Tecnologia
 
@@ -107,4 +125,5 @@ npm run banco:testar
 
 - Confirmação automática do Pix e cartão pelo app: a loja confere o Pix, e o cartão passa na entrega. Automatizar exige conta em um provedor de pagamento.
 - Aviso para o cliente com a página fechada: ele acompanha pelo link do pedido.
+- Cobrança automática das lojas: a fatura é paga por Pix e confirmada à mão. Reter a comissão na hora do pedido exige um provedor com divisão de pagamento.
 - Repasse da taxa ao entregador: a loja acerta com ele por fora.

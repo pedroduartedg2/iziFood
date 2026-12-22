@@ -14,6 +14,14 @@ create function entrar(id text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000' || id, true);
 $$;
 grant execute on function entrar to authenticated;
+-- Empresa com o mesmo id da conta, para os testes ficarem curtos.
+create function empresa(nome text, telefone text, cidade text, uf text, endereco text) returns void
+language sql security definer as $$
+  insert into perfis (id, tipo, nome, telefone, cidade, uf, endereco)
+  values (auth.uid(), 'empresa', nome, telefone, cidade, uf, endereco);
+  insert into equipe (empresa_id, usuario_id, papel, nome) values (auth.uid(), auth.uid(), 'dono', 'Dono');
+$$;
+grant execute on function empresa to authenticated;
 
 -- Atalho: pede X-Burger (25,00) pela quantidade e mostra o total informado.
 create function pede(token int, total int, quantidade int default 2, produto text default 'c1') returns void
@@ -34,15 +42,13 @@ select throws_ok($$ insert into lojas (id, slug, categoria, taxa_centavos) value
   '42501', null, 'entregador não abre loja');
 
 select entrar('0b');
-insert into perfis (id, tipo, nome, telefone, cidade, uf, endereco) values
-  (auth.uid(), 'empresa', 'Outra Loja', '11999990009', 'São Paulo', 'SP', 'Rua B, 200');
+select empresa('Outra Loja', '11999990009', 'São Paulo', 'SP', 'Rua B, 200');
 insert into lojas (id, slug, categoria, taxa_centavos) values (auth.uid(), 'outra-loja', 'Pizza', 500);
 insert into produtos (id, loja_id, nome, categoria, preco_centavos) values
   ('00000000-0000-0000-0000-0000000000c9', auth.uid(), 'Pizza', 'Pizzas', 2500);
 
 select entrar('0a');
-insert into perfis (id, tipo, nome, telefone, cidade, uf, endereco) values
-  (auth.uid(), 'empresa', 'Burger do Zé', '11999990000', 'São Paulo', 'SP', 'Rua Augusta, 100');
+select empresa('Burger do Zé', '11999990000', 'São Paulo', 'SP', 'Rua Augusta, 100');
 insert into lojas (id, slug, categoria, taxa_centavos, minimo_centavos) values
   (auth.uid(), 'burger-do-ze', 'Lanches', 700, 3000);
 insert into produtos (id, loja_id, nome, categoria, preco_centavos) values

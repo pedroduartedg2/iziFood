@@ -1,7 +1,7 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { BotaoAcao, Campo, Janela } from "../componentes/Base";
 import { EditorOpcoes, EntradaDinheiro, lerLinhas, novaLinha } from "../componentes/Campos";
-import { Foto } from "../componentes/Foto";
+import { EscolherFoto } from "../componentes/Foto";
 import { editavel, paraCentavos } from "../lib/formato";
 import { apagarFoto, enviarFoto } from "../lib/foto";
 import { mensagemDeErro, supabase } from "../lib/supabase";
@@ -21,18 +21,10 @@ export function FormProduto(props: {
   const [tamanhos, setTamanhos] = useState(() => (produto?.tamanhos ?? []).map(novaLinha));
   const [adicionais, setAdicionais] = useState(() => (produto?.adicionais ?? []).map(novaLinha));
   const [arquivo, setArquivo] = useState<File | null>(null);
-  const [previa, setPrevia] = useState("");
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [excluindo, setExcluindo] = useState(false);
   const sugestoes = [...new Set([...props.secoes, ...SECOES])].slice(0, 8);
-
-  useEffect(() => {
-    if (!arquivo) return;
-    const url = URL.createObjectURL(arquivo);
-    setPrevia(url);
-    return () => URL.revokeObjectURL(url);
-  }, [arquivo]);
 
   async function salvar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -83,11 +75,7 @@ export function FormProduto(props: {
   return (
     <Janela titulo={produto ? "Editar produto" : "Novo produto"} aoFechar={props.aoFechar}>
       <form onSubmit={salvar}>
-        <label className="escolher-foto">
-          {previa ? <span className="foto"><img src={previa} alt="" /></span> : <Foto caminho={produto?.foto ?? null} />}
-          <span>{previa || produto?.foto ? "Trocar foto" : "Adicionar foto"}</span>
-          <input type="file" accept="image/*" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
-        </label>
+        <EscolherFoto atual={produto?.foto ?? null} arquivo={arquivo} aoEscolher={setArquivo} nome="foto" />
         <Campo rotulo="Nome">
           {(id) => <input id={id} name="nome" defaultValue={produto?.nome} minLength={2} maxLength={80} required />}
         </Campo>

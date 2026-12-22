@@ -34,6 +34,52 @@ export interface Perfil {
   situacao: "pendente" | "aprovado" | "bloqueado";
 }
 
+export type Papel = "dono" | "gerente" | "atendente" | "entregador";
+
+/** Um lugar onde a pessoa logada pode trabalhar: uma unidade ou o próprio perfil de entregador. */
+export interface Acesso {
+  perfil: Perfil;
+  papel: Papel;
+}
+
+export interface Fixo {
+  id: string;
+  nome: string;
+  telefone: string;
+  veiculo: Veiculo;
+  online: boolean;
+  situacao: Perfil["situacao"];
+}
+
+export interface Fatura {
+  id: string;
+  /** Primeiro dia do mês, "2026-12-01". */
+  mes: string;
+  pedidos: number;
+  vendas_centavos: number;
+  comissao_centavos: number;
+  mensalidade_centavos: number;
+  total_centavos: number;
+  vence_em: string;
+  informada_em: string | null;
+  paga_em: string | null;
+  vencida: boolean;
+}
+
+export interface Precos {
+  mensalidade_centavos: number;
+  /** 800 = 8% */
+  comissao_bps: number;
+}
+
+export interface Plano extends Precos {
+  gratis_ate: string | null;
+  mes: { pedidos: number; vendas_centavos: number; comissao_centavos: number };
+  em_atraso: boolean;
+  pix: { chave: string; nome: string | null; cidade: string | null } | null;
+  faturas: Fatura[];
+}
+
 export interface Pedido {
   id: string;
   origem: "manual" | "catalogo";
@@ -44,6 +90,8 @@ export interface Pedido {
   numero: number;
   status: Status;
   pronto: boolean;
+  /** Só os entregadores fixos da loja veem. */
+  so_fixos: boolean;
   empresa_id: string;
   loja_nome: string;
   loja_telefone: string;
@@ -112,6 +160,7 @@ export interface Loja {
   /** null: abre e fecha à mão. */
   horarios: Horarios | null;
   chave_pix: string | null;
+  logo: string | null;
   aberta: boolean;
 }
 

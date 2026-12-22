@@ -22,8 +22,9 @@ const TEXTOS: Record<Modo, { titulo: string; botao: string }> = {
   recuperar: { titulo: "Recuperar senha", botao: "Enviar link" },
 };
 
-export function Entrar() {
-  const [modo, setModo] = useState<Modo>("entrar");
+/** aviso: por que a pessoa caiu aqui, quando veio de um convite. */
+export function Entrar({ aviso }: { aviso?: string }) {
+  const [modo, setModo] = useState<Modo>(aviso ? "criar" : "entrar");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const [recado, setRecado] = useState("");
@@ -62,6 +63,7 @@ export function Entrar() {
   return (
     <TelaMarca>
       <form onSubmit={enviar}>
+        {aviso && <p className="faixa">{aviso}</p>}
         <h1>{TEXTOS[modo].titulo}</h1>
         <Campo rotulo="E-mail">
           {(id) => <input id={id} name="email" type="email" autoComplete="email" required />}

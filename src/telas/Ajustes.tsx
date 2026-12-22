@@ -1,7 +1,9 @@
 import { type FormEvent, type ReactNode, useState } from "react";
 import { Campo, Janela } from "../componentes/Base";
+import { EscolherFoto } from "../componentes/Foto";
 import { CampoDinheiro, EditorOpcoes, Escolha, lerLinhas, novaLinha } from "../componentes/Campos";
 import { paraCentavos, reais } from "../lib/formato";
+import { enviarFoto } from "../lib/foto";
 import { normalizarChave, type TipoChave, tipoDaChave } from "../lib/pix";
 import { mensagemDeErro, supabase } from "../lib/supabase";
 import type { Horarios, Loja } from "../lib/tipos";
@@ -28,7 +30,7 @@ export function resumoAjustes(loja: Loja): [Ajuste, string, string][] {
       + (loja.minimo_centavos ? `, mínimo ${reais(loja.minimo_centavos)}` : "")],
     ["horario", "Horário", loja.horarios ? "Abre e fecha sozinha" : "Você abre e fecha à mão"],
     ["pix", "Pix", loja.chave_pix ? `Chave ${loja.chave_pix}` : "Não aceita ainda"],
-    ["dados", "Link e descrição", `/loja/${loja.slug}`],
+    ["dados", "Logo, link e descrição", loja.logo ? `/${loja.slug}` : "Coloque o logo da loja"],
   ];
 }
 
@@ -42,7 +44,7 @@ const TITULOS: Record<Ajuste, string> = {
   entrega: "Entrega",
   horario: "Horário de funcionamento",
   pix: "Receber por Pix",
-  dados: "Link e descrição",
+  dados: "Logo, link e descrição",
 };
 
 export function JanelaAjuste({ qual, ...props }: Props & { qual: Ajuste }) {
@@ -51,15 +53,16 @@ export function JanelaAjuste({ qual, ...props }: Props & { qual: Ajuste }) {
 }
 
 /** Salva só os campos daquele assunto. montar lança Error com a mensagem quando algo está errado. */
-function FormAjuste(props: Props & { montar: (dados: FormData) => Partial<Loja>; children: ReactNode }) {
+function FormAjuste(props: Props & { montar: (dados: FormData) => Partial<Loja> | Promise<Partial<Loja>>; children: ReactNode }) {
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   async function salvar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setErro("");
     try {
-      const mudancas = props.montar(new FormData(e.currentTarget));
+      const dados = new FormData(e.currentTarget);
       setOcupado(true);
+      const mudancas = await props.montar(dados);
       const { data, error } = await supabase.from("lojas").update(mudancas).eq("id", props.loja.id).select().single();
       if (error) throw new Error(mensagemDeErro(error));
       props.aoSalvar(data as Loja);
@@ -186,12 +189,19 @@ function Pix(props: Props) {
 
 function Dados(props: Props) {
   const { loja } = props;
+  const [logo, setLogo] = useState<File | null>(null);
   return (
-    <FormAjuste {...props} montar={(dados) => {
+    <FormAjuste {...props} montar={async (dados) => {
       const slug = paraSlug(String(dados.get("slug")));
       if (slug.length < 3) throw new Error("O link precisa de pelo menos 3 letras ou números.");
-      return { slug, categoria: String(dados.get("categoria")), descricao: String(dados.get("descricao")).trim() || null };
+      return {
+        slug,
+        categoria: String(dados.get("categoria")),
+        descricao: String(dados.get("descricao")).trim() || null,
+        logo: logo ? await enviarFoto(loja.id, logo) : loja.logo,
+      };
     }}>
+      <EscolherFoto atual={loja.logo} arquivo={logo} aoEscolher={setLogo} nome="logo" />
       <Campo rotulo="Tipo de loja">
         {(id) => (
           <select id={id} name="categoria" defaultValue={loja.categoria}>
@@ -202,7 +212,7 @@ function Dados(props: Props) {
       <Campo rotulo="Descrição curta (opcional)">
         {(id) => <input id={id} name="descricao" defaultValue={loja.descricao ?? ""} maxLength={160} placeholder="Ex.: hambúrguer na brasa" />}
       </Campo>
-      <Campo rotulo="Final do link" dica={`Fica ${window.location.host}/loja/${loja.slug}. Se mudar, o link antigo para de funcionar.`}>
+      <Campo rotulo="Final do link" dica={`Fica ${window.location.host}/${loja.slug}. Se mudar, o link antigo para de funcionar.`}>
         {(id) => <input id={id} name="slug" defaultValue={loja.slug} maxLength={40} required />}
       </Campo>
     </FormAjuste>

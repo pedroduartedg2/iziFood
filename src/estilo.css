@@ -17,6 +17,7 @@
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; }
 button:disabled { opacity: .55; cursor: progress; }
+li > button:disabled { opacity: 1; cursor: default; }
 :focus-visible { outline: 3px solid var(--vermelho); outline-offset: 2px; }
 h1 { font-size: 1.35rem; font-weight: 700; }
 h2 { font-size: 1.05rem; font-weight: 700; }
@@ -151,6 +152,8 @@ section.cartao { width: 100%; max-width: 480px; margin: auto; }
 
 
 dialog { width: min(560px, 100%); max-width: none; max-height: 92dvh; margin: auto; padding: 0 20px 20px; border: 0; border-radius: 20px; color: inherit; }
+dialog.espacada[open] { display: grid; gap: 14px; align-content: start; }
+dialog.espacada > header { margin-bottom: 0; }
 dialog::backdrop { background: rgb(42 6 6 / .6); }
 dialog > header { position: sticky; top: 0; z-index: 1; margin: 0 -20px 8px; padding: 14px 12px 10px 20px; background: #fff; display: flex; align-items: center; justify-content: space-between; }
 dialog > .acoes { margin-top: 18px; }
@@ -298,6 +301,22 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
 .pix .valor { font-size: 1.9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .qr { display: block; width: min(240px, 100%); height: auto; margin: 0 auto; }
 .painel .vazio .botao { margin-top: 12px; }
+
+/* ---------- loja, equipe e cobrança ---------- */
+.unidade { font-weight: 700; background: #fff; }
+.link-loja { display: grid; justify-items: stretch; }
+.endereco-link { padding: 12px 14px; border-radius: 10px; background: var(--amarelo-claro); overflow-wrap: anywhere; }
+.rodape { display: grid; gap: 4px; justify-items: center; }
+.marcar { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 500; }
+.convite { display: grid; gap: 10px; padding: 14px; border-radius: 12px; background: var(--amarelo-claro); }
+.linha-aberta { padding: 4px 16px 16px; }
+.nome-loja { display: flex; align-items: center; gap: 14px; padding: 8px 0 4px; }
+.capa .foto { flex: none; width: 64px; height: 64px; border-radius: 16px; background: #fff; }
+.assinatura { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 24px 0 0; font-size: .85rem; color: var(--cinza); }
+.numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.numeros > div { display: grid; gap: 2px; padding: 16px; border-radius: var(--raio); background: #fff; border: 1px solid var(--linha); }
+.numeros b { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.numeros span { font-size: .85rem; color: var(--cinza); }
 
 @media (min-width: 641px) {
   .recados { top: 76px; justify-items: end; }

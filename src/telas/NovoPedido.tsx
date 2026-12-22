@@ -8,9 +8,10 @@ import type { Loja } from "../lib/tipos";
 type Pagar = "pago" | "cartao" | "dinheiro";
 
 /** Pedido que chegou por telefone, balcão ou WhatsApp. */
-export function NovoPedido(props: { loja: Loja | null; aoFechar: () => void; aoCriar: (chamou: boolean) => void }) {
+export function NovoPedido(props: { empresa: string; loja: Loja | null; temFixos: boolean; aoFechar: () => void; aoCriar: (chamou: boolean) => void }) {
   const bairros = props.loja?.bairros ?? [];
   const [pagamento, setPagamento] = useState<Pagar>("pago");
+  const [quem, setQuem] = useState<"fixos" | "todos">(props.temFixos ? "fixos" : "todos");
   const [bairro, setBairro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
@@ -38,6 +39,8 @@ export function NovoPedido(props: { loja: Loja | null; aoFechar: () => void; aoC
     setOcupado(true);
     try {
       await chamar("criar_pedido", {
+        p_empresa_id: props.empresa,
+        p_so_fixos: quem === "fixos",
         p_cliente_nome: texto("nome"),
         p_cliente_telefone: telefone,
         p_cliente_endereco: texto("endereco"),
@@ -93,6 +96,10 @@ export function NovoPedido(props: { loja: Loja | null; aoFechar: () => void; aoC
           opcoes={[["pago", "Já pagou"], ["cartao", "Cartão"], ["dinheiro", "Dinheiro"]]} />
         {pagamento === "dinheiro" && <CampoDinheiro rotulo="Troco para" nome="troco" obrigatorio={false} vazio="Sem troco" />}
 
+        {props.temFixos && (
+          <Escolha rotulo="Quem entrega" valor={quem} aoMudar={setQuem}
+            opcoes={[["fixos", "Meus entregadores"], ["todos", "Todos da cidade"]]} />
+        )}
         {erro && <p className="erro" role="alert">{erro}</p>}
         <div className="acoes">
           <button className="botao principal" value="agora" disabled={ocupado}>Chamar entregador</button>

@@ -17,17 +17,23 @@ create function entrar(id text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000' || id, true);
 $$;
 grant execute on function entrar to authenticated;
+-- Empresa com o mesmo id da conta, para os testes ficarem curtos.
+create function empresa(nome text, telefone text, cidade text, uf text, endereco text) returns void
+language sql security definer as $$
+  insert into perfis (id, tipo, nome, telefone, cidade, uf, endereco)
+  values (auth.uid(), 'empresa', nome, telefone, cidade, uf, endereco);
+  insert into equipe (empresa_id, usuario_id, papel, nome) values (auth.uid(), auth.uid(), 'dono', 'Dono');
+$$;
+grant execute on function empresa to authenticated;
 create temp table t (pedido uuid);
 grant all on t to authenticated;
 
 set local role authenticated;
 
 select entrar('0a');
-insert into perfis (id, tipo, nome, telefone, cidade, uf, endereco) values
-  (auth.uid(), 'empresa', 'Burger do Zé', '11999990000', 'São Paulo', 'SP', 'Rua Augusta, 100');
+select empresa('Burger do Zé', '11999990000', 'São Paulo', 'SP', 'Rua Augusta, 100');
 select entrar('0b');
-insert into perfis (id, tipo, nome, telefone, cidade, uf, endereco) values
-  (auth.uid(), 'empresa', 'Outra Loja', '11999990009', 'São Paulo', 'SP', 'Rua B, 200');
+select empresa('Outra Loja', '11999990009', 'São Paulo', 'SP', 'Rua B, 200');
 select entrar('01');
 insert into perfis (id, tipo, nome, telefone, cidade, uf, veiculo) values
   (auth.uid(), 'entregador', 'Ana', '11999990001', 'sao paulo ', 'SP', 'moto');
@@ -52,12 +58,12 @@ select throws_ok(
   $$ insert into perfis (id, tipo, nome, telefone, cidade, uf, veiculo)
      values ('00000000-0000-0000-0000-00000000000f', 'entregador', 'Falso', '11999990001', 'Rio', 'RJ', 'moto') $$,
   '42501', null, 'não cria perfil em nome de outro');
-select throws_ok($$ select criar_pedido('Cliente', '11988887777', 'Rua X, 1', 'Centro', 'x', 100, 100, 'pago') $$,
+select throws_ok($$ select criar_pedido('00000000-0000-0000-0000-00000000000a', 'Cliente', '11988887777', 'Rua X, 1', 'Centro', 'x', 100, 100, 'pago') $$,
   '42501', null, 'entregador não cria pedido');
 
 -- Criação
 select entrar('0a');
-insert into t select criar_pedido('Maria', '11988887777', 'Rua das Flores, 10', 'Pinheiros',
+insert into t select criar_pedido('00000000-0000-0000-0000-00000000000a', 'Maria', '11988887777', 'Rua das Flores, 10', 'Pinheiros',
   '2x X-Burger', 5000, 850, 'dinheiro', 'Apto 12', 10000, 'Sem cebola');
 select is((select status::text from pedidos), 'buscando', 'pedido já nasce chamando entregador');
 select is((select troco_centavos from pedidos_cliente), 10000, 'empresa vê os dados do cliente');
@@ -120,7 +126,7 @@ select results_eq(
 
 -- Cancelamento
 truncate t;
-insert into t select criar_pedido('João', '11988887777', 'Rua Y, 20', 'Lapa', 'Pizza', 4000, 700, 'pago',
+insert into t select criar_pedido('00000000-0000-0000-0000-00000000000a', 'João', '11988887777', 'Rua Y, 20', 'Lapa', 'Pizza', 4000, 700, 'pago',
   p_chamar_agora => false);
 select entrar('01');
 select is((select count(*)::int from pedidos where id = (select pedido from t)), 0, 'pedido não chamado fica invisível');

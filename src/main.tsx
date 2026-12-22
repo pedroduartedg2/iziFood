@@ -31,9 +31,11 @@ createRoot(document.getElementById("root")!).render(
         <Suspense fallback={<Carregando />}>
           <Routes>
             <Route path="/" element={<Inicio />} />
+            <Route path="/:slug" element={<PaginaLoja />} />
             <Route path="/loja/:slug" element={<PaginaLoja />} />
             <Route path="/pedido/:token" element={<Acompanhar />} />
             <Route path="/painel" element={<App />} />
+            <Route path="/convite/:token" element={<App />} />
             <Route path="/admin" element={<App admin />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

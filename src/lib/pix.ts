@@ -49,7 +49,7 @@ function crc16(texto: string) {
 }
 
 /** Código "copia e cola" do Pix (padrão BR Code do Banco Central), já com o valor do pedido. */
-export function codigoPix(p: { chave: string; nome: string; cidade: string; centavos: number; pedido: number }) {
+export function codigoPix(p: { chave: string; nome: string; cidade: string; centavos: number; referencia: string }) {
   const semCrc =
     campo("00", "01") +
     campo("26", campo("00", "br.gov.bcb.pix") + campo("01", p.chave)) +
@@ -59,7 +59,7 @@ export function codigoPix(p: { chave: string; nome: string; cidade: string; cent
     campo("58", "BR") +
     campo("59", simples(p.nome, 25) || "LOJA") +
     campo("60", simples(p.cidade, 15) || "BRASIL") +
-    campo("62", campo("05", `PEDIDO${p.pedido}`)) +
+    campo("62", campo("05", p.referencia)) +
     "6304";
   return semCrc + crc16(semCrc);
 }

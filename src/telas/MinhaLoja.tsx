@@ -1,0 +1,194 @@
+import { ChevronRight, Download, ExternalLink, QrCode as IconeQr } from "lucide-react";
+import { useState } from "react";
+import { encode } from "uqr";
+import { Carregando, Janela } from "../componentes/Base";
+import { reais } from "../lib/formato";
+import { chamar } from "../lib/supabase";
+import type { Acesso, Fixo, Loja, Plano } from "../lib/tipos";
+import { copiarCatalogo } from "../lib/unidades";
+import { type Catalogo, linkDaLoja } from "../lib/useCatalogo";
+import { type Ajuste, JanelaAjuste, resumoAjustes } from "./Ajustes";
+import { QrCode } from "./cliente/PagarPix";
+import { FormPerfil } from "./FormPerfil";
+import { Compartilhar, type Mostrar } from "./MeuCatalogo";
+import { JanelaEquipe, JanelaFixos } from "./Pessoas";
+import { JanelaPlano, situacaoFatura } from "./Plano";
+
+type Aberta = Ajuste | "perfil" | "fixos" | "equipe" | "unidade" | "plano" | "qr" | "sair" | null;
+
+/** Tudo o que se ajusta de vez em quando. O dia a dia fica em Pedidos e Catálogo. */
+export function MinhaLoja(props: {
+  usuario: string;
+  acesso: Acesso;
+  acessos: Acesso[];
+  catalogo: Catalogo;
+  fixos: Fixo[];
+  recarregarFixos: () => Promise<void>;
+  plano: Plano | null;
+  recarregarPlano: () => Promise<void>;
+  abrir: (id: string) => void;
+  recarregar: () => Promise<unknown>;
+  mostrar: Mostrar;
+}) {
+  const { acesso: { perfil, papel }, catalogo, fixos, plano, mostrar } = props;
+  const { loja } = catalogo;
+  const [aberta, setAberta] = useState<Aberta>(null);
+  const fechar = () => setAberta(null);
+  const dono = papel === "dono";
+  const gerente = dono || papel === "gerente";
+  if (loja === undefined && !catalogo.falhou) return <Carregando />;
+
+  const faturaAberta = plano?.faturas.find((f) => !f.paga_em);
+  const cobra = plano && (plano.comissao_bps || plano.mensalidade_centavos || plano.faturas.length);
+
+  const linha = (qual: Exclude<Aberta, null>, titulo: string, resumo: string) => (
+    <li key={qual}>
+      <button className="linha" onClick={() => setAberta(qual)}>
+        <div><b>{titulo}</b><span>{resumo}</span></div>
+        <ChevronRight />
+      </button>
+    </li>
+  );
+
+  return (
+    <>
+      {loja && (
+        <section className="cartao largo link-loja">
+          <div>
+            <h2>Link da sua loja</h2>
+            <p>Coloque no Instagram, no WhatsApp e no Google. Quem abre vê só a sua loja.</p>
+          </div>
+          <b className="endereco-link">{linkDaLoja(loja).replace(/^https?:\/\//, "")}</b>
+          <Compartilhar loja={loja} nome={perfil.nome} mostrar={mostrar} />
+          <div className="lado-a-lado junto">
+            <button className="botao texto" onClick={() => setAberta("qr")}><IconeQr /> QR Code</button>
+            <a className="botao texto" href={linkDaLoja(loja)} target="_blank" rel="noreferrer">Ver loja <ExternalLink /></a>
+          </div>
+        </section>
+      )}
+
+      {gerente && (
+        <section className="grupo">
+          <h2>Ajustes</h2>
+          <ul className="linhas">
+            {loja && resumoAjustes(loja)
+              .filter(([qual]) => dono || qual !== "pix")
+              .map(([qual, titulo, resumo]) => linha(qual, titulo, resumo))}
+            {linha("perfil", "Nome, telefone e endereço", perfil.endereco ?? "")}
+            {dono && cobra ? linha("plano", "Plano e faturas", faturaAberta
+              ? `${reais(faturaAberta.total_centavos)}. ${situacaoFatura(faturaAberta)}`
+              : plano.gratis_ate ? "No período grátis" : "Tudo em dia") : null}
+          </ul>
+        </section>
+      )}
+
+      <section className="grupo">
+        <h2>Se precisar</h2>
+        <ul className="linhas">
+          {linha("fixos", "Meus entregadores", fixos.length ? fixos.map((f) => f.nome.split(" ")[0]).join(", ") : "Convide quem já entrega para você")}
+          {dono && linha("equipe", "Equipe", "Dê acesso a quem atende com você")}
+          {dono && linha("unidade", "Outra unidade", "Abra uma filial com o mesmo cardápio")}
+          {!dono && linha("sair", "Sair desta loja", "Você perde o acesso aos pedidos")}
+        </ul>
+      </section>
+
+      {loja && aberta && ["entrega", "horario", "pix", "dados"].includes(aberta) && (
+        <JanelaAjuste qual={aberta as Ajuste} loja={loja} aoFechar={fechar} aoSalvar={(nova) => {
+          catalogo.setLoja(nova);
+          fechar();
+          mostrar({ titulo: "Salvo" });
+        }} />
+      )}
+      {aberta === "perfil" && (
+        <Janela titulo="Dados da loja" aoFechar={fechar}>
+          <FormPerfil usuario={props.usuario} perfil={perfil} aoSalvar={async () => {
+            await props.recarregar();
+            fechar();
+            mostrar({ titulo: "Salvo" });
+          }} />
+        </Janela>
+      )}
+      {aberta === "fixos" && (
+        <JanelaFixos perfil={perfil} fixos={fixos} podeMudar={gerente} recarregar={props.recarregarFixos} aoFechar={fechar} />
+      )}
+      {aberta === "equipe" && <JanelaEquipe perfil={perfil} usuario={props.usuario} aoFechar={fechar} />}
+      {aberta === "plano" && plano && <JanelaPlano plano={plano} recarregar={props.recarregarPlano} aoFechar={fechar} />}
+      {aberta === "qr" && loja && <JanelaQr loja={loja} nome={perfil.nome} aoFechar={fechar} />}
+      {aberta === "unidade" && (
+        <Janela espacada titulo="Nova unidade" aoFechar={fechar}>
+          <p>Ela tem pedidos, endereço e link próprios. Você troca de unidade no topo da tela, com o mesmo login.</p>
+          <FormPerfil usuario={props.usuario} perfil={null} tipo="empresa" botao="Criar unidade"
+            sugestao={{ nome: `${perfil.nome} `, telefone: perfil.telefone, cidade: perfil.cidade, uf: perfil.uf }}
+            aoSalvar={async (nova, dados) => {
+            let falhou = false;
+            if (loja && dados.get("copiar")) {
+              await copiarCatalogo(loja, catalogo.produtos, nova).catch(() => (falhou = true));
+            }
+            await props.recarregar();
+            fechar();
+            if (falhou) {
+              mostrar({ titulo: "Unidade criada, mas o cardápio não foi copiado inteiro. Troque de unidade no topo e confira.", erro: true });
+              return;
+            }
+            props.abrir(nova.id);
+          }}>
+            {loja && (
+              <label className="marcar">
+                <input type="checkbox" name="copiar" defaultChecked /> Copiar o cardápio de {perfil.nome}
+              </label>
+            )}
+          </FormPerfil>
+        </Janela>
+      )}
+      {aberta === "sair" && (
+        <Janela espacada titulo={`Sair de ${perfil.nome}?`} aoFechar={fechar}>
+          <p>Para voltar, você vai precisar de um novo convite.</p>
+          <button className="botao perigo" onClick={async () => {
+            await chamar("remover_da_equipe", { p_empresa_id: perfil.id, p_usuario_id: props.usuario })
+              .catch((e: Error) => mostrar({ titulo: e.message, erro: true }));
+            await props.recarregar();
+          }}>Sair da loja</button>
+        </Janela>
+      )}
+    </>
+  );
+}
+
+/** Desenha um cartaz simples, pronto para imprimir e colar no balcão ou na embalagem. */
+function baixarCartaz(link: string, nome: string) {
+  const { data, size } = encode(link, { border: 0 });
+  const tela = document.createElement("canvas");
+  tela.width = 1000;
+  tela.height = 1240;
+  const c = tela.getContext("2d")!;
+  c.fillStyle = "#fff";
+  c.fillRect(0, 0, 1000, 1240);
+  c.fillStyle = "#2a0606";
+  c.textAlign = "center";
+  c.font = "700 64px 'Sora Variable', sans-serif";
+  c.fillText(nome, 500, 120, 900);
+  c.font = "500 40px 'Sora Variable', sans-serif";
+  c.fillText("Aponte a câmera e faça seu pedido", 500, 190, 900);
+  const lado = Math.floor(760 / size);
+  const x0 = (1000 - lado * size) / 2;
+  c.fillStyle = "#000";
+  data.forEach((fila, y) => fila.forEach((preto, x) => preto && c.fillRect(x0 + x * lado, 260 + y * lado, lado, lado)));
+  c.fillStyle = "#2a0606";
+  c.font = "600 38px 'Sora Variable', sans-serif";
+  c.fillText(link.replace(/^https?:\/\//, ""), 500, 1130, 900);
+  const a = document.createElement("a");
+  a.href = tela.toDataURL("image/png");
+  a.download = `qrcode-${link.split("/").pop()}.png`;
+  a.click();
+}
+
+function JanelaQr({ loja, nome, aoFechar }: { loja: Loja; nome: string; aoFechar: () => void }) {
+  const link = linkDaLoja(loja);
+  return (
+    <Janela espacada titulo="QR Code da loja" aoFechar={aoFechar}>
+      <p>Imprima e deixe no balcão, na mesa ou na embalagem.</p>
+      <QrCode texto={link} />
+      <button className="botao principal" onClick={() => baixarCartaz(link, nome)}><Download /> Baixar para imprimir</button>
+    </Janela>
+  );
+}

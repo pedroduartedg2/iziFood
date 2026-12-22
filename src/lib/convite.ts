@@ -1,0 +1,18 @@
+import { chamar } from "./supabase";
+import type { Papel } from "./tipos";
+
+export interface Convite {
+  loja: string;
+  papel: Exclude<Papel, "dono">;
+}
+
+export const textoDoConvite = (c: Convite) =>
+  c.papel === "entregador"
+    ? `${c.loja} convidou você para ser entregador fixo da loja.`
+    : `${c.loja} convidou você para a equipe.`;
+
+/** Cria o link e abre o compartilhamento do celular. Devolve o link, para mostrar na tela. */
+export async function convidar(empresa: string, convite: Convite) {
+  const token = await chamar<string>("criar_convite", { p_empresa_id: empresa, p_papel: convite.papel });
+  return `${window.location.origin}/convite/${token}`;
+}

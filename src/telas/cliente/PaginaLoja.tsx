@@ -1,6 +1,6 @@
 import { ArrowLeft, ShoppingBag } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
 import { Carregando, Janela, Vazio } from "../../componentes/Base";
 import { Foto } from "../../componentes/Foto";
 import { Quantidade } from "../../componentes/Quantidade";
@@ -9,6 +9,7 @@ import { reais } from "../../lib/formato";
 import { precoDoItem } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
 import type { Cardapio } from "../../lib/tipos";
+import logo from "../../logo.svg";
 import { Sacola } from "./Sacola";
 
 type ProdutoDaLoja = Cardapio["produtos"][number];
@@ -32,6 +33,8 @@ export function PaginaLoja() {
 }
 
 function Conteudo({ slug }: { slug: string }) {
+  // Quem chega pelo link da loja vê só a loja. O caminho para as outras é de quem veio da lista.
+  const [veioDaLista] = useState(useLocation().key !== "default");
   const [loja, setLoja] = useState<Cardapio | null | undefined>();
   const [erro, setErro] = useState("");
   const [itens, setItens] = useState<ItemSacola[]>(() => lerSacola(slug));
@@ -92,8 +95,11 @@ function Conteudo({ slug }: { slug: string }) {
     <div className="painel">
       <header className="capa">
         <div>
-          <Link to="/" className="icone" aria-label="Todas as lojas"><ArrowLeft /></Link>
-          <h1>{loja.nome}</h1>
+          {veioDaLista && <Link to="/" className="icone" aria-label="Todas as lojas"><ArrowLeft /></Link>}
+          <div className="nome-loja">
+            {loja.logo && <Foto caminho={loja.logo} />}
+            <h1>{loja.nome}</h1>
+          </div>
           {loja.descricao && <p>{loja.descricao}</p>}
           <p>{textoEntrega(loja)}{loja.minimo_centavos > 0 && `, pedido mínimo ${reais(loja.minimo_centavos)}`}</p>
         </div>
@@ -131,6 +137,7 @@ function Conteudo({ slug }: { slug: string }) {
             </ul>
           </section>
         ))}
+        <p className="assinatura">Pedidos pelo <img src={logo} alt="iziFood" height={18} /></p>
       </main>
 
       {quantidade > 0 && (

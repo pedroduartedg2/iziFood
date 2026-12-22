@@ -89,7 +89,7 @@ export function Acompanhar() {
     // O cardápio confere os itens e descarta o que não existe mais.
     const feito = lerPedidos().find((p) => p.token === token);
     if (feito) gravarSacola(feito.slug, feito.itens);
-    void navegar(`/loja/${pedido!.loja_slug}`);
+    void navegar(`/${pedido!.loja_slug}`);
   }
 
   async function agir(funcao: string) {
@@ -115,7 +115,10 @@ export function Acompanhar() {
             <h1>{titulo}</h1>
             <p>{texto}</p>
           </div>
-          {pagando && <PagarPix pedido={pedido} pix={pagando} aoInformar={() => agir("informar_pix")} />}
+          {pagando && (
+            <PagarPix pix={pagando} centavos={pedido.total_centavos} referencia={`PEDIDO${pedido.numero}`}
+              informado={pedido.pix_informado} aoInformar={() => agir("informar_pix")} />
+          )}
           {!interrompido && !(pagando && !pedido.pix_informado) && (
             <ol className="etapas">
               {nomes.map((etapa, i) => (

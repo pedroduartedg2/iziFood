@@ -4,34 +4,41 @@ import { encode } from "uqr";
 import { BotaoAcao } from "../../componentes/Base";
 import { reais } from "../../lib/formato";
 import { codigoPix } from "../../lib/pix";
-import type { Acompanhamento } from "../../lib/tipos";
 
-function QrCode({ texto }: { texto: string }) {
+export function QrCode({ texto }: { texto: string }) {
   const { data, size } = encode(texto, { border: 2 });
   const caminho = data.flatMap((linha, y) => linha.flatMap((preto, x) => (preto ? `M${x} ${y}h1v1h-1z` : []))).join("");
   return (
-    <svg className="qr" viewBox={`0 0 ${size} ${size}`} role="img" aria-label="QR Code do Pix" shapeRendering="crispEdges">
+    <svg className="qr" viewBox={`0 0 ${size} ${size}`} role="img" aria-label="QR Code" shapeRendering="crispEdges">
       <rect width={size} height={size} fill="#fff" />
       <path d={caminho} fill="#000" />
     </svg>
   );
 }
 
+interface Props {
+  pix: { chave: string; nome: string | null; cidade: string | null };
+  centavos: number;
+  /** Aparece no extrato de quem recebe. Só letras e números. */
+  referencia: string;
+  informado: boolean;
+  aoInformar: () => Promise<void>;
+}
+
 /** Depois do "Já paguei" o código sai da frente, mas continua à mão. */
-export function PagarPix(props: Parameters<typeof Codigo>[0]) {
-  if (!props.pedido.pix_informado) return <Codigo {...props} />;
+export function PagarPix(props: Props) {
+  if (!props.informado) return <Codigo {...props} />;
   return <details><summary>Ver o código Pix de novo</summary><Codigo {...props} /></details>;
 }
 
-function Codigo(props: { pedido: Acompanhamento; pix: NonNullable<Acompanhamento["pix"]>; aoInformar: () => Promise<void> }) {
-  const { pedido, pix } = props;
+function Codigo({ pix, centavos, referencia, informado, aoInformar }: Props) {
   const [copiado, setCopiado] = useState(false);
   const [bloqueado, setBloqueado] = useState(false);
-  const codigo = codigoPix({ ...pix, centavos: pedido.total_centavos, pedido: pedido.numero });
+  const codigo = codigoPix({ chave: pix.chave, nome: pix.nome ?? "", cidade: pix.cidade ?? "", centavos, referencia });
 
   return (
     <div className="pix">
-      <p className="valor">{reais(pedido.total_centavos)}</p>
+      <p className="valor">{reais(centavos)}</p>
       <BotaoAcao classe={copiado ? "secundario" : "principal"} acao={async () => {
         try {
           await navigator.clipboard.writeText(codigo);
@@ -48,8 +55,8 @@ function Codigo(props: { pedido: Acompanhamento; pix: NonNullable<Acompanhamento
         <summary>Pagar com QR Code</summary>
         <QrCode texto={codigo} />
       </details>
-      {!pedido.pix_informado && (
-        <BotaoAcao classe={copiado ? "principal" : "secundario"} acao={props.aoInformar}>Já paguei</BotaoAcao>
+      {!informado && (
+        <BotaoAcao classe={copiado ? "principal" : "secundario"} acao={aoInformar}>Já paguei</BotaoAcao>
       )}
     </div>
   );

@@ -1,20 +1,23 @@
-import { Bell, BellRing, Check, ClipboardList, History, Plus, UserRound, Utensils } from "lucide-react";
+import { Bell, BellRing, Check, ClipboardList, History, Plus, Store, UserRound, Utensils } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { BotaoAcao, Carregando, Janela, Vazio } from "../componentes/Base";
-import { CartaoEntregador, CartaoLoja, cobranca, LinhaHistorico } from "../componentes/CartaoPedido";
+import { CartaoEntregador, CartaoLoja, cobranca, LinhaHistorico, type Online } from "../componentes/CartaoPedido";
 import { ehHoje, quando, reais } from "../lib/formato";
 import { desligarAparelho, registrarAparelho, situacaoNotificacao, tocar } from "../lib/notificacoes";
 import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
-import { type Pedido, type Perfil, finalizado } from "../lib/tipos";
+import { type Acesso, type Fixo, finalizado, type Pedido, type Plano } from "../lib/tipos";
 import { useCatalogo } from "../lib/useCatalogo";
 import { useDados } from "../lib/useDados";
 import logo from "../logo.svg";
 import { FormPerfil } from "./FormPerfil";
 import { Compartilhar, MeuCatalogo } from "./MeuCatalogo";
+import { MinhaLoja } from "./MinhaLoja";
 import { NovoPedido } from "./NovoPedido";
+import { JanelaPlano } from "./Plano";
 
 type Aba = "pedidos" | "catalogo" | "historico" | "perfil";
+
 interface Confirmacao {
   titulo: string;
   texto: string;
@@ -23,7 +26,15 @@ interface Confirmacao {
   acao: () => Promise<void>;
 }
 
-export function Painel({ perfil, setPerfil }: { perfil: Perfil; setPerfil: (p: Perfil) => void }) {
+export function Painel(props: {
+  usuario: string;
+  acesso: Acesso;
+  acessos: Acesso[];
+  abrir: (id: string) => void;
+  recarregar: () => Promise<unknown>;
+}) {
+  const { usuario, acesso, acessos, abrir, recarregar } = props;
+  const { perfil, papel } = acesso;
   const [aba, setAba] = useState<Aba>("pedidos");
   const [avisosAbertos, setAvisosAbertos] = useState(false);
   const [criando, setCriando] = useState(false);
@@ -40,16 +51,29 @@ export function Painel({ perfil, setPerfil }: { perfil: Perfil; setPerfil: (p: P
 
   const catalogo = useCatalogo(perfil);
   const [administra, setAdministra] = useState(false);
-  const [online, setOnline] = useState<number | null>(null);
+  const [online, setOnline] = useState<Online | null>(null);
+  const [fixos, setFixos] = useState<Fixo[]>([]);
+  const [plano, setPlano] = useState<Plano | null>(null);
+  const [planoAberto, setPlanoAberto] = useState(false);
 
-  const recarregarPerfil = useCallback(async () => {
-    const { data } = await supabase.from("perfis").select("*").eq("id", perfil.id).single();
-    if (data) setPerfil(data as Perfil);
-  }, [perfil.id, setPerfil]);
+  const recarregarFixos = useCallback(async () => {
+    if (papel === "entregador") return;
+    await chamar<Fixo[]>("listar_fixos", { p_empresa_id: perfil.id }).then(setFixos, () => {});
+  }, [papel, perfil.id]);
+  const recarregarPlano = useCallback(async () => {
+    if (papel !== "dono") return;
+    await chamar<Plano>("cobranca_da_loja", { p_empresa_id: perfil.id }).then(setPlano, () => {});
+  }, [papel, perfil.id]);
+  useEffect(() => {
+    void recarregarFixos();
+    void recarregarPlano();
+  }, [recarregarFixos, recarregarPlano]);
 
-  const { pedidos, avisos, semConexao, atualizar, marcarLidos } = useDados(perfil, (aviso) => {
+  const { pedidos, avisos, novos: novosPorUnidade, semConexao, atualizar, marcarLidos } = useDados(usuario, perfil, (aviso) => {
     mostrar(aviso);
-    if (aviso.tipo === "cadastro") void recarregarPerfil();
+    if (aviso.tipo === "cadastro") void recarregar();
+    if (aviso.tipo === "equipe") void recarregarFixos();
+    if (aviso.tipo === "fatura" || aviso.tipo === "preco") void recarregarPlano();
   });
   const naoLidos = avisos.filter((a) => !a.lido_em).length;
   const empresa = perfil.tipo === "empresa";
@@ -81,20 +105,17 @@ export function Painel({ perfil, setPerfil }: { perfil: Perfil; setPerfil: (p: P
   }
 
   async function alternarOnline() {
-    const { data, error } = await supabase
-      .from("perfis")
-      .update({ online: !perfil.online })
-      .eq("id", perfil.id)
-      .select()
-      .single();
+    const { error } = await supabase.from("perfis").update({ online: !perfil.online }).eq("id", perfil.id);
     if (error) return mostrar({ titulo: mensagemDeErro(error), erro: true });
-    setPerfil(data as Perfil);
+    await recarregar();
     await atualizar();
   }
 
   async function sair() {
     // Offline, o entregador para de ser chamado depois de sair.
-    if (perfil.online) await supabase.from("perfis").update({ online: false }).eq("id", perfil.id);
+    if (acessos.some((a) => a.perfil.online)) {
+      await supabase.from("perfis").update({ online: false }).eq("id", usuario);
+    }
     await desligarAparelho().catch((e) => console.error("push", e));
     await supabase.auth.signOut();
   }
@@ -102,7 +123,8 @@ export function Painel({ perfil, setPerfil }: { perfil: Perfil; setPerfil: (p: P
   const ativos = (pedidos ?? [])
     .filter((p) => !finalizado(p.status))
     .sort((a, b) => Number(Boolean(a.confirmado_em)) - Number(Boolean(b.confirmado_em)));
-  const novos = empresa ? ativos.filter((p) => !p.confirmado_em).length : 0;
+  const novos = Object.values(novosPorUnidade).reduce((soma, n) => soma + n, 0);
+  const outrasComNovos = acessos.filter((a) => a.perfil.id !== perfil.id && novosPorUnidade[a.perfil.id]);
 
   // Um toque só passa batido na correria da cozinha: repete até a loja responder.
   useEffect(() => {
@@ -116,11 +138,11 @@ export function Painel({ perfil, setPerfil }: { perfil: Perfil; setPerfil: (p: P
   const procurando = empresa && ativos.some((p) => p.status === "buscando");
   useEffect(() => {
     if (!procurando) return;
-    const contar = () => chamar<number>("entregadores_online").then(setOnline, () => {});
+    const contar = () => chamar<Online>("entregadores_online", { p_empresa_id: perfil.id }).then(setOnline, () => {});
     void contar();
     const relogio = setInterval(contar, 15_000);
     return () => clearInterval(relogio);
-  }, [procurando]);
+  }, [procurando, perfil.id]);
 
   async function alternarLoja() {
     const loja = catalogo.loja!;
@@ -156,6 +178,9 @@ export function Painel({ perfil, setPerfil }: { perfil: Perfil; setPerfil: (p: P
         : p.entregador_nome ? `${p.entregador_nome} será avisado na hora.` : "O cliente é avisado na hora.",
     );
     const faltaPix = p.pagamento === "pix" && !p.pix_confirmado_em;
+    const todosDaCidade = (
+      <BotaoAcao classe="secundario" acao={() => executar("chamar_entregador", id)}>Chamar todos da cidade</BotaoAcao>
+    );
     return (
       <>
         {p.status === "recebido" && faltaPix && (
@@ -170,11 +195,19 @@ export function Painel({ perfil, setPerfil }: { perfil: Perfil; setPerfil: (p: P
           </button>
         )}
         {p.status === "recebido" && !faltaPix && (
-          <BotaoAcao classe="principal" acao={() => executar("chamar_entregador", id)}>Chamar entregador</BotaoAcao>
+          fixos.length ? (
+            <>
+              <BotaoAcao classe="principal" acao={() => executar("chamar_entregador", { ...id, p_so_fixos: true })}>
+                Chamar meus entregadores
+              </BotaoAcao>
+              {todosDaCidade}
+            </>
+          ) : <BotaoAcao classe="principal" acao={() => executar("chamar_entregador", id)}>Chamar entregador</BotaoAcao>
         )}
         {p.status !== "recebido" && !p.pronto && (
           <BotaoAcao classe="principal" acao={() => executar("marcar_pronto", id)}>Pedido está pronto</BotaoAcao>
         )}
+        {p.status === "buscando" && p.so_fixos && todosDaCidade}
         {cancelamento}
       </>
     );
@@ -243,6 +276,8 @@ export function Painel({ perfil, setPerfil }: { perfil: Perfil; setPerfil: (p: P
 
   function primeirosPassos() {
     const { loja, produtos } = catalogo;
+    const monta = papel === "dono" || papel === "gerente";
+    if (!monta) return <Vazio titulo="Loja em preparação">Os pedidos aparecem aqui quando a loja abrir.</Vazio>;
     const passos = [
       { feito: Boolean(loja), texto: "Criar seu catálogo", botao: "Criar catálogo", acao: () => setAba("catalogo") },
       { feito: produtos.length > 0, texto: "Colocar o primeiro produto", botao: "Adicionar produto", acao: () => setAba("catalogo") },
@@ -285,10 +320,11 @@ export function Painel({ perfil, setPerfil }: { perfil: Perfil; setPerfil: (p: P
           {loja && (
             <button className="chave" role="switch" aria-checked={loja.aberta} onClick={alternarLoja}>
               <span>
-                <b>{!loja.aberta ? "Loja fechada" : agora && !agora.aberta ? "Fora do horário" : "Loja aberta"}</b>
+                <b>{!loja.aberta || plano?.em_atraso ? "Loja fechada" : agora && !agora.aberta ? "Fora do horário" : "Loja aberta"}</b>
                 <small>
                   {!loja.aberta ? "Toque para receber pedidos"
-                    : agora && !agora.aberta ? (agora.abre ? `Abre sozinha ${agora.abre}` : "Confira o horário no catálogo")
+                    : plano?.em_atraso ? "Volta assim que a fatura for paga"
+                    : agora && !agora.aberta ? (agora.abre ? `Abre sozinha ${agora.abre}` : (papel === "dono" ? "Confira o horário em Loja" : "Fale com quem é dono da loja"))
                     : loja.horarios ? "Fecha sozinha no fim do horário" : "Recebendo pedidos pelo catálogo"}
                 </small>
               </span>
@@ -364,9 +400,12 @@ export function Painel({ perfil, setPerfil }: { perfil: Perfil; setPerfil: (p: P
             ["pedidos", empresa ? "Pedidos" : "Entregas", ClipboardList],
             ...(empresa ? ([["catalogo", "Catálogo", Utensils]] as const) : []),
             ["historico", "Histórico", History],
-            ["perfil", "Perfil", UserRound],
+            ["perfil", empresa ? "Loja" : "Perfil", empresa ? Store : UserRound],
           ] as const).map(([valor, nome, Icone]) => (
-            <button key={valor} aria-current={aba === valor ? "page" : undefined} onClick={() => setAba(valor)}>
+            <button key={valor} aria-current={aba === valor ? "page" : undefined} onClick={() => {
+              setAba(valor);
+              window.scrollTo(0, 0);
+            }}>
               <Icone /> {nome}
             </button>
           ))}
@@ -382,6 +421,27 @@ export function Painel({ perfil, setPerfil }: { perfil: Perfil; setPerfil: (p: P
       </header>
 
       <main>
+        {acessos.length > 1 && (
+          <select className="unidade" aria-label="Unidade" value={perfil.id} onChange={(e) => abrir(e.target.value)}>
+            {acessos.map((a) => (
+              <option key={a.perfil.id} value={a.perfil.id}>
+                {a.papel === "entregador" ? "Minhas entregas" : a.perfil.nome}
+              </option>
+            ))}
+          </select>
+        )}
+        {outrasComNovos.map(({ perfil: p }) => (
+          <div key={p.id} className="faixa">
+            <span><b>{p.nome}</b> tem {novosPorUnidade[p.id] === 1 ? "1 pedido novo" : `${novosPorUnidade[p.id]} pedidos novos`}</span>
+            <button className="botao principal pequeno" onClick={() => abrir(p.id)}>Ver</button>
+          </div>
+        ))}
+        {plano?.em_atraso && (
+          <div className="faixa">
+            <span>Seu catálogo está fechado por fatura em atraso.</span>
+            <button className="botao principal pequeno" onClick={() => setPlanoAberto(true)}>Pagar</button>
+          </div>
+        )}
         {semConexao && <p className="faixa" role="status">Sem conexão. Os dados podem estar desatualizados.</p>}
         {notificacao === "pedir" && (
           <div className="faixa">
@@ -398,26 +458,44 @@ export function Painel({ perfil, setPerfil }: { perfil: Perfil; setPerfil: (p: P
         )}
 
         {aba === "pedidos" && telaPedidos()}
-        {aba === "catalogo" && <MeuCatalogo perfil={perfil} catalogo={catalogo} mostrar={mostrar} />}
+        {aba === "catalogo" && <MeuCatalogo acesso={acesso} catalogo={catalogo} mostrar={mostrar} />}
         {aba === "historico" && telaHistorico()}
         {aba === "perfil" && (
-          <section className="cartao">
-            <FormPerfil
-              usuario={perfil.id}
-              perfil={perfil}
-              aoSalvar={(novo) => {
-                setPerfil(novo);
-                mostrar({ titulo: "Perfil salvo" });
-              }}
-            />
-            {administra && <Link className="botao secundario" to="/admin">Aprovar cadastros</Link>}
-            <BotaoAcao classe="texto" acao={sair}>Sair da conta</BotaoAcao>
-          </section>
+          <>
+            {empresa ? (
+              <MinhaLoja
+                usuario={usuario}
+                acesso={acesso}
+                acessos={acessos}
+                catalogo={catalogo}
+                fixos={fixos}
+                recarregarFixos={recarregarFixos}
+                plano={plano}
+                recarregarPlano={recarregarPlano}
+                abrir={abrir}
+                recarregar={recarregar}
+                mostrar={mostrar}
+              />
+            ) : (
+              <section className="cartao">
+                <FormPerfil usuario={usuario} perfil={perfil} aoSalvar={async () => {
+                  await recarregar();
+                  mostrar({ titulo: "Perfil salvo" });
+                }} />
+              </section>
+            )}
+            <div className="rodape">
+              {administra && <Link className="botao secundario" to="/admin">Administrar o iziFood</Link>}
+              <BotaoAcao classe="texto" acao={sair}>Sair da conta</BotaoAcao>
+            </div>
+          </>
         )}
       </main>
 
       {criando && (
         <NovoPedido
+          empresa={perfil.id}
+          temFixos={fixos.length > 0}
           loja={catalogo.loja ?? null}
           aoFechar={() => setCriando(false)}
           aoCriar={(chamou) => {
@@ -426,6 +504,10 @@ export function Painel({ perfil, setPerfil }: { perfil: Perfil; setPerfil: (p: P
             void atualizar();
           }}
         />
+      )}
+
+      {planoAberto && plano && (
+        <JanelaPlano plano={plano} recarregar={recarregarPlano} aoFechar={() => setPlanoAberto(false)} />
       )}
 
       {avisosAbertos && (

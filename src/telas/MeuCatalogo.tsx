@@ -1,13 +1,14 @@
-import { ChevronRight, ExternalLink, Plus, Share2 } from "lucide-react";
+import { Plus, Share2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { BotaoAcao, Campo, Carregando, Vazio } from "../componentes/Base";
 import { CampoDinheiro } from "../componentes/Campos";
 import { Foto } from "../componentes/Foto";
 import { paraCentavos, reais } from "../lib/formato";
 import { mensagemDeErro, supabase } from "../lib/supabase";
-import type { Loja, Perfil, Produto } from "../lib/tipos";
+import type { Acesso, Loja, Perfil, Produto } from "../lib/tipos";
+import { criarLoja } from "../lib/unidades";
 import { type Catalogo, linkDaLoja } from "../lib/useCatalogo";
-import { type Ajuste, CATEGORIAS, JanelaAjuste, paraSlug, resumoAjustes } from "./Ajustes";
+import { CATEGORIAS } from "./Ajustes";
 import { FormProduto } from "./FormProduto";
 
 export type Mostrar = (r: { titulo: string; corpo?: string; erro?: boolean }) => void;
@@ -30,11 +31,11 @@ export function Compartilhar({ loja, nome, mostrar }: { loja: Loja; nome: string
   );
 }
 
-export function MeuCatalogo(props: { perfil: Perfil; catalogo: Catalogo; mostrar: Mostrar }) {
-  const { perfil, mostrar } = props;
+export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar: Mostrar }) {
+  const { mostrar, acesso: { perfil, papel } } = props;
+  const podeEditar = papel !== "atendente";
   const { loja, setLoja, produtos, setProdutos, falhou, recarregar } = props.catalogo;
   const [editando, setEditando] = useState<Produto | "novo" | null>(null);
-  const [ajuste, setAjuste] = useState<Ajuste | null>(null);
 
   if (loja === undefined) {
     return falhou ? (
@@ -43,6 +44,7 @@ export function MeuCatalogo(props: { perfil: Perfil; catalogo: Catalogo; mostrar
       </Vazio>
     ) : <Carregando />;
   }
+  if (loja === null && papel !== "dono") return <Vazio titulo="Catálogo em preparo">O dono da loja ainda vai criar.</Vazio>;
   if (loja === null) return <CriarCatalogo perfil={perfil} aoCriar={setLoja} />;
 
   const secoes = [...new Set(produtos.map((p) => p.categoria))];
@@ -58,7 +60,9 @@ export function MeuCatalogo(props: { perfil: Perfil; catalogo: Catalogo; mostrar
       <section className="grupo">
         <div className="titulo-acao">
           <h2>Produtos</h2>
-          <button className="botao principal pequeno" onClick={() => setEditando("novo")}><Plus /> Novo produto</button>
+          {podeEditar && (
+            <button className="botao principal pequeno" onClick={() => setEditando("novo")}><Plus /> Novo produto</button>
+          )}
         </div>
         {!produtos.length && <Vazio titulo="Nenhum produto ainda">Comece pelo que você mais vende.</Vazio>}
         {secoes.map((secao) => (
@@ -67,7 +71,7 @@ export function MeuCatalogo(props: { perfil: Perfil; catalogo: Catalogo; mostrar
             <ul className="linhas">
               {produtos.filter((p) => p.categoria === secao).map((p) => (
                 <li key={p.id} className="linha produto-gestao">
-                  <button onClick={() => setEditando(p)} aria-label={`Editar ${p.nome}`}>
+                  <button disabled={!podeEditar} onClick={() => setEditando(p)} aria-label={`Editar ${p.nome}`}>
                     <Foto caminho={p.foto} />
                     <span>
                       <b>{p.nome}</b>
@@ -86,26 +90,6 @@ export function MeuCatalogo(props: { perfil: Perfil; catalogo: Catalogo; mostrar
         ))}
       </section>
 
-      <section className="grupo">
-        <h2>Minha loja</h2>
-        <ul className="linhas">
-          {resumoAjustes(loja).map(([qual, titulo, resumo]) => (
-            <li key={qual}>
-              <button className="linha" onClick={() => setAjuste(qual)}>
-                <div><b>{titulo}</b><span>{resumo}</span></div>
-                <ChevronRight />
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div className="lado-a-lado">
-          <Compartilhar loja={loja} nome={perfil.nome} mostrar={mostrar} />
-          <a className="botao texto" href={linkDaLoja(loja)} target="_blank" rel="noreferrer">
-            Ver como cliente <ExternalLink />
-          </a>
-        </div>
-      </section>
-
       {editando && (
         <FormProduto
           loja={perfil.id}
@@ -116,18 +100,6 @@ export function MeuCatalogo(props: { perfil: Perfil; catalogo: Catalogo; mostrar
             setEditando(null);
             mostrar({ titulo: recado });
             void recarregar();
-          }}
-        />
-      )}
-      {ajuste && (
-        <JanelaAjuste
-          qual={ajuste}
-          loja={loja}
-          aoFechar={() => setAjuste(null)}
-          aoSalvar={(nova) => {
-            setLoja(nova);
-            setAjuste(null);
-            mostrar({ titulo: "Salvo" });
           }}
         />
       )}
@@ -147,18 +119,11 @@ function CriarCatalogo({ perfil, aoCriar }: { perfil: Perfil; aoCriar: (l: Loja)
     if (taxa === null) return setErro("Digite a taxa, por exemplo 8,00. Se for grátis, use 0.");
     setErro("");
     setOcupado(true);
-    const base = paraSlug(perfil.nome);
-    const linha = { id: perfil.id, categoria: String(dados.get("categoria")), taxa_centavos: taxa };
-    // Nome já usado por outra loja: tenta com a cidade e depois com um número.
-    const tentativas = [base, paraSlug(`${base.slice(0, 24)} ${perfil.cidade}`), `${base.slice(0, 30)}-${Date.now() % 10000}`]
-      .map((s) => (s.length < 3 ? `loja-${Date.now() % 100000}` : s));
-    for (const slug of tentativas) {
-      const { data, error } = await supabase.from("lojas").insert({ ...linha, slug }).select().single();
-      if (!error) return aoCriar(data as Loja);
-      if (error.code !== "23505") {
-        setErro(mensagemDeErro(error));
-        break;
-      }
+    try {
+      aoCriar(await criarLoja(perfil, { categoria: String(dados.get("categoria")), taxa_centavos: taxa }));
+      return;
+    } catch (falha) {
+      setErro((falha as Error).message);
     }
     setOcupado(false);
   }

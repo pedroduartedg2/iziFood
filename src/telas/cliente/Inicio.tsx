@@ -98,7 +98,7 @@ export function Inicio() {
           <ul className="linhas">
             {visiveis.map((l) => (
               <li key={l.slug}>
-                <Link className={l.aberta ? "linha loja" : "linha loja fechada"} to={`/loja/${l.slug}`}>
+                <Link className={l.aberta ? "linha loja" : "linha loja fechada"} to={`/${l.slug}`}>
                   <Foto caminho={l.foto} />
                   <div>
                     <b>{l.nome}</b>

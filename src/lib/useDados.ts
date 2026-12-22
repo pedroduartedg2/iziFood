@@ -7,9 +7,11 @@ import type { Aviso, Pedido, Perfil } from "./tipos";
 // que somem da lista porque outro entregador aceitou (isso não gera aviso).
 const INTERVALO = 15_000;
 
-export function useDados(perfil: Perfil, aoChegarAviso: (aviso: Aviso) => void) {
+export function useDados(usuario: string, perfil: Perfil, aoChegarAviso: (aviso: Aviso) => void) {
   const [pedidos, setPedidos] = useState<Pedido[] | null>(null);
   const [avisos, setAvisos] = useState<Aviso[]>([]);
+  /** Pedidos esperando resposta em cada unidade da pessoa, para nenhum ficar esquecido na outra. */
+  const [novos, setNovos] = useState<Record<string, number>>({});
   const [semConexao, setSemConexao] = useState(false);
   const conhecidos = useRef<Set<number> | null>(null);
   const vez = useRef(0);
@@ -25,15 +27,21 @@ export function useDados(perfil: Perfil, aoChegarAviso: (aviso: Aviso) => void) 
       .select("*, cliente:pedidos_cliente(*)")
       .order("criado_em", { ascending: false })
       .limit(100);
-    const [p, a] = await Promise.all([
+    const [p, a, n] = await Promise.all([
       tipo === "empresa" ? consulta.eq("empresa_id", id) : consulta.or(`entregador_id.eq.${id},status.eq.buscando`),
       supabase.from("avisos").select("*").order("id", { ascending: false }).limit(50),
+      tipo === "empresa"
+        ? supabase.from("pedidos").select("empresa_id").eq("status", "recebido").is("confirmado_em", null)
+        : null,
     ]);
     if (minha !== vez.current) return; // uma consulta mais nova já saiu
     setSemConexao(Boolean(p.error || a.error));
     if (p.error || a.error) return;
 
     setPedidos(p.data as Pedido[]);
+    const contagem: Record<string, number> = {};
+    for (const { empresa_id } of n?.data ?? []) contagem[empresa_id] = (contagem[empresa_id] ?? 0) + 1;
+    setNovos(contagem);
     const lista = a.data as Aviso[];
     setAvisos(lista);
 
@@ -51,10 +59,10 @@ export function useDados(perfil: Perfil, aoChegarAviso: (aviso: Aviso) => void) 
   useEffect(() => {
     void atualizar();
     const canal = supabase
-      .channel(`avisos-${id}`)
+      .channel(`avisos-${usuario}`)
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "avisos", filter: `usuario_id=eq.${id}` },
+        { event: "INSERT", schema: "public", table: "avisos", filter: `usuario_id=eq.${usuario}` },
         () => void atualizar(),
       )
       .subscribe((estado) => estado === "SUBSCRIBED" && void atualizar());
@@ -68,13 +76,13 @@ export function useDados(perfil: Perfil, aoChegarAviso: (aviso: Aviso) => void) 
       document.removeEventListener("visibilitychange", aoVoltar);
       window.removeEventListener("online", aoVoltar);
     };
-  }, [atualizar, id]);
+  }, [atualizar, usuario]);
 
   const marcarLidos = useCallback(async () => {
     const agora = new Date().toISOString();
     setAvisos((lista) => lista.map((a) => ({ ...a, lido_em: a.lido_em ?? agora })));
-    await supabase.from("avisos").update({ lido_em: agora }).is("lido_em", null).eq("usuario_id", id);
-  }, [id]);
+    await supabase.from("avisos").update({ lido_em: agora }).is("lido_em", null).eq("usuario_id", usuario);
+  }, [usuario]);
 
-  return { pedidos, avisos, semConexao, atualizar, marcarLidos };
+  return { pedidos, avisos, novos, semConexao, atualizar, marcarLidos };
 }

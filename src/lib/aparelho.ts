@@ -50,5 +50,12 @@ export const lerPedidos = () => ler<PedidoFeito[]>("pedidos", []);
 export const lembrarPedido = (pedido: PedidoFeito) =>
   gravar("pedidos", [pedido, ...lerPedidos().filter((p) => p.token !== pedido.token)].slice(0, 10));
 
+export const lerConvite = () => ler("convite", "");
+export const gravarConvite = (token: string) => gravar("convite", token);
+
+/** Última unidade aberta, para quem cuida de mais de uma. */
+export const lerAcesso = () => ler("acesso", "");
+export const gravarAcesso = (id: string) => gravar("acesso", id);
+
 export const lerCidade = () => ler("cidade", "");
 export const gravarCidade = (chave: string) => gravar("cidade", chave);

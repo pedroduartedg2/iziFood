@@ -13,7 +13,7 @@ export function useCatalogo(perfil: Perfil) {
     if (tipo !== "empresa") return;
     const [l, p] = await Promise.all([
       supabase.from("lojas").select("*").eq("id", id).maybeSingle(),
-      supabase.from("produtos").select("*").order("criado_em"),
+      supabase.from("produtos").select("*").eq("loja_id", id).order("criado_em"),
     ]);
     setFalhou(Boolean(l.error || p.error));
     if (l.error || p.error) return;
@@ -37,4 +37,4 @@ export function useCatalogo(perfil: Perfil) {
 
 export type Catalogo = ReturnType<typeof useCatalogo>;
 
-export const linkDaLoja = (loja: Loja) => `${window.location.origin}/loja/${loja.slug}`;
+export const linkDaLoja = (loja: Loja) => `${window.location.origin}/${loja.slug}`;

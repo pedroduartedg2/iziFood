@@ -49,7 +49,8 @@ export function BotaoAcao(props: { acao: () => Promise<void>; classe?: string; c
   );
 }
 
-export function Janela(props: { titulo: string; aoFechar: () => void; children: ReactNode }) {
+/** espacada: para conteúdo solto, sem um formulário que já cuide dos espaços. */
+export function Janela(props: { titulo: string; espacada?: boolean; aoFechar: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
@@ -60,6 +61,7 @@ export function Janela(props: { titulo: string; aoFechar: () => void; children: 
   return (
     <dialog
       ref={ref}
+      className={props.espacada ? "espacada" : undefined}
       aria-labelledby={id}
       onCancel={(e) => {
         e.preventDefault();

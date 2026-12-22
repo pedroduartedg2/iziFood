@@ -15,6 +15,14 @@ create function entrar(id text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000' || id, true);
 $$;
 grant execute on function entrar to authenticated;
+-- Empresa com o mesmo id da conta, para os testes ficarem curtos.
+create function empresa(nome text, telefone text, cidade text, uf text, endereco text) returns void
+language sql security definer as $$
+  insert into perfis (id, tipo, nome, telefone, cidade, uf, endereco)
+  values (auth.uid(), 'empresa', nome, telefone, cidade, uf, endereco);
+  insert into equipe (empresa_id, usuario_id, papel, nome) values (auth.uid(), auth.uid(), 'dono', 'Dono');
+$$;
+grant execute on function empresa to authenticated;
 
 create function pede(token int, total int, item jsonb, bairro text default 'Centro', pagar forma_pagamento default 'cartao')
 returns void language sql as $$
@@ -26,8 +34,7 @@ grant execute on function pede to anon, authenticated;
 
 set local role authenticated;
 select entrar('0a');
-insert into perfis (id, tipo, nome, telefone, cidade, uf, endereco) values
-  (auth.uid(), 'empresa', 'Pizza Boa', '11999990000', 'São Paulo', 'SP', 'Rua Augusta, 100');
+select empresa('Pizza Boa', '11999990000', 'São Paulo', 'SP', 'Rua Augusta, 100');
 insert into lojas (id, slug, categoria, taxa_centavos) values (auth.uid(), 'pizza-boa', 'Pizza', 700);
 insert into produtos (id, loja_id, nome, categoria, preco_centavos, tamanhos, adicionais) values
   ('00000000-0000-0000-0000-0000000000c1', auth.uid(), 'Calabresa', 'Pizzas', 3000,
@@ -45,7 +52,7 @@ select throws_ok($$ select * from admin_perfis() $$, '42501', null, 'só admin v
 select throws_ok($$ select admin_decidir(auth.uid(), 'aprovado') $$, '42501', null, 'só admin decide');
 select is(sou_admin(), false, 'entregador não é admin');
 select entrar('0a');
-select throws_ok($$ select criar_pedido('Maria', '11988887777', 'Rua X, 10', 'Centro', 'Pizza', 100, 100, 'pago') $$,
+select throws_ok($$ select criar_pedido('00000000-0000-0000-0000-00000000000a', 'Maria', '11988887777', 'Rua X, 10', 'Centro', 'Pizza', 100, 100, 'pago') $$,
   'P0001', 'O cadastro ainda não foi aprovado.', 'loja em análise não cria pedido');
 select throws_ok($$ select pede(21, 3700, '{"tamanho": "Média"}') $$, 'P0001', 'A loja está fechada agora.',
   'nem recebe pelo catálogo');
@@ -57,7 +64,7 @@ select throws_ok($$ select admin_decidir('00000000-0000-0000-0000-00000000000a',
 select entrar('0a');
 select is((select titulo from avisos), 'Cadastro aprovado', 'quem foi aprovado é avisado');
 create temp table t as
-  select criar_pedido('Maria', '11988887777', 'Rua X, 10', 'Centro', 'Pizza', 100, 100, 'pago') as id;
+  select criar_pedido('00000000-0000-0000-0000-00000000000a', 'Maria', '11988887777', 'Rua X, 10', 'Centro', 'Pizza', 100, 100, 'pago') as id;
 select entrar('01');
 select is((select count(*)::int from pedidos), 0, 'entregador em análise não vê pedidos');
 select is((select count(*)::int from avisos), 0, 'nem é chamado');
