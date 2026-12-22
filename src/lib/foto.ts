@@ -31,3 +31,10 @@ export async function enviarFoto(loja: string, arquivo: File): Promise<string> {
 
 /** Melhor esforço: se falhar, sobra um arquivo sem uso, e nada quebra para a loja. */
 export const apagarFoto = (caminho: string) => supabase.storage.from("produtos").remove([caminho]);
+
+export async function apagarFotosDaLoja(loja: string) {
+  const pasta = supabase.storage.from("produtos");
+  const { data, error } = await pasta.list(loja, { limit: 1000 });
+  const falha = error ?? (data.length ? (await pasta.remove(data.map((f) => `${loja}/${f.name}`))).error : null);
+  if (falha) throw new Error("As fotos da loja não foram apagadas. Confira sua internet e tente de novo.");
+}

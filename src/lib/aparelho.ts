@@ -50,6 +50,9 @@ export const lerPedidos = () => ler<PedidoFeito[]>("pedidos", []);
 export const lembrarPedido = (pedido: PedidoFeito) =>
   gravar("pedidos", [pedido, ...lerPedidos().filter((p) => p.token !== pedido.token)].slice(0, 10));
 
+export const esquecerPedidos = (tokens: string[]) => gravar("pedidos", lerPedidos().filter((p) => !tokens.includes(p.token)));
+export const esquecerCliente = () => gravar("cliente", {});
+
 export const lerConvite = () => ler("convite", "");
 export const gravarConvite = (token: string) => gravar("convite", token);
 

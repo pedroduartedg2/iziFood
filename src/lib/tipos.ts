@@ -109,8 +109,9 @@ export interface Pedido {
   /** null quando quem está vendo não tem acesso aos dados do cliente. */
   cliente: {
     nome: string;
-    telefone: string;
-    endereco: string;
+    /** null quando a pessoa apagou os próprios dados. */
+    telefone: string | null;
+    endereco: string | null;
     complemento: string | null;
     itens: string;
     valor_centavos: number;

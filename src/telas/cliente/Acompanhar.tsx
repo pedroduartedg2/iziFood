@@ -8,6 +8,7 @@ import { linkWhatsApp, quando, reais } from "../../lib/formato";
 import { tocar } from "../../lib/notificacoes";
 import { chamar } from "../../lib/supabase";
 import { type Acompanhamento, finalizado, ROTULO_VEICULO } from "../../lib/tipos";
+import { ApagarDados } from "./ApagarDados";
 import { PagarPix } from "./PagarPix";
 
 const INTERVALO = 10_000;
@@ -144,6 +145,7 @@ export function Acompanhar() {
             {pedido.status === "recebido" && !pedido.confirmado && (
               <BotaoAcao classe="texto" acao={() => agir("cancelar_meu_pedido")}>Cancelar pedido</BotaoAcao>
             )}
+            {encerrado && lerPedidos().some((p) => p.token === token) && <ApagarDados />}
           </div>
         </section>
 

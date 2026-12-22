@@ -327,6 +327,7 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
 .legais a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; }
 .aceite { text-align: center; }
 .aceite a { color: var(--marca-escura); }
+.consequencias { display: grid; gap: 8px; padding-left: 20px; list-style: disc; }
 .documento { font-size: 1rem; line-height: 1.6; overflow-wrap: anywhere; }
 .documento section { display: grid; gap: 10px; padding-top: 12px; }
 .documento ul { display: grid; gap: 8px; padding-left: 20px; list-style: disc; }

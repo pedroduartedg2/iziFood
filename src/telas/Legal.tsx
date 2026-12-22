@@ -103,7 +103,7 @@ export function Termos() {
           <ul>
             <li>As informações do cadastro devem ser verdadeiras e atuais.</li>
             <li>Não compartilhe sua senha. Se desconfiar de acesso indevido, troque a senha e avise a gente.</li>
-            <li>Você pode parar de usar e pedir a exclusão da conta quando quiser. Faturas em aberto continuam valendo.</li>
+            <li>Você pode excluir a conta quando quiser, no painel, em Loja ou Perfil. Antes, termine os pedidos em andamento. Se a loja não tiver outro dono, ela fecha junto. Faturas em aberto continuam valendo.</li>
           </ul>
         )],
         ["O que não pode", (
@@ -209,16 +209,23 @@ export function Privacidade() {
         ["Por quanto tempo guardamos", (
           <ul>
             <li>Dados da conta: enquanto ela existir.</li>
-            <li>Pedidos: ficam no histórico da loja até você pedir a exclusão ou a loja sair do iziFood.</li>
+            <li>Pedidos: ficam no histórico da loja até você apagar seus dados ou a loja sair do iziFood. Depois disso, o que sobra (itens, valores, bairro e datas) não tem o seu nome.</li>
+            <li>Loja que fechou a conta e tem cobrança registrada: guardamos o contato e as faturas.</li>
             <li>O que a lei mandar guardar, como registros de cobrança, fica pelo prazo legal.</li>
           </ul>
         )],
         ["Seus direitos", (
-          <p>
-            Você pode pedir para ver, corrigir, levar ou apagar seus dados, saber com quem foram compartilhados e retirar
-            uma permissão. As notificações você desliga nas configurações do aparelho. Respondemos em até 15 dias. Para
-            proteger você, podemos confirmar que o pedido é seu antes de atender.
-          </p>
+          <>
+            <ul>
+              <li><b>Fez um pedido:</b> abra um pedido encerrado, no aparelho em que pediu, e toque em Apagar meus dados.</li>
+              <li><b>Tem conta:</b> no painel, em Loja ou Perfil, toque em Excluir minha conta.</li>
+            </ul>
+            <p>
+              Você também pode pedir para ver, corrigir, levar ou apagar seus dados, saber com quem foram compartilhados e retirar
+              uma permissão. As notificações você desliga nas configurações do aparelho. Respondemos em até 15 dias. Para
+              proteger você, podemos confirmar que o pedido é seu antes de atender.
+            </p>
+          </>
         )],
         ["Segurança", (
           <p>

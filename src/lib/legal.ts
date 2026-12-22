@@ -4,5 +4,5 @@ export const DOCUMENTO = import.meta.env.VITE_LEGAL_DOCUMENTO || "";
 export const EMAIL = import.meta.env.VITE_CONTATO_EMAIL || "";
 
 /** Mude junto com o texto. Fica gravada em cada conta nova, para saber o que a pessoa aceitou. */
-export const VERSAO_TERMOS = "2026-12-22";
+export const VERSAO_TERMOS = "2026-12-22.2";
 export const ATUALIZADO_EM = "22 de dezembro de 2026";

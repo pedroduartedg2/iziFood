@@ -77,7 +77,7 @@ export function CartaoLoja({ pedido: p, online, children }: { pedido: Pedido; on
           <b>{cliente.nome}</b>
           <span>{cliente.endereco}{cliente.complemento && ` (${cliente.complemento})`}</span>
         </div>
-        <Contato nome={cliente.nome} telefone={cliente.telefone} />
+        {cliente.telefone && <Contato nome={cliente.nome} telefone={cliente.telefone} />}
       </div>
       {p.entregador_nome && (
         <div className="pessoa entregador">
@@ -129,7 +129,7 @@ export function CartaoEntregador({ pedido: p, children }: { pedido: Pedido; chil
               <span>{cliente.endereco}{cliente.complemento && ` (${cliente.complemento})`}</span>
             )}
           </div>
-          {indoAoCliente && cliente && <Contato nome={cliente.nome} telefone={cliente.telefone} />}
+          {indoAoCliente && cliente?.telefone && <Contato nome={cliente.nome} telefone={cliente.telefone} />}
         </li>
       </ol>
       {p.status === "na_loja" && cliente && (

@@ -9,6 +9,7 @@ import type { Acesso, Papel, Perfil } from "./lib/tipos";
 import { Admin } from "./telas/Admin";
 import { AceitarConvite } from "./telas/Convite";
 import { Entrar, NovaSenha } from "./telas/Entrar";
+import { ExcluirConta } from "./telas/ExcluirConta";
 import { FormPerfil } from "./telas/FormPerfil";
 import { Painel } from "./telas/Painel";
 
@@ -125,6 +126,7 @@ export default function App({ admin = false }: { admin?: boolean }) {
         <button className="botao texto" onClick={() => supabase.auth.signOut()}>
           Entrar com outra conta
         </button>
+        <ExcluirConta />
       </TelaMarca>
     );
   }

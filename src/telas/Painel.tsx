@@ -9,6 +9,7 @@ import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
 import { type Acesso, type Fixo, finalizado, type Pedido, type Plano } from "../lib/tipos";
 import { useCatalogo } from "../lib/useCatalogo";
 import { useDados } from "../lib/useDados";
+import { ExcluirConta } from "./ExcluirConta";
 import { FormPerfil } from "./FormPerfil";
 import { Compartilhar, MeuCatalogo } from "./MeuCatalogo";
 import { MinhaLoja } from "./MinhaLoja";
@@ -486,6 +487,7 @@ export function Painel(props: {
             <div className="rodape">
               {administra && <Link className="botao secundario" to="/admin">Administrar o iziFood</Link>}
               <BotaoAcao classe="texto" acao={sair}>Sair da conta</BotaoAcao>
+              <ExcluirConta />
               <LinksLegais />
             </div>
           </>
