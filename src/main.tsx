@@ -1,0 +1,34 @@
+import "@fontsource-variable/cairo";
+import "@fontsource-variable/inter";
+import { lazy, StrictMode, Suspense } from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { Carregando } from "./componentes/Base";
+import "./estilo.css";
+import { Acompanhar } from "./telas/cliente/Acompanhar";
+import { Inicio } from "./telas/cliente/Inicio";
+import { PaginaLoja } from "./telas/cliente/PaginaLoja";
+
+// O cliente que só quer pedir não baixa o painel da loja.
+const App = lazy(() => import("./App"));
+
+if ("serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js");
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <BrowserRouter>
+      <Suspense fallback={<Carregando />}>
+        <Routes>
+          <Route path="/" element={<Inicio />} />
+          <Route path="/:slug" element={<PaginaLoja />} />
+          <Route path="/loja/:slug" element={<PaginaLoja />} />
+          <Route path="/pedido/:token" element={<Acompanhar />} />
+          <Route path="/painel" element={<App />} />
+          <Route path="/convite/:token" element={<App />} />
+          <Route path="/admin" element={<App admin />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
+  </StrictMode>,
+);

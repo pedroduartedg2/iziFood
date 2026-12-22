@@ -1,0 +1,118 @@
+# iziFood
+
+O cliente pede pelo catálogo da loja, a loja aceita e chama um entregador, e o primeiro entregador online da cidade que aceitar busca e entrega. Cada etapa avisa quem precisa saber.
+
+| Endereço | Para quem |
+| --- | --- |
+| `/` | cliente: lista de lojas |
+| `/nome-da-loja` | cliente: cardápio e sacola, é o link que a loja divulga |
+| `/pedido/...` | cliente: acompanha o pedido, sem precisar de conta |
+| `/painel` | loja e entregador, com login |
+| `/convite/...` | quem foi chamado para a equipe ou para ser entregador fixo |
+| `/admin` | quem opera o iziFood: aprova cadastros e cuida da cobrança |
+
+## Como funciona
+
+| Etapa | Quem faz | Quem é avisado |
+| --- | --- | --- |
+| `recebido` | cliente pede pelo catálogo, ou loja registra à mão | loja, se veio do catálogo |
+| `buscando` | loja chama entregador | entregadores online da cidade |
+| `aceito` | entregador aceita | loja |
+| `na_loja` | entregador chega para coletar | loja |
+| `coletado` | entregador sai com o pedido | loja |
+| `entregue` ou `nao_entregue` | entregador encerra | loja |
+| `cancelado` | loja cancela, até a coleta | entregador |
+
+Pedido do catálogo espera a loja aceitar ou recusar. Até lá, o cliente pode cancelar, e o painel aberto toca de tempos em tempos.
+
+No Pix, o cliente recebe o código com o valor pronto quando a loja aceita, e o dinheiro cai direto na chave da loja. A loja confere no banco dela e toca em "Recebi o Pix". Só depois disso pode chamar o entregador.
+
+A loja também pode marcar o pedido como pronto (avisa o entregador), e o entregador pode desistir até a coleta (avisa a loja e chama outros).
+
+Antes de aceitar, o entregador vê só a loja, o bairro, a taxa e a forma de pagamento. Nome, telefone e endereço do cliente aparecem no aceite e somem quando a entrega termina.
+
+## Lojas
+
+- **Link próprio:** quem chega por `/nome-da-loja` vê só aquela loja, com logo e sem caminho para as concorrentes. A loja baixa o QR Code pronto para imprimir. No WhatsApp e nas redes, o link aparece com nome, descrição e logo (função `api/previa.ts`, só na Vercel).
+- **Unidades:** um login cuida de várias. Cada unidade tem endereço, pedidos, link e fatura próprios, e pode nascer com o cardápio copiado.
+- **Equipe:** opcional. O padrão é só o dono. Atendente cuida dos pedidos, abre a loja e marca produto em falta. Gerente também muda cardápio e preços. Chave Pix, equipe e cobrança são só do dono.
+- **Entregadores fixos:** entram por convite e a loja escolhe, em cada pedido, se chama os dela ou todos da cidade.
+
+## Cobrança das lojas
+
+Em `/admin`, na aba Cobrança, você define comissão, mensalidade ou as duas. Tudo começa em zero.
+
+- A comissão é sobre os produtos de pedidos do catálogo entregues. Taxa de entrega e pedidos registrados à mão não entram.
+- Loja nova tem um período grátis, contado da aprovação. A mensalidade começa no primeiro mês inteiro depois dele.
+- A fatura fecha sozinha na virada do mês. A loja paga por Pix na sua chave e toca em "Já paguei", e você confirma.
+- Passado o vencimento mais a tolerância, o catálogo da loja fecha até ela pagar.
+- Dá para combinar um preço diferente com uma loja, em Cadastros.
+
+## Tecnologia
+
+- App: React, TypeScript e Vite, instalável no celular (PWA)
+- Banco, login e tempo real: Supabase
+- Notificação com o app fechado: Web Push, enviada pela função `enviar-push`
+
+As regras ficam em `supabase/migrations`. O app nunca escreve direto em `pedidos`, só chama funções como `aceitar_pedido`. Quem não tem login não lê nenhuma tabela, só usa as funções públicas do catálogo.
+
+## Colocar no ar
+
+1. Crie um projeto em https://supabase.com.
+2. Envie o banco:
+
+   ```bash
+   npm install
+   npx supabase login
+   npx supabase link
+   npx supabase db push
+   npx supabase functions deploy enviar-push
+   ```
+
+3. Coloque a URL e a chave pública do projeto em `src/projeto.ts`. Para usar outro projeto só no seu computador, copie `.env.example` para `.env.local`.
+4. Rode com `npm run dev`. Loja e entregador precisam de navegadores ou perfis separados para testar no mesmo computador.
+5. Publique a pasta `dist` (gerada por `npm run build`) em qualquer hospedagem estática com HTTPS.
+6. No Supabase, em Authentication > URL Configuration, coloque em Site URL o endereço publicado com `/painel` no final e, em Redirect URLs, o mesmo endereço com `/**`.
+
+A hospedagem precisa devolver `index.html` para qualquer caminho. Para Vercel e Netlify isso já está configurado no repositório.
+
+O e-mail padrão do Supabase só chega para quem é da equipe do projeto. Para outras pessoas criarem conta, configure um SMTP próprio em Authentication ou, só para testar, desligue a confirmação de e-mail.
+
+## Aprovar cadastros
+
+Loja só aparece no catálogo, e entregador só recebe entrega, depois de aprovado em `/admin`. Para liberar a sua conta, crie o login no app e rode no SQL Editor:
+
+```sql
+insert into privado.administradores select id from auth.users where email = 'SEU_EMAIL';
+```
+
+## Ligar o push
+
+Sem esta parte, os avisos chegam só com o app aberto.
+
+No SQL Editor, conte ao banco onde está a função e faça a primeira chamada, que cria as chaves:
+
+```sql
+select vault.create_secret('https://SEU-PROJETO.supabase.co/functions/v1/enviar-push', 'push_url');
+select net.http_post(url := 'https://SEU-PROJETO.supabase.co/functions/v1/enviar-push');
+```
+
+A resposta "não autorizado" nessa chamada é esperada. Os segredos nascem no servidor e ficam no Vault, então não há nada para copiar.
+
+No iPhone, notificação só funciona com o app adicionado à Tela de Início (iOS 16.4 ou mais novo).
+
+## Testes
+
+Com Docker instalado:
+
+```bash
+npm run banco
+npm run banco:testar
+```
+
+## Ainda não tem
+
+- Confirmação automática do Pix e cartão pelo app: a loja confere o Pix, e o cartão passa na entrega. Automatizar exige conta em um provedor de pagamento.
+- Aviso para o cliente com a página fechada: ele acompanha pelo link do pedido.
+- Cobrança automática das lojas: a fatura é paga por Pix e confirmada à mão. Reter a comissão na hora do pedido exige um provedor com divisão de pagamento.
+- Repasse da taxa ao entregador: a loja acerta com ele por fora.

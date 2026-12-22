@@ -1,0 +1,111 @@
+import { type FormEvent, useState } from "react";
+import { Campo, Janela } from "../componentes/Base";
+import { CampoDinheiro, CampoTelefone, Escolha } from "../componentes/Campos";
+import { paraCentavos, telefoneValido } from "../lib/formato";
+import { chamar } from "../lib/supabase";
+import type { Loja } from "../lib/tipos";
+
+type Pagar = "pago" | "cartao" | "dinheiro";
+
+/** Pedido que chegou por telefone, balcão ou WhatsApp. */
+export function NovoPedido(props: { empresa: string; loja: Loja | null; temFixos: boolean; aoFechar: () => void; aoCriar: (chamou: boolean) => void }) {
+  const bairros = props.loja?.bairros ?? [];
+  const [pagamento, setPagamento] = useState<Pagar>("pago");
+  const [quem, setQuem] = useState<"fixos" | "todos">(props.temFixos ? "fixos" : "todos");
+  const [bairro, setBairro] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState("");
+  const taxaPadrao = bairros.length
+    ? bairros.find((b) => b.nome === bairro)?.preco_centavos
+    : props.loja?.taxa_centavos;
+
+  async function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const botao = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const chamarAgora = botao?.value !== "depois";
+    const dados = new FormData(e.currentTarget);
+    const texto = (nome: string) => String(dados.get(nome) ?? "").trim();
+    const telefone = telefoneValido(texto("telefone"));
+    const valor = paraCentavos(texto("valor"));
+    const taxa = paraCentavos(texto("taxa"));
+    const troco = texto("troco") ? paraCentavos(texto("troco")) : null;
+    if (!telefone) return setErro("Digite o celular do cliente com DDD.");
+    if (valor === null) return setErro("Digite o total do pedido, por exemplo 49,90.");
+    if (taxa === null) return setErro("Digite quanto o entregador recebe, por exemplo 8,00.");
+    if (texto("troco") && (troco === null || troco < valor)) {
+      return setErro("O troco precisa ser para um valor maior que o total.");
+    }
+    setErro("");
+    setOcupado(true);
+    try {
+      await chamar("criar_pedido", {
+        p_empresa_id: props.empresa,
+        p_so_fixos: quem === "fixos",
+        p_cliente_nome: texto("nome"),
+        p_cliente_telefone: telefone,
+        p_cliente_endereco: texto("endereco"),
+        p_cliente_bairro: texto("bairro"),
+        p_cliente_complemento: texto("complemento"),
+        p_itens: texto("itens"),
+        p_valor_centavos: valor,
+        p_taxa_centavos: taxa,
+        p_pagamento: pagamento,
+        p_troco_centavos: troco,
+        p_chamar_agora: chamarAgora,
+      });
+      props.aoCriar(chamarAgora);
+    } catch (falha) {
+      setErro((falha as Error).message);
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <Janela titulo="Novo pedido" aoFechar={props.aoFechar}>
+      <form onSubmit={enviar}>
+        <Campo rotulo="O que o cliente pediu">
+          {(id) => <textarea id={id} name="itens" rows={2} maxLength={2000} placeholder="Ex.: 2x X-Burger, 1x Guaraná" required />}
+        </Campo>
+        <div className="lado-a-lado">
+          <Campo rotulo="Nome do cliente">
+            {(id) => <input id={id} name="nome" minLength={2} maxLength={80} autoComplete="off" required />}
+          </Campo>
+          <CampoTelefone rotulo="Celular do cliente" />
+        </div>
+        <Campo rotulo="Rua e número">
+          {(id) => <input id={id} name="endereco" minLength={5} maxLength={100} autoComplete="off" required />}
+        </Campo>
+        <div className="lado-a-lado">
+          <Campo rotulo="Bairro">
+            {(id) => bairros.length ? (
+              <select id={id} name="bairro" value={bairro} onChange={(e) => setBairro(e.target.value)} required>
+                <option value="" disabled>Escolha</option>
+                {bairros.map((b) => <option key={b.nome}>{b.nome}</option>)}
+              </select>
+            ) : <input id={id} name="bairro" minLength={2} maxLength={60} autoComplete="off" required />}
+          </Campo>
+          <Campo rotulo="Complemento (opcional)">
+            {(id) => <input id={id} name="complemento" maxLength={200} autoComplete="off" />}
+          </Campo>
+        </div>
+        <div className="lado-a-lado junto">
+          <CampoDinheiro rotulo="Total do pedido" nome="valor" />
+          <CampoDinheiro key={taxaPadrao} rotulo="Entregador recebe" nome="taxa" inicial={taxaPadrao} />
+        </div>
+        <Escolha rotulo="Pagamento" valor={pagamento} aoMudar={setPagamento}
+          opcoes={[["pago", "Já pagou"], ["cartao", "Cartão"], ["dinheiro", "Dinheiro"]]} />
+        {pagamento === "dinheiro" && <CampoDinheiro rotulo="Troco para" nome="troco" obrigatorio={false} vazio="Sem troco" />}
+
+        {props.temFixos && (
+          <Escolha rotulo="Quem entrega" valor={quem} aoMudar={setQuem}
+            opcoes={[["fixos", "Meus entregadores"], ["todos", "Todos da cidade"]]} />
+        )}
+        {erro && <p className="erro" role="alert">{erro}</p>}
+        <div className="acoes">
+          <button className="botao principal" value="agora" disabled={ocupado}>Chamar entregador</button>
+          <button className="botao texto" value="depois" disabled={ocupado}>Salvar e chamar depois</button>
+        </div>
+      </form>
+    </Janela>
+  );
+}

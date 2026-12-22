@@ -1,0 +1,61 @@
+const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+export const reais = (centavos: number) => moeda.format(centavos / 100);
+
+/** "1.250,90", "1250.9" e "12" viram centavos. Devolve null se não for um valor. */
+export function paraCentavos(texto: string): number | null {
+  let t = texto.replace(/[R$\s]/g, "");
+  if (t.includes(",")) t = t.replaceAll(".", "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replaceAll(".", "");
+  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
+  return Math.round(Number(t) * 100);
+}
+
+export const soDigitos = (texto: string) => texto.replace(/\D/g, "");
+
+export function telefoneValido(texto: string): string | null {
+  let d = soDigitos(texto);
+  if (d.length > 11 && d.startsWith("55")) d = d.slice(2);
+  return d.length === 10 || d.length === 11 ? d : null;
+}
+
+export const formatarTelefone = (d: string) => `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}`;
+
+/** Vai pondo parênteses e traço enquanto a pessoa digita. */
+export function mascararTelefone(texto: string) {
+  let d = soDigitos(texto);
+  if (d.length > 11 && d.startsWith("55")) d = d.slice(2);
+  d = d.slice(0, 11);
+  if (d.length < 3) return d;
+  if (d.length < 7) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}`;
+}
+
+/** 2490 vira "24,90", para preencher campos. */
+export const editavel = (centavos: number) => (centavos / 100).toFixed(2).replace(".", ",");
+
+export function haQuanto(iso: string) {
+  const minutos = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);
+  if (minutos < 1) return "agora";
+  return minutos < 60 ? `há ${minutos} min` : quando(iso);
+}
+
+/** 750 vira "7,5%". */
+export const porcento = (bps: number) => `${(bps / 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
+
+/** Datas sem hora, "2026-12-10": o fuso do aparelho não pode mudar o dia. */
+export const dia = (data: string) => data.slice(0, 10).split("-").reverse().slice(0, 2).join("/");
+export const nomeDoMes = (data: string) =>
+  new Date(`${data.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+
+const mesmoDia = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+export const ehHoje = (iso: string) => mesmoDia(new Date(iso), new Date());
+
+export function quando(iso: string) {
+  const data = new Date(iso);
+  const hora = data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  return ehHoje(iso) ? hora : `${data.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}, ${hora}`;
+}
+
+export const linkMapa = (endereco: string) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(endereco)}`;
+export const linkWhatsApp = (telefone: string) => `https://wa.me/55${telefone}`;

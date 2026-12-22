@@ -1,0 +1,70 @@
+import { chamar } from "./supabase";
+import type { Aviso } from "./tipos";
+
+export type SituacaoNotificacao = "ativa" | "pedir" | "bloqueada" | "instalar" | "indisponivel";
+
+export function situacaoNotificacao(): SituacaoNotificacao {
+  if (!("Notification" in window) || !("serviceWorker" in navigator)) {
+    // No iPhone, notificação web só existe com o app na tela de início.
+    return /iPhone|iPad/.test(navigator.userAgent) ? "instalar" : "indisponivel";
+  }
+  if (Notification.permission === "granted") return "ativa";
+  return Notification.permission === "denied" ? "bloqueada" : "pedir";
+}
+
+const bytes = (base64url: string) =>
+  Uint8Array.from(atob(base64url.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
+
+/** Liga este aparelho ao usuário atual, para o push chegar mesmo com o app fechado. */
+export async function registrarAparelho() {
+  if (situacaoNotificacao() !== "ativa" || !("PushManager" in window)) return;
+  const chave = await chamar<string | null>("chave_push");
+  if (!chave) return;
+  const sw = await navigator.serviceWorker.ready;
+  const inscricao =
+    (await sw.pushManager.getSubscription()) ??
+    (await sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(chave) }));
+  const { endpoint, keys } = inscricao.toJSON();
+  await chamar("registrar_dispositivo", { p_endpoint: endpoint, p_p256dh: keys?.p256dh, p_auth: keys?.auth });
+}
+
+/** Ao sair da conta, para o próximo usuário do aparelho não receber avisos de outra pessoa. */
+export async function desligarAparelho() {
+  const sw = await navigator.serviceWorker?.getRegistration();
+  const inscricao = await sw?.pushManager?.getSubscription();
+  if (!inscricao) return;
+  await chamar("remover_dispositivo", { p_endpoint: inscricao.endpoint });
+  await inscricao.unsubscribe();
+}
+
+let audio: AudioContext | undefined;
+// Navegadores só liberam som depois de um toque na tela.
+document.addEventListener("pointerdown", () => void (audio ??= new AudioContext()).resume(), { passive: true });
+
+export function tocar() {
+  if (audio?.state !== "running") return;
+  [660, 880].forEach((frequencia, i) => {
+    const inicio = audio!.currentTime + i * 0.18;
+    const nota = audio!.createOscillator();
+    const volume = audio!.createGain();
+    nota.frequency.value = frequencia;
+    volume.gain.setValueAtTime(0.25, inicio);
+    volume.gain.exponentialRampToValueAtTime(0.001, inicio + 0.3);
+    nota.connect(volume).connect(audio!.destination);
+    nota.start(inicio);
+    nota.stop(inicio + 0.3);
+  });
+}
+
+/** Alerta com o app aberto. Usa a mesma tag do push, então os dois juntos viram uma notificação só. */
+export async function alertar(aviso: Aviso) {
+  tocar();
+  navigator.vibrate?.([200, 100, 200]);
+  if (document.visibilityState === "visible" || situacaoNotificacao() !== "ativa") return;
+  const sw = await navigator.serviceWorker.ready;
+  await sw.showNotification(aviso.titulo, {
+    body: aviso.corpo,
+    tag: `${aviso.pedido_id}-${aviso.tipo}`,
+    icon: "/icone-192.png",
+  });
+}

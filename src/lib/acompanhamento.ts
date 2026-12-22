@@ -1,0 +1,39 @@
+import type { Acompanhamento } from "./tipos";
+
+export const faltaPix = (p: Acompanhamento) =>
+  p.pagamento === "pix" && p.status === "recebido" && p.confirmado && !p.pix_confirmado;
+
+/** O que o cliente lê em cada momento. */
+export function mensagem(p: Acompanhamento): { titulo: string; texto: string } {
+  const entregador = p.entregador_nome || "O entregador";
+  if (faltaPix(p)) {
+    return p.pix_informado
+      ? { titulo: "Conferindo seu Pix", texto: `${p.loja_nome} foi avisada e confirma assim que cair.` }
+      : { titulo: "Pedido aceito, falta o Pix", texto: "Pague para a loja começar a preparar." };
+  }
+  switch (p.status) {
+    case "recebido":
+      return p.confirmado
+        ? { titulo: "Pedido em preparo", texto: `${p.loja_nome} está preparando.` }
+        : { titulo: "Esperando a loja", texto: `${p.loja_nome} vai responder em instantes.` };
+    case "buscando":
+      return { titulo: p.pronto ? "Pedido pronto" : "Pedido em preparo", texto: "A loja já está chamando um entregador." };
+    case "aceito":
+      return { titulo: "Entregador a caminho da loja", texto: `${entregador} vai buscar seu pedido.` };
+    case "na_loja":
+      return { titulo: "Entregador na loja", texto: `${entregador} está pegando seu pedido.` };
+    case "coletado":
+      return { titulo: "Saiu para entrega", texto: `${entregador} está indo até você.` };
+    case "entregue":
+      return { titulo: "Pedido entregue", texto: "Bom apetite!" };
+    case "nao_entregue":
+      return { titulo: "Não conseguimos entregar", texto: "Fale com a loja para resolver." };
+    case "cancelado":
+      if (p.pix_confirmado || p.pix_informado) {
+        return { titulo: "Pedido cancelado", texto: "Fale com a loja para receber o Pix de volta." };
+      }
+      return p.confirmado
+        ? { titulo: "Pedido cancelado", texto: "Se tiver dúvida, fale com a loja." }
+        : { titulo: "Pedido cancelado", texto: "Ele não chegou a ser aceito e nada será cobrado." };
+  }
+}

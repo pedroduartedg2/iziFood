@@ -1,0 +1,555 @@
+import { Bell, BellRing, Check, ClipboardList, History, Plus, Store, UserRound, Utensils } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
+import { BotaoAcao, Carregando, Janela, Marca, Vazio } from "../componentes/Base";
+import { CartaoEntregador, CartaoLoja, cobranca, LinhaHistorico, type Online } from "../componentes/CartaoPedido";
+import { ehHoje, quando, reais } from "../lib/formato";
+import { desligarAparelho, registrarAparelho, situacaoNotificacao, tocar } from "../lib/notificacoes";
+import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
+import { type Acesso, type Fixo, finalizado, type Pedido, type Plano } from "../lib/tipos";
+import { useCatalogo } from "../lib/useCatalogo";
+import { useDados } from "../lib/useDados";
+import { FormPerfil } from "./FormPerfil";
+import { Compartilhar, MeuCatalogo } from "./MeuCatalogo";
+import { MinhaLoja } from "./MinhaLoja";
+import { NovoPedido } from "./NovoPedido";
+import { JanelaPlano } from "./Plano";
+
+type Aba = "pedidos" | "catalogo" | "historico" | "perfil";
+
+interface Confirmacao {
+  titulo: string;
+  texto: string;
+  botao: string;
+  perigo?: boolean;
+  acao: () => Promise<void>;
+}
+
+export function Painel(props: {
+  usuario: string;
+  acesso: Acesso;
+  acessos: Acesso[];
+  abrir: (id: string) => void;
+  recarregar: () => Promise<unknown>;
+}) {
+  const { usuario, acesso, acessos, abrir, recarregar } = props;
+  const { perfil, papel } = acesso;
+  const [aba, setAba] = useState<Aba>("pedidos");
+  const [avisosAbertos, setAvisosAbertos] = useState(false);
+  const [criando, setCriando] = useState(false);
+  const [confirmacao, setConfirmacao] = useState<Confirmacao | null>(null);
+  const [notificacao, setNotificacao] = useState(situacaoNotificacao);
+  const [recado, setRecado] = useState<{ titulo: string; corpo?: string; erro?: boolean } | null>(null);
+  const relogio = useRef<number>(undefined);
+
+  const mostrar = useCallback((r: NonNullable<typeof recado>) => {
+    setRecado(r);
+    clearTimeout(relogio.current);
+    relogio.current = window.setTimeout(() => setRecado(null), r.corpo || r.erro ? 5000 : 2000);
+  }, []);
+
+  const catalogo = useCatalogo(perfil);
+  const [administra, setAdministra] = useState(false);
+  const [online, setOnline] = useState<Online | null>(null);
+  const [fixos, setFixos] = useState<Fixo[]>([]);
+  const [plano, setPlano] = useState<Plano | null>(null);
+  const [planoAberto, setPlanoAberto] = useState(false);
+
+  const recarregarFixos = useCallback(async () => {
+    if (papel === "entregador") return;
+    await chamar<Fixo[]>("listar_fixos", { p_empresa_id: perfil.id }).then(setFixos, () => {});
+  }, [papel, perfil.id]);
+  const recarregarPlano = useCallback(async () => {
+    if (papel !== "dono") return;
+    await chamar<Plano>("cobranca_da_loja", { p_empresa_id: perfil.id }).then(setPlano, () => {});
+  }, [papel, perfil.id]);
+  useEffect(() => {
+    void recarregarFixos();
+    void recarregarPlano();
+  }, [recarregarFixos, recarregarPlano]);
+
+  const { pedidos, avisos, novos: novosPorUnidade, semConexao, atualizar, marcarLidos } = useDados(usuario, perfil, (aviso) => {
+    mostrar(aviso);
+    if (aviso.tipo === "cadastro") void recarregar();
+    if (aviso.tipo === "equipe") void recarregarFixos();
+    if (aviso.tipo === "fatura" || aviso.tipo === "preco") void recarregarPlano();
+  });
+  const naoLidos = avisos.filter((a) => !a.lido_em).length;
+  const empresa = perfil.tipo === "empresa";
+
+  useEffect(() => {
+    registrarAparelho().catch((e) => console.error("push", e));
+    chamar<boolean>("sou_admin").then(setAdministra, () => {});
+  }, []);
+
+  const executar = async (funcao: string, parametros: Record<string, unknown>) => {
+    try {
+      setRecado(null);
+      await chamar(funcao, parametros);
+    } catch (e) {
+      mostrar({ titulo: (e as Error).message, erro: true });
+    }
+    await atualizar();
+  };
+
+  async function ativarNotificacoes() {
+    await Notification.requestPermission();
+    setNotificacao(situacaoNotificacao());
+    try {
+      await registrarAparelho();
+    } catch (e) {
+      console.error("push", e);
+      mostrar({ titulo: "Não foi possível ativar neste aparelho. Os avisos só chegam com o app aberto.", erro: true });
+    }
+  }
+
+  async function alternarOnline() {
+    const { error } = await supabase.from("perfis").update({ online: !perfil.online }).eq("id", perfil.id);
+    if (error) return mostrar({ titulo: mensagemDeErro(error), erro: true });
+    await recarregar();
+    await atualizar();
+  }
+
+  async function sair() {
+    // Offline, o entregador para de ser chamado depois de sair.
+    if (acessos.some((a) => a.perfil.online)) {
+      await supabase.from("perfis").update({ online: false }).eq("id", usuario);
+    }
+    await desligarAparelho().catch((e) => console.error("push", e));
+    await supabase.auth.signOut();
+  }
+
+  const ativos = (pedidos ?? [])
+    .filter((p) => !finalizado(p.status))
+    .sort((a, b) => Number(Boolean(a.confirmado_em)) - Number(Boolean(b.confirmado_em)));
+  const novos = Object.values(novosPorUnidade).reduce((soma, n) => soma + n, 0);
+  const outrasComNovos = acessos.filter((a) => a.perfil.id !== perfil.id && novosPorUnidade[a.perfil.id]);
+
+  // Um toque só passa batido na correria da cozinha: repete até a loja responder.
+  useEffect(() => {
+    if (!novos) return;
+    const alarme = setInterval(tocar, 8000);
+    return () => clearInterval(alarme);
+  }, [novos]);
+
+  const historico = (pedidos ?? []).filter((p) => finalizado(p.status));
+
+  const procurando = empresa && ativos.some((p) => p.status === "buscando");
+  useEffect(() => {
+    if (!procurando) return;
+    const contar = () => chamar<Online>("entregadores_online", { p_empresa_id: perfil.id }).then(setOnline, () => {});
+    void contar();
+    const relogio = setInterval(contar, 15_000);
+    return () => clearInterval(relogio);
+  }, [procurando, perfil.id]);
+
+  async function alternarLoja() {
+    const loja = catalogo.loja!;
+    const { error } = await supabase.from("lojas").update({ aberta: !loja.aberta }).eq("id", loja.id);
+    if (error) return mostrar({ titulo: mensagemDeErro(error), erro: true });
+    catalogo.setLoja({ ...loja, aberta: !loja.aberta });
+  }
+
+  /** Sempre um botão principal: o próximo passo. */
+  function acoesLoja(p: Pedido) {
+    const id = { p_id: p.id };
+    const valor = reais(p.cliente?.valor_centavos ?? 0);
+    const cancelar = (rotulo: string, titulo: string, texto: string) => (
+      <button className="botao texto" onClick={() =>
+        setConfirmacao({ titulo, texto, botao: rotulo, perigo: true, acao: () => executar("cancelar_pedido", id) })}>
+        {rotulo}
+      </button>
+    );
+    if (!p.confirmado_em) {
+      return (
+        <>
+          <BotaoAcao classe="principal" acao={() => executar("confirmar_pedido", id)}>Aceitar pedido</BotaoAcao>
+          {cancelar("Recusar pedido", `Recusar o pedido nº ${p.numero}?`, "O cliente é avisado na hora.")}
+        </>
+      );
+    }
+    if (p.status === "coletado") return null;
+    const cancelamento = cancelar(
+      "Cancelar pedido",
+      `Cancelar o pedido nº ${p.numero}?`,
+      p.pix_confirmado_em
+        ? `Lembre de devolver o Pix de ${valor} para ${p.cliente?.nome}.`
+        : p.entregador_nome ? `${p.entregador_nome} será avisado na hora.` : "O cliente é avisado na hora.",
+    );
+    const faltaPix = p.pagamento === "pix" && !p.pix_confirmado_em;
+    const todosDaCidade = (
+      <BotaoAcao classe="secundario" acao={() => executar("chamar_entregador", id)}>Chamar todos da cidade</BotaoAcao>
+    );
+    return (
+      <>
+        {p.status === "recebido" && faltaPix && (
+          <button className="botao principal" onClick={() =>
+            setConfirmacao({
+              titulo: `O Pix de ${valor} caiu na sua conta?`,
+              texto: "Confira no app do seu banco antes de confirmar.",
+              botao: "Sim, recebi",
+              acao: () => executar("confirmar_pix", id),
+            })}>
+            Recebi o Pix
+          </button>
+        )}
+        {p.status === "recebido" && !faltaPix && (
+          fixos.length ? (
+            <>
+              <BotaoAcao classe="principal" acao={() => executar("chamar_entregador", { ...id, p_so_fixos: true })}>
+                Chamar meus entregadores
+              </BotaoAcao>
+              {todosDaCidade}
+            </>
+          ) : <BotaoAcao classe="principal" acao={() => executar("chamar_entregador", id)}>Chamar entregador</BotaoAcao>
+        )}
+        {p.status !== "recebido" && !p.pronto && (
+          <BotaoAcao classe="principal" acao={() => executar("marcar_pronto", id)}>Pedido está pronto</BotaoAcao>
+        )}
+        {p.status === "buscando" && p.so_fixos && todosDaCidade}
+        {cancelamento}
+      </>
+    );
+  }
+
+  function acoesEntregador(p: Pedido) {
+    const id = { p_id: p.id };
+    const avancar = (p_status: string) => () => executar("avancar_entrega", { ...id, p_status });
+    const desistir = (
+      <button className="botao texto" onClick={() =>
+        setConfirmacao({
+          titulo: "Desistir desta entrega?",
+          texto: "A loja será avisada e outro entregador será chamado.",
+          botao: "Desistir da entrega",
+          perigo: true,
+          acao: () => executar("desistir_entrega", id),
+        })}>
+        Desistir
+      </button>
+    );
+    switch (p.status) {
+      case "buscando":
+        return <BotaoAcao classe="principal" acao={() => executar("aceitar_pedido", id)}>Aceitar entrega</BotaoAcao>;
+      case "aceito":
+        return <><BotaoAcao classe="principal" acao={avancar("na_loja")}>Cheguei na loja</BotaoAcao>{desistir}</>;
+      case "na_loja":
+        return <><BotaoAcao classe="principal" acao={avancar("coletado")}>Peguei o pedido</BotaoAcao>{desistir}</>;
+      default: {
+        const { texto, cobrar } = cobranca(p);
+        return (
+          <>
+            <button className="botao principal" onClick={() =>
+              setConfirmacao({
+                titulo: `Entregou para ${p.cliente?.nome ?? "o cliente"}?`,
+                texto: cobrar ? `${texto}. Só confirme depois de receber.` : "O pedido já está pago.",
+                botao: "Sim, entreguei",
+                acao: avancar("entregue"),
+              })}>
+              Entreguei
+            </button>
+            <button className="botao texto" onClick={() =>
+              setConfirmacao({
+                titulo: "Não conseguiu entregar?",
+                texto: "Tente ligar para o cliente antes. A loja será avisada para combinar a devolução.",
+                botao: "Encerrar sem entregar",
+                perigo: true,
+                acao: avancar("nao_entregue"),
+              })}>
+              Não consegui entregar
+            </button>
+          </>
+        );
+      }
+    }
+  }
+
+  const cartoes = (itens: Pedido[]) => (
+    <div className="cartoes">
+      {itens.map((p) =>
+        empresa
+          ? <CartaoLoja key={p.id} pedido={p} online={online}>{acoesLoja(p)}</CartaoLoja>
+          : <CartaoEntregador key={p.id} pedido={p}>{acoesEntregador(p)}</CartaoEntregador>,
+      )}
+    </div>
+  );
+
+  function primeirosPassos() {
+    const { loja, produtos } = catalogo;
+    const monta = papel === "dono" || papel === "gerente";
+    if (!monta) return <Vazio titulo="Loja em preparação">Os pedidos aparecem aqui quando a loja abrir.</Vazio>;
+    const passos = [
+      { feito: Boolean(loja), texto: "Criar seu catálogo", botao: "Criar catálogo", acao: () => setAba("catalogo") },
+      { feito: produtos.length > 0, texto: "Colocar o primeiro produto", botao: "Adicionar produto", acao: () => setAba("catalogo") },
+      { feito: perfil.situacao === "aprovado", texto: "Cadastro aprovado pelo iziFood" },
+      { feito: Boolean(loja?.aberta), texto: "Abrir a loja", botao: "Abrir a loja", acao: alternarLoja },
+    ];
+    const proximo = passos.find((x) => !x.feito);
+    return (
+      <section className="cartao">
+        <h1>Vamos começar</h1>
+        <ol className="etapas">
+          {passos.map((x) => (
+            <li key={x.texto} className={x.feito ? "feita" : ""} aria-current={x === proximo ? "step" : undefined}>
+              <span>{x.feito && <Check aria-hidden />}</span>{x.texto}
+            </li>
+          ))}
+        </ol>
+        {proximo?.acao
+          ? <BotaoAcao classe="principal" acao={async () => void (await proximo.acao())}>{proximo.botao}</BotaoAcao>
+          : <p className="observacao">Estamos conferindo seu cadastro. Você recebe um aviso assim que for aprovado.</p>}
+        {perfil.situacao === "aprovado" && (
+          <button className="botao texto" onClick={() => setCriando(true)}>Só quero chamar um entregador</button>
+        )}
+      </section>
+    );
+  }
+
+  function telaPedidos() {
+    if (perfil.situacao === "bloqueado" && !ativos.length) {
+      return <Vazio titulo="Cadastro suspenso">Fale com o iziFood para entender o motivo.</Vazio>;
+    }
+    if (!pedidos) return <Carregando />;
+    if (empresa) {
+      const { loja, produtos, agora } = catalogo;
+      if (loja === undefined && !catalogo.falhou) return <Carregando />;
+      const montada = loja && produtos.length > 0 && perfil.situacao === "aprovado";
+      if (!ativos.length && (!montada || (!loja.aberta && !historico.length))) return primeirosPassos();
+      return (
+        <>
+          {loja && (
+            <button className="chave" role="switch" aria-checked={loja.aberta} onClick={alternarLoja}>
+              <span>
+                <b>{!loja.aberta || plano?.em_atraso ? "Loja fechada" : agora && !agora.aberta ? "Fora do horário" : "Loja aberta"}</b>
+                <small>
+                  {!loja.aberta ? "Toque para receber pedidos"
+                    : plano?.em_atraso ? "Volta assim que a fatura for paga"
+                    : agora && !agora.aberta ? (agora.abre ? `Abre sozinha ${agora.abre}` : (papel === "dono" ? "Confira o horário em Loja" : "Fale com quem é dono da loja"))
+                    : loja.horarios ? "Fecha sozinha no fim do horário" : "Recebendo pedidos pelo catálogo"}
+                </small>
+              </span>
+              <i />
+            </button>
+          )}
+          <div className="titulo-acao">
+            <h1>Pedidos</h1>
+            <button className="botao secundario pequeno" onClick={() => setCriando(true)}><Plus /> Novo pedido</button>
+          </div>
+          {ativos.length ? cartoes(ativos) : (
+            <div className="vazio">
+              <h2>Nenhum pedido agora</h2>
+              <p>Quando chegar, o app toca e o pedido aparece aqui.</p>
+              {loja?.aberta && <Compartilhar loja={loja} nome={perfil.nome} mostrar={mostrar} />}
+            </div>
+          )}
+        </>
+      );
+    }
+    const minhas = ativos.filter((p) => p.entregador_id === perfil.id);
+    const abertas = ativos.filter((p) => p.status === "buscando");
+    if (perfil.situacao === "pendente") {
+      return (
+        <Vazio titulo="Cadastro em análise">
+          Estamos conferindo seus dados. Assim que for aprovado, você recebe um aviso e já pode fazer entregas.
+        </Vazio>
+      );
+    }
+    return (
+      <>
+        {/* Com entrega na mão, o próximo passo vem primeiro. */}
+        {cartoes(minhas)}
+        <button className="chave" role="switch" aria-checked={perfil.online} onClick={alternarOnline}>
+          <span>
+            <b>{perfil.online ? "Você está online" : "Você está offline"}</b>
+            <small>{perfil.online ? "Recebendo novas entregas" : "Toque para receber entregas"}</small>
+          </span>
+          <i />
+        </button>
+        {perfil.online && (abertas.length ? <><h2>Disponíveis agora</h2>{cartoes(abertas)}</> : !minhas.length && (
+          <Vazio titulo="Nenhuma entrega agora">Deixe o app aberto. Quando uma loja chamar, ele toca.</Vazio>
+        ))}
+      </>
+    );
+  }
+
+  function telaHistorico() {
+    if (!pedidos) return <Carregando />;
+    const hoje = historico.filter((p) => p.status === "entregue" && ehHoje(p.atualizado_em));
+    const total = hoje.reduce((soma, p) => soma + (empresa ? (p.cliente?.valor_centavos ?? 0) : p.taxa_centavos), 0);
+    if (!historico.length) return <Vazio titulo="Nada por aqui ainda">Os pedidos encerrados aparecem nesta tela.</Vazio>;
+    return (
+      <>
+        <div className="resumo">
+          <span>{empresa ? "Vendas de hoje" : "Ganhos de hoje"}</span>
+          <b>{reais(total)}</b>
+          <small>{hoje.length === 1 ? "1 entrega concluída" : `${hoje.length} entregas concluídas`}{empresa && ", já com a taxa de entrega"}</small>
+        </div>
+        <ul className="linhas">
+          {historico.map((p) => <LinhaHistorico key={p.id} pedido={p} papel={perfil.tipo} />)}
+        </ul>
+      </>
+    );
+  }
+
+  return (
+    <div className="painel">
+      <header className="topo">
+        <Marca />
+        <nav aria-label="Principal">
+          {([
+            ["pedidos", empresa ? "Pedidos" : "Entregas", ClipboardList],
+            ...(empresa ? ([["catalogo", "Catálogo", Utensils]] as const) : []),
+            ["historico", "Histórico", History],
+            ["perfil", empresa ? "Loja" : "Perfil", empresa ? Store : UserRound],
+          ] as const).map(([valor, nome, Icone]) => (
+            <button key={valor} aria-current={aba === valor ? "page" : undefined} onClick={() => {
+              setAba(valor);
+              window.scrollTo(0, 0);
+            }}>
+              <Icone /> {nome}
+            </button>
+          ))}
+        </nav>
+        <button
+          className="icone sino"
+          aria-label={naoLidos ? `Avisos, ${naoLidos} não lidos` : "Avisos"}
+          onClick={() => setAvisosAbertos(true)}
+        >
+          <Bell />
+          {naoLidos > 0 && <span>{naoLidos > 9 ? "9+" : naoLidos}</span>}
+        </button>
+      </header>
+
+      <main>
+        {acessos.length > 1 && (
+          <select className="unidade" aria-label="Unidade" value={perfil.id} onChange={(e) => abrir(e.target.value)}>
+            {acessos.map((a) => (
+              <option key={a.perfil.id} value={a.perfil.id}>
+                {a.papel === "entregador" ? "Minhas entregas" : a.perfil.nome}
+              </option>
+            ))}
+          </select>
+        )}
+        {outrasComNovos.map(({ perfil: p }) => (
+          <div key={p.id} className="faixa">
+            <span><b>{p.nome}</b> tem {novosPorUnidade[p.id] === 1 ? "1 pedido novo" : `${novosPorUnidade[p.id]} pedidos novos`}</span>
+            <button className="botao principal pequeno" onClick={() => abrir(p.id)}>Ver</button>
+          </div>
+        ))}
+        {plano?.em_atraso && (
+          <div className="faixa">
+            <span>Seu catálogo está fechado por fatura em atraso.</span>
+            <button className="botao principal pequeno" onClick={() => setPlanoAberto(true)}>Pagar</button>
+          </div>
+        )}
+        {semConexao && <p className="faixa" role="status">Sem conexão. Os dados podem estar desatualizados.</p>}
+        {notificacao === "pedir" && (
+          <div className="faixa">
+            <BellRing />
+            <span>{empresa ? "Saiba na hora quando chegar um pedido." : "Saiba na hora quando surgir uma entrega."}</span>
+            <BotaoAcao classe="secundario pequeno" acao={ativarNotificacoes}>Ativar avisos</BotaoAcao>
+          </div>
+        )}
+        {notificacao === "bloqueada" && (
+          <p className="faixa">Os avisos estão bloqueados. Libere as notificações deste site nas configurações do navegador.</p>
+        )}
+        {notificacao === "instalar" && (
+          <p className="faixa">Para receber avisos no iPhone, toque em Compartilhar e em Adicionar à Tela de Início.</p>
+        )}
+
+        {aba === "pedidos" && telaPedidos()}
+        {aba === "catalogo" && <MeuCatalogo acesso={acesso} catalogo={catalogo} mostrar={mostrar} />}
+        {aba === "historico" && telaHistorico()}
+        {aba === "perfil" && (
+          <>
+            {empresa ? (
+              <MinhaLoja
+                usuario={usuario}
+                acesso={acesso}
+                acessos={acessos}
+                catalogo={catalogo}
+                fixos={fixos}
+                recarregarFixos={recarregarFixos}
+                plano={plano}
+                recarregarPlano={recarregarPlano}
+                abrir={abrir}
+                recarregar={recarregar}
+                mostrar={mostrar}
+              />
+            ) : (
+              <section className="cartao">
+                <FormPerfil usuario={usuario} perfil={perfil} aoSalvar={async () => {
+                  await recarregar();
+                  mostrar({ titulo: "Perfil salvo" });
+                }} />
+              </section>
+            )}
+            <div className="rodape">
+              {administra && <Link className="botao secundario" to="/admin">Administrar o iziFood</Link>}
+              <BotaoAcao classe="texto" acao={sair}>Sair da conta</BotaoAcao>
+            </div>
+          </>
+        )}
+      </main>
+
+      {criando && (
+        <NovoPedido
+          empresa={perfil.id}
+          temFixos={fixos.length > 0}
+          loja={catalogo.loja ?? null}
+          aoFechar={() => setCriando(false)}
+          aoCriar={(chamou) => {
+            setCriando(false);
+            mostrar({ titulo: chamou ? "Pedido criado, chamando entregadores" : "Pedido salvo" });
+            void atualizar();
+          }}
+        />
+      )}
+
+      {planoAberto && plano && (
+        <JanelaPlano plano={plano} recarregar={recarregarPlano} aoFechar={() => setPlanoAberto(false)} />
+      )}
+
+      {avisosAbertos && (
+        <Janela
+          titulo="Avisos"
+          aoFechar={() => {
+            setAvisosAbertos(false);
+            void marcarLidos();
+          }}
+        >
+          {avisos.length ? (
+            <ul className="linhas">
+              {avisos.map((a) => (
+                <li key={a.id} className={a.lido_em ? "linha" : "linha nova"}>
+                  <div><b>{a.titulo}</b><span>{a.corpo}</span></div>
+                  <small>{quando(a.criado_em)}</small>
+                </li>
+              ))}
+            </ul>
+          ) : <Vazio titulo="Nenhum aviso ainda" />}
+        </Janela>
+      )}
+
+      {confirmacao && (
+        <Janela titulo={confirmacao.titulo} aoFechar={() => setConfirmacao(null)}>
+          <p>{confirmacao.texto}</p>
+          <div className="acoes">
+            <BotaoAcao classe={confirmacao.perigo ? "perigo" : "principal"} acao={async () => { await confirmacao.acao(); setConfirmacao(null); }}>
+              {confirmacao.botao}
+            </BotaoAcao>
+            <button className="botao texto" onClick={() => setConfirmacao(null)}>Voltar</button>
+          </div>
+        </Janela>
+      )}
+
+      <div className="recados" aria-live="assertive">
+        {recado && (
+          <button className={recado.erro ? "falha" : ""} onClick={() => setRecado(null)}>
+            <b>{recado.titulo}</b>
+            {recado.corpo && <span>{recado.corpo}</span>}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
