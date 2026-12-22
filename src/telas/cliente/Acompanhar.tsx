@@ -9,6 +9,7 @@ import { tocar } from "../../lib/notificacoes";
 import { chamar } from "../../lib/supabase";
 import { type Acompanhamento, finalizado, ROTULO_VEICULO } from "../../lib/tipos";
 import { ApagarDados } from "./ApagarDados";
+import { AvisosDoPedido } from "./AvisosDoPedido";
 import { PagarPix } from "./PagarPix";
 
 const INTERVALO = 10_000;
@@ -110,6 +111,7 @@ export function Acompanhar() {
       </header>
       <main className="estreito">
         {erro && <p className="faixa" role="status">{erro}</p>}
+        {!encerrado && <AvisosDoPedido token={token} />}
         <section className="cartao largo">
           <div aria-live="polite">
             <h1>{titulo}</h1>

@@ -210,6 +210,7 @@ export function Privacidade() {
           <ul>
             <li>Dados da conta: enquanto ela existir.</li>
             <li>Pedidos: ficam no histórico da loja até você apagar seus dados ou a loja sair do iziFood. Depois disso, o que sobra (itens, valores, bairro e datas) não tem o seu nome.</li>
+            <li>Código de notificação de quem pediu: até o pedido terminar.</li>
             <li>Loja que fechou a conta e tem cobrança registrada: guardamos o contato e as faturas.</li>
             <li>O que a lei mandar guardar, como registros de cobrança, fica pelo prazo legal.</li>
           </ul>

@@ -15,17 +15,30 @@ export function situacaoNotificacao(): SituacaoNotificacao {
 const bytes = (base64url: string) =>
   Uint8Array.from(atob(base64url.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
 
-/** Liga este aparelho ao usuário atual, para o push chegar mesmo com o app fechado. */
-export async function registrarAparelho() {
-  if (situacaoNotificacao() !== "ativa" || !("PushManager" in window)) return;
+/** A inscrição deste navegador no push, ou null se ele não tem, ou se a pessoa não deixou. */
+async function inscrever() {
+  if (situacaoNotificacao() !== "ativa" || !("PushManager" in window)) return null;
   const chave = await chamar<string | null>("chave_push");
-  if (!chave) return;
+  if (!chave) return null;
   const sw = await navigator.serviceWorker.ready;
   const inscricao =
     (await sw.pushManager.getSubscription()) ??
     (await sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(chave) }));
   const { endpoint, keys } = inscricao.toJSON();
-  await chamar("registrar_dispositivo", { p_endpoint: endpoint, p_p256dh: keys?.p256dh, p_auth: keys?.auth });
+  return { p_endpoint: endpoint, p_p256dh: keys?.p256dh, p_auth: keys?.auth };
+}
+
+/** Liga este aparelho ao usuário atual, para o push chegar mesmo com o app fechado. */
+export async function registrarAparelho() {
+  const inscricao = await inscrever();
+  if (inscricao) await chamar("registrar_dispositivo", inscricao);
+}
+
+/** Liga este aparelho a um pedido, para quem não tem conta. Devolve se vai avisar. */
+export async function acompanharPedido(token: string) {
+  const inscricao = await inscrever();
+  if (inscricao) await chamar("avisar_meu_pedido", { p_token: token, ...inscricao });
+  return Boolean(inscricao);
 }
 
 /** Ao sair da conta, para o próximo usuário do aparelho não receber avisos de outra pessoa. */
