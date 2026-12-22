@@ -25,7 +25,7 @@ async function configurar(): Promise<string> {
     const { publicKey, privateKey } = webpush.generateVAPIDKeys();
     ({ chaves } = await ler({ p_chaves: { publica: publicKey, privada: privateKey } }));
   }
-  webpush.setVapidDetails("https://izi-food.vercel.app", chaves!.publica, chaves!.privada);
+  webpush.setVapidDetails("https://izifood.vercel.app", chaves!.publica, chaves!.privada);
   return segredo;
 }
 let segredo: string | undefined;
