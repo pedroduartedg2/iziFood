@@ -1,11 +1,10 @@
 import { Receipt, UserRound } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { BotaoAcao, Carregando, Vazio } from "../componentes/Base";
+import { BotaoAcao, Carregando, Marca, Vazio } from "../componentes/Base";
 import { formatarTelefone, linkWhatsApp, quando } from "../lib/formato";
 import { chamar, supabase } from "../lib/supabase";
 import { type Perfil, type Precos, ROTULO_VEICULO } from "../lib/tipos";
-import logo from "../logo.svg";
 import { Cobranca, JanelaPreco } from "./AdminCobranca";
 import { descreverPrecos } from "./Plano";
 
@@ -101,7 +100,7 @@ export function Admin() {
   return (
     <div className="painel">
       <header className="topo">
-        <img src={logo} alt="iziFood" height={30} />
+        <Marca />
         {lista && (
           <nav aria-label="Principal">
             {([["cadastros", "Cadastros", UserRound], ["cobranca", "Cobrança", Receipt]] as const).map(([valor, nome, Icone]) => (

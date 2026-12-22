@@ -1,7 +1,7 @@
 import { Bell, BellRing, Check, ClipboardList, History, Plus, Store, UserRound, Utensils } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { BotaoAcao, Carregando, Janela, Vazio } from "../componentes/Base";
+import { BotaoAcao, Carregando, Janela, Marca, Vazio } from "../componentes/Base";
 import { CartaoEntregador, CartaoLoja, cobranca, LinhaHistorico, type Online } from "../componentes/CartaoPedido";
 import { ehHoje, quando, reais } from "../lib/formato";
 import { desligarAparelho, registrarAparelho, situacaoNotificacao, tocar } from "../lib/notificacoes";
@@ -9,7 +9,6 @@ import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
 import { type Acesso, type Fixo, finalizado, type Pedido, type Plano } from "../lib/tipos";
 import { useCatalogo } from "../lib/useCatalogo";
 import { useDados } from "../lib/useDados";
-import logo from "../logo.svg";
 import { FormPerfil } from "./FormPerfil";
 import { Compartilhar, MeuCatalogo } from "./MeuCatalogo";
 import { MinhaLoja } from "./MinhaLoja";
@@ -394,7 +393,7 @@ export function Painel(props: {
   return (
     <div className="painel">
       <header className="topo">
-        <img src={logo} alt="iziFood" height={30} />
+        <Marca />
         <nav aria-label="Principal">
           {([
             ["pedidos", empresa ? "Pedidos" : "Entregas", ClipboardList],
@@ -447,7 +446,7 @@ export function Painel(props: {
           <div className="faixa">
             <BellRing />
             <span>{empresa ? "Saiba na hora quando chegar um pedido." : "Saiba na hora quando surgir uma entrega."}</span>
-            <BotaoAcao classe="principal pequeno" acao={ativarNotificacoes}>Ativar avisos</BotaoAcao>
+            <BotaoAcao classe="secundario pequeno" acao={ativarNotificacoes}>Ativar avisos</BotaoAcao>
           </div>
         )}
         {notificacao === "bloqueada" && (

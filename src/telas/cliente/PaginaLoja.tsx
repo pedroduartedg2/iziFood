@@ -1,7 +1,7 @@
 import { ArrowLeft, ShoppingBag } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
-import { Carregando, Janela, Vazio } from "../../componentes/Base";
+import { Carregando, Janela, Marca, Vazio } from "../../componentes/Base";
 import { Foto } from "../../componentes/Foto";
 import { Quantidade } from "../../componentes/Quantidade";
 import { gravarSacola, type ItemSacola, lerSacola } from "../../lib/aparelho";
@@ -9,7 +9,6 @@ import { reais } from "../../lib/formato";
 import { precoDoItem } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
 import type { Cardapio } from "../../lib/tipos";
-import logo from "../../logo.svg";
 import { Sacola } from "./Sacola";
 
 type ProdutoDaLoja = Cardapio["produtos"][number];
@@ -137,7 +136,7 @@ function Conteudo({ slug }: { slug: string }) {
             </ul>
           </section>
         ))}
-        <p className="assinatura">Pedidos pelo <img src={logo} alt="iziFood" height={18} /></p>
+        <p className="assinatura">Pedidos pelo <Marca tamanho="mini" /></p>
       </main>
 
       {quantidade > 0 && (

@@ -1,14 +1,13 @@
 import { ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Carregando, Vazio } from "../../componentes/Base";
+import { Carregando, Marca, Vazio } from "../../componentes/Base";
 import { Foto } from "../../componentes/Foto";
 import { mensagem } from "../../lib/acompanhamento";
 import { gravarCidade, lerCidade, lerPedidos } from "../../lib/aparelho";
 import { quando, reais } from "../../lib/formato";
 import { chamar } from "../../lib/supabase";
 import { type Acompanhamento, finalizado, type LojaResumo } from "../../lib/tipos";
-import logo from "../../logo.svg";
 
 const simples = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
@@ -49,7 +48,7 @@ export function Inicio() {
   return (
     <div className="painel">
       <header className="topo">
-        <img src={logo} alt="iziFood" height={30} />
+        <Marca />
         <Link className="botao texto" to="/painel">Loja ou entregador</Link>
       </header>
       <main className="estreito">

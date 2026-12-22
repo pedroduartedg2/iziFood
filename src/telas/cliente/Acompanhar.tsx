@@ -1,14 +1,13 @@
 import { Check, MessageCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { BotaoAcao, Carregando, Vazio } from "../../componentes/Base";
+import { BotaoAcao, Carregando, Marca, Vazio } from "../../componentes/Base";
 import { faltaPix, mensagem } from "../../lib/acompanhamento";
 import { gravarSacola, lerPedidos } from "../../lib/aparelho";
 import { linkWhatsApp, quando, reais } from "../../lib/formato";
 import { tocar } from "../../lib/notificacoes";
 import { chamar } from "../../lib/supabase";
 import { type Acompanhamento, finalizado, ROTULO_VEICULO } from "../../lib/tipos";
-import logo from "../../logo.svg";
 import { PagarPix } from "./PagarPix";
 
 const INTERVALO = 10_000;
@@ -105,7 +104,7 @@ export function Acompanhar() {
   return (
     <div className="painel">
       <header className="topo">
-        <Link className="logo" to="/"><img src={logo} alt="iziFood" height={30} /></Link>
+        <Link className="logo" to="/"><Marca /></Link>
         <small>nº {pedido.numero}, {quando(pedido.criado_em)}</small>
       </header>
       <main className="estreito">
