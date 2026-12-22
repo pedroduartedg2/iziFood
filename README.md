@@ -25,6 +25,8 @@ O cliente pede pelo catálogo da loja, a loja aceita e chama um entregador, e o 
 
 Pedido do catálogo espera a loja aceitar ou recusar. Até lá, o cliente pode cancelar, e o painel aberto toca de tempos em tempos.
 
+Quem pediu pode ligar os avisos na página do pedido, sem conta, e recebe o andamento com o app fechado. O aparelho sai do banco quando o pedido termina.
+
 No Pix, o cliente recebe o código com o valor pronto quando a loja aceita, e o dinheiro cai direto na chave da loja. A loja confere no banco dela e toca em "Recebi o Pix". Só depois disso pode chamar o entregador.
 
 A loja também pode marcar o pedido como pronto (avisa o entregador), e o entregador pode desistir até a coleta (avisa a loja e chama outros).
@@ -36,6 +38,7 @@ Antes de aceitar, o entregador vê só a loja, o bairro, a taxa e a forma de pag
 - **Link próprio:** quem chega por `/nome-da-loja` vê só aquela loja, com logo e sem caminho para as concorrentes. A loja baixa o QR Code pronto para imprimir. No WhatsApp e nas redes, o link aparece com nome, descrição e logo (função `api/previa.ts`, só na Vercel).
 - **Unidades:** um login cuida de várias. Cada unidade tem endereço, pedidos, link e fatura próprios, e pode nascer com o cardápio copiado.
 - **Equipe:** opcional. O padrão é só o dono. Atendente cuida dos pedidos, abre a loja e marca produto em falta. Gerente também muda cardápio e preços. Chave Pix, equipe e cobrança são só do dono.
+- **Vendas:** em Histórico, dono e gerente veem hoje, 7 dias e o mês, com o total por dia e os produtos que mais saem. Conta o que foi entregue, no fuso da loja. Atendente vê só o dia.
 - **Entregadores fixos:** entram por convite e a loja escolhe, em cada pedido, se chama os dela ou todos da cidade.
 
 ## Cobrança das lojas
@@ -113,6 +116,5 @@ npm run banco:testar
 ## Ainda não tem
 
 - Confirmação automática do Pix e cartão pelo app: a loja confere o Pix, e o cartão passa na entrega. Automatizar exige conta em um provedor de pagamento.
-- Aviso para o cliente com a página fechada: ele acompanha pelo link do pedido.
 - Cobrança automática das lojas: a fatura é paga por Pix e confirmada à mão. Reter a comissão na hora do pedido exige um provedor com divisão de pagamento.
 - Repasse da taxa ao entregador: a loja acerta com ele por fora.
