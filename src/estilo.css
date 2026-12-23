@@ -480,6 +480,7 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
   }
   .conta b { display: none; }
   .topo nav button { flex: 1; flex-direction: column; gap: 2px; padding: 8px; font-size: .76rem; }
+  .topo nav em { position: absolute; top: 3px; right: calc(50% - 26px); }
   dialog { margin-bottom: 0; border-radius: 20px 20px 0 0; }
 }
 /* ---------- comanda: no papel sai só ela ---------- */

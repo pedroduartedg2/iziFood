@@ -121,7 +121,7 @@ export function Admin({ usuario }: { usuario: string }) {
               const novos = paraAprovar.filter((c) => c.tipo === valor).length;
               return (
                 <button key={valor} aria-current={aba === valor ? "page" : undefined} onClick={() => { setAba(valor); setBusca(""); }}>
-                  <Icone /> {nome}{novos > 0 && <em aria-label={`${novos} para aprovar`}>{novos}</em>}
+                  <Icone /> {nome}{novos > 0 && <em aria-label={`${novos} esperando`}>{novos}</em>}
                 </button>
               );
             })}
@@ -140,14 +140,14 @@ export function Admin({ usuario }: { usuario: string }) {
               ? <div className="cartoes">{pendentes.map(cadastro)}</div>
               : <p className="faixa">Tudo em dia. {lojas ? "Lojas novas" : "Entregadores novos"} aparecem aqui.</p>}
             <div className="titulo-acao">
-              <h2>{lojas ? "Todas as lojas" : "Todos os entregadores"} ({todos.length})</h2>
+              <h2>{lojas ? "Lojas" : "Entregadores"} ({todos.length})</h2>
               <button className="botao secundario pequeno" onClick={() => setSenha(true)}><KeyRound /> Nova senha</button>
             </div>
             <input type="search" aria-label={lojas ? "Buscar loja" : "Buscar entregador"} placeholder="Buscar por nome, cidade ou telefone" value={busca}
               onChange={(e) => setBusca(e.target.value)} />
             {achados.length
               ? <div className="cartoes">{achados.map(cadastro)}</div>
-              : <Vazio titulo={busca ? "Nada encontrado" : lojas ? "Nenhuma loja ainda" : "Nenhum entregador ainda"} />}
+              : <Vazio titulo={busca ? "Nada encontrado" : lojas ? "Nenhuma loja aprovada ainda" : "Nenhum entregador aprovado ainda"} />}
           </>
         )}
         {documentos && <JanelaDocumentos id={documentos.id} nome={documentos.nome} aoFechar={() => setDocumentos(null)} />}
