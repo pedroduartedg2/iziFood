@@ -9,6 +9,9 @@ create function entrar(id text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000' || id, true);
 $$;
 grant execute on function entrar to authenticated;
+create function cnh() returns text language sql as $$
+  insert into storage.objects (bucket_id, name) values ('cnh', auth.uid() || '/' || gen_random_uuid() || '.pdf') returning name $$;
+grant execute on function cnh to authenticated;
 insert into auth.users (id, email) select ('00000000-0000-0000-0000-0000000000' || x)::uuid, x || '@teste.dev'
   from unnest(array['0a', '0b', '0c', '0d', '01', '02', '03']) x;
 -- 0a dono, 0b gerente, 0c atendente, 0d de fora. 01 fixo de outra cidade, 02 da cidade, 03 fixo offline.
@@ -26,12 +29,12 @@ select is((select count(*)::int from equipe where papel = 'dono'), 2, 'e é dono
 select entrar('01');
 insert into perfis (id, tipo, nome, telefone, cidade, uf, veiculo) values
   (auth.uid(), 'entregador', 'Ana', '11999990001', 'Osasco', 'SP', 'moto');
-select salvar_documentos('Mãe', '11955554444', 'v1', '12345678901', 'AB', '2099-01-01');
+select salvar_documentos('Mãe', '11955554444', 'v1', cnh(), 'AB', '2099-01-01');
 update perfis set online = true where id = auth.uid();
 select entrar('02');
 insert into perfis (id, tipo, nome, telefone, cidade, uf, veiculo) values
   (auth.uid(), 'entregador', 'Beto', '11999990002', 'São Paulo', 'SP', 'moto');
-select salvar_documentos('Mãe', '11955554444', 'v1', '12345678901', 'AB', '2099-01-01');
+select salvar_documentos('Mãe', '11955554444', 'v1', cnh(), 'AB', '2099-01-01');
 update perfis set online = true where id = auth.uid();
 select throws_ok($$ insert into perfis (id, tipo, nome, telefone, cidade, uf, endereco)
   values (gen_random_uuid(), 'empresa', 'Falsa', '11999990000', 'São Paulo', 'SP', 'Rua X, 10') $$,

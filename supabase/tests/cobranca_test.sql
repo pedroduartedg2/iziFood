@@ -9,6 +9,9 @@ create function entrar(id text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000' || id, true);
 $$;
 grant execute on function entrar to authenticated;
+create function cnh() returns text language sql as $$
+  insert into storage.objects (bucket_id, name) values ('cnh', auth.uid() || '/' || gen_random_uuid() || '.pdf') returning name $$;
+grant execute on function cnh to authenticated;
 insert into auth.users (id, email) select ('00000000-0000-0000-0000-0000000000' || x)::uuid, x || '@teste.dev'
   from unnest(array['0a', '0b', '01', 'ad']) x;
 insert into privado.administradores values ('00000000-0000-0000-0000-0000000000ad');
@@ -33,7 +36,7 @@ set local role authenticated;
 select entrar('01');
 insert into perfis (id, tipo, nome, telefone, cidade, uf, veiculo) values
   (auth.uid(), 'entregador', 'Ana', '11999990001', 'São Paulo', 'SP', 'moto');
-select salvar_documentos('Mãe', '11955554444', 'v1', '12345678901', 'AB', '2099-01-01');
+select salvar_documentos('Mãe', '11955554444', 'v1', cnh(), 'AB', '2099-01-01');
 select entrar('0a');
 insert into u select id from criar_empresa('Pizza Boa', '11999990000', 'Rua Augusta, 100', 'São Paulo', 'SP');
 insert into lojas (id, slug, categoria, taxa_centavos) select id, 'pizza-boa', 'Pizza', 700 from u;

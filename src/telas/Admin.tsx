@@ -98,7 +98,7 @@ export function Admin({ usuario }: { usuario: string }) {
             WhatsApp {formatarTelefone(c.telefone)}
           </a>
           {c.tipo === "entregador" && !c.pendencia && (
-            <button className="botao secundario pequeno" onClick={() => setDocumentos(c)}>Ver documentos</button>
+            <button className="botao secundario pequeno" onClick={() => setDocumentos(c)}>Ver CNH e dados</button>
           )}
           {c.loja_slug && (
             <Link className="botao secundario pequeno" to={`/${c.loja_slug}`} target="_blank">Ver catálogo</Link>

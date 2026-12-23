@@ -13,10 +13,11 @@ export async function chamar<T = void>(funcao: string, parametros: Record<string
   return data as T;
 }
 
-/** produtos: fotos e logos das lojas. pessoas: a foto de cada conta. */
-export type Balde = "produtos" | "pessoas";
+/** produtos: fotos e logos das lojas. pessoas: a foto de cada conta. cnh: privado, só abre com link temporário. */
+export type Balde = BaldePublico | "cnh";
+export type BaldePublico = "produtos" | "pessoas";
 
-export const urlDaFoto = (caminho: string, balde: Balde = "produtos") =>
+export const urlDaFoto = (caminho: string, balde: BaldePublico = "produtos") =>
   supabase.storage.from(balde).getPublicUrl(caminho).data.publicUrl;
 
 export function mensagemDeErro(erro: { message: string; code?: string }) {

@@ -1,9 +1,9 @@
-import { type Balde, supabase } from "./supabase";
+import { type Balde, type BaldePublico, supabase } from "./supabase";
 
 const LADO = { produtos: 900, pessoas: 400 };
 
 /** Reduz a foto no aparelho antes de enviar: uma foto de celular de 5 MB vira uns 100 KB. */
-export async function enviarFoto(dono: string, arquivo: File, balde: Balde = "produtos"): Promise<string> {
+export async function enviarFoto(dono: string, arquivo: File, balde: BaldePublico = "produtos"): Promise<string> {
   let imagem: ImageBitmap;
   try {
     imagem = await createImageBitmap(arquivo);
@@ -29,13 +29,32 @@ export async function enviarFoto(dono: string, arquivo: File, balde: Balde = "pr
   return caminho;
 }
 
+const LIMITE_CNH = 5 * 1024 * 1024;
+
+export async function enviarCnh(dono: string, arquivo: File): Promise<string> {
+  if (await arquivo.slice(0, 5).text() !== "%PDF-") throw new Error("Esse arquivo não é um PDF. Envie o PDF da CNH digital, não uma foto.");
+  if (arquivo.size > LIMITE_CNH) throw new Error("Esse PDF passa de 5 MB. Exporte a CNH de novo no app do governo.");
+  const caminho = `${dono}/${crypto.randomUUID()}.pdf`;
+  const { error } = await supabase.storage.from("cnh").upload(caminho, arquivo, { contentType: "application/pdf", cacheControl: "0" });
+  if (error) throw new Error("A CNH não foi enviada. Confira sua internet e tente de novo.");
+  return caminho;
+}
+
+/** Fica só a CNH que vale. Limpa também o que sobrou de um envio que falhou no meio. */
+export async function manterSoEstaCnh(dono: string, caminho: string) {
+  const pasta = supabase.storage.from("cnh");
+  const { data } = await pasta.list(dono, { limit: 1000 });
+  const sobras = (data ?? []).map((f) => `${dono}/${f.name}`).filter((c) => c !== caminho);
+  if (sobras.length) await pasta.remove(sobras);
+}
+
 /** Melhor esforço: se falhar, sobra um arquivo sem uso, e nada quebra. */
 export const apagarFoto = (caminho: string, balde: Balde = "produtos") => supabase.storage.from(balde).remove([caminho]);
 
-/** Todas as fotos de uma loja ou de uma pessoa. */
+/** Todos os arquivos de uma loja ou de uma pessoa. */
 export async function apagarFotosDe(dono: string, balde: Balde) {
   const pasta = supabase.storage.from(balde);
   const { data, error } = await pasta.list(dono, { limit: 1000 });
   const falha = error ?? (data.length ? (await pasta.remove(data.map((f) => `${dono}/${f.name}`))).error : null);
-  if (falha) throw new Error("As fotos não foram apagadas. Confira sua internet e tente de novo.");
+  if (falha) throw new Error("Os arquivos não foram apagados. Confira sua internet e tente de novo.");
 }

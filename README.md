@@ -101,7 +101,7 @@ Loja só aparece no catálogo, e entregador só recebe entrega, depois de aprova
 insert into privado.administradores select id from auth.users where email = 'SEU_EMAIL';
 ```
 
-Entregador só aparece para aprovar depois de completar o cadastro: CNH (moto e carro), contato de emergência e o aceite de que trabalha por conta própria. MEI e seguro são opcionais. Com CNH vencida, ele não fica online nem aceita entrega. O app confere formato e validade, não consulta o Detran.
+Entregador só aparece para aprovar depois de completar o cadastro: PDF da CNH digital (moto e carro), contato de emergência e o aceite de que trabalha por conta própria. MEI e seguro são opcionais. Com CNH vencida, ele não fica online nem aceita entrega. Quem opera o iziFood abre o PDF, que fica num balde privado, e confere: o app não consulta o Detran. Trocar a CNH leva o cadastro de volta para a aprovação.
 
 ## Conta de cada pessoa
 

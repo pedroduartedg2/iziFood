@@ -1,10 +1,12 @@
+import { FileText } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { Campo, Carregando, Janela } from "../componentes/Base";
 import { CampoTelefone } from "../componentes/Campos";
-import { dataCompleta, formatarTelefone, soDigitos, telefoneValido } from "../lib/formato";
+import { dataCompleta, formatarTelefone, telefoneValido } from "../lib/formato";
+import { enviarCnh, manterSoEstaCnh } from "../lib/foto";
 import { VERSAO_ACEITE } from "../lib/legal";
 import { normalizarChave } from "../lib/pix";
-import { chamar } from "../lib/supabase";
+import { chamar, supabase } from "../lib/supabase";
 import type { Documentos, SituacaoDocumentos, Veiculo } from "../lib/tipos";
 
 const CATEGORIAS = ["A", "AB", "B", "AC", "C", "AD", "D", "AE", "E"];
@@ -26,8 +28,9 @@ export function useDocumentos(entregador: boolean) {
   return { situacao, recarregar };
 }
 
-export function FormDocumentos(props: { veiculo: Veiculo | null; atual: Documentos | null; aoSalvar: () => void | Promise<void> }) {
+export function FormDocumentos(props: { usuario: string; veiculo: Veiculo | null; atual: Documentos | null; aoSalvar: () => void | Promise<void> }) {
   const { atual } = props;
+  const [arquivo, setArquivo] = useState<File | null>(null);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const precisaCnh = props.veiculo === "moto" || props.veiculo === "carro";
@@ -37,27 +40,29 @@ export function FormDocumentos(props: { veiculo: Veiculo | null; atual: Document
     const dados = new FormData(e.currentTarget);
     const texto = (nome: string) => String(dados.get(nome) ?? "").trim();
     const telefone = telefoneValido(texto("contato_telefone"));
-    const cnh = soDigitos(texto("cnh_numero"));
     const mei = texto("mei") ? normalizarChave("documento", texto("mei")) : null;
-    if (precisaCnh && cnh.length !== 11) return setErro("O número de registro da CNH tem 11 dígitos.");
+    if (precisaCnh && !arquivo && !atual?.cnh_arquivo) return setErro("Envie o PDF da sua CNH digital.");
     if (!telefone) return setErro("Digite o celular do contato com DDD, por exemplo (11) 99999-0000.");
     if (texto("mei") && mei?.length !== 14) return setErro("Confira o CNPJ do MEI. São 14 caracteres.");
     if (texto("seguro_validade") && !texto("seguro")) return setErro("Escreva o nome da seguradora.");
     setErro("");
     setOcupado(true);
     try {
+      const enviada = precisaCnh && arquivo ? await enviarCnh(props.usuario, arquivo) : null;
       await chamar("salvar_documentos", {
         p_contato_nome: texto("contato_nome"),
         p_contato_telefone: telefone,
         p_aceite: dados.get("aceite") ? VERSAO_ACEITE : "",
-        // Quem troca a moto pela bicicleta não perde a CNH já informada.
-        p_cnh_numero: precisaCnh ? cnh : atual?.cnh_numero ?? null,
+        // Quem troca a moto pela bicicleta não perde a CNH já enviada.
+        p_cnh_arquivo: enviada ?? atual?.cnh_arquivo ?? null,
         p_cnh_categoria: precisaCnh ? texto("cnh_categoria") : atual?.cnh_categoria ?? null,
         p_cnh_validade: precisaCnh ? texto("cnh_validade") : atual?.cnh_validade ?? null,
         p_mei: mei,
         p_seguro: texto("seguro") || null,
         p_seguro_validade: texto("seguro_validade") || null,
       });
+      if (enviada) void manterSoEstaCnh(props.usuario, enviada);
+      setArquivo(null);
       await props.aoSalvar();
     } catch (falha) {
       setErro((falha as Error).message);
@@ -69,9 +74,22 @@ export function FormDocumentos(props: { veiculo: Veiculo | null; atual: Document
     <form onSubmit={salvar}>
       {precisaCnh && (
         <>
-          <Campo rotulo="Número de registro da CNH" dica="São 11 números, na frente do documento.">
-            {(id) => <input id={id} name="cnh_numero" inputMode="numeric" autoComplete="off" maxLength={14} defaultValue={atual?.cnh_numero ?? ""} required />}
-          </Campo>
+          <label className="escolher-foto">
+            <FileText aria-hidden />
+            <span>
+              {arquivo ? arquivo.name : atual?.cnh_arquivo ? "CNH enviada. Trocar arquivo" : "Enviar CNH digital"}
+              <small>{arquivo ? "Toque para trocar" : "Arquivo em PDF"}</small>
+            </span>
+            <input type="file" accept="application/pdf,.pdf" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
+          </label>
+          <details>
+            <summary>Como pegar o PDF da CNH</summary>
+            <ol>
+              <li>Abra o app CNH do Brasil, do governo, e entre com sua conta gov.br.</li>
+              <li>Abra sua habilitação e toque em Exportar.</li>
+              <li>Salve o arquivo no celular, volte aqui e escolha ele.</li>
+            </ol>
+          </details>
           <div className="lado-a-lado">
             <Campo rotulo="Categoria">
               {(id) => (
@@ -119,7 +137,8 @@ export function FormDocumentos(props: { veiculo: Veiculo | null; atual: Document
         </label>
       </div>
       {erro && <p className="erro" role="alert">{erro}</p>}
-      <button className="botao principal" disabled={ocupado}>{atual ? "Salvar" : "Enviar cadastro"}</button>
+      {atual?.cnh_arquivo && precisaCnh && <small>Se você mudar a CNH, conferimos de novo antes da próxima entrega.</small>}
+      <button className="botao principal" disabled={ocupado}>{ocupado ? "Enviando..." : atual ? "Salvar" : "Enviar cadastro"}</button>
     </form>
   );
 }
@@ -127,13 +146,21 @@ export function FormDocumentos(props: { veiculo: Veiculo | null; atual: Document
 /** Para quem opera o iziFood conferir antes de aprovar. */
 export function JanelaDocumentos({ id, nome, aoFechar }: { id: string; nome: string; aoFechar: () => void }) {
   const [situacao, setSituacao] = useState<SituacaoDocumentos>();
+  const [pdf, setPdf] = useState("");
   const [erro, setErro] = useState("");
   useEffect(() => {
-    chamar<SituacaoDocumentos>("admin_documentos", { p_id: id }).then(setSituacao, (e: Error) => setErro(e.message));
+    chamar<SituacaoDocumentos>("admin_documentos", { p_id: id }).then(async (s) => {
+      setSituacao(s);
+      if (!s.documentos?.cnh_arquivo) return;
+      // Vale por uma hora. O link fica pronto antes do toque, porque o iPhone bloqueia aba aberta depois de uma espera.
+      const { data, error } = await supabase.storage.from("cnh").createSignedUrl(s.documentos.cnh_arquivo, 3600);
+      if (error) throw new Error("Não consegui abrir o PDF da CNH. Feche e tente de novo.");
+      setPdf(data.signedUrl);
+    }).catch((e: Error) => setErro(e.message));
   }, [id]);
   const d = situacao?.documentos;
   const linhas: [string, string][] = d ? [
-    ["CNH", d.cnh_numero ? `${d.cnh_numero}, categoria ${d.cnh_categoria}` : "Não informada"],
+    ["CNH", d.cnh_arquivo ? `Categoria ${d.cnh_categoria}` : "Não enviada"],
     ...(d.cnh_validade ? [["Validade da CNH", dataCompleta(d.cnh_validade)] as [string, string]] : []),
     ["Contato de emergência", `${d.contato_nome}, ${formatarTelefone(d.contato_telefone)}`],
     ["MEI", d.mei_cnpj ?? "Não informado"],
@@ -147,10 +174,21 @@ export function JanelaDocumentos({ id, nome, aoFechar }: { id: string; nome: str
       {situacao?.pendencia && <p className="observacao">{situacao.pendencia}</p>}
       {d && (
         <>
+          {pdf && <a className="botao principal" href={pdf} target="_blank" rel="noreferrer">Abrir CNH digital</a>}
           <dl className="ficha">
             {linhas.map(([rotulo, valor]) => <div key={rotulo}><dt>{rotulo}</dt><dd>{valor}</dd></div>)}
           </dl>
-          <p>O app confere só o formato e a validade. Para ter certeza, peça para a pessoa mostrar a CNH pelo WhatsApp.</p>
+          {d.cnh_arquivo && (
+            <div className="condicoes">
+              <b>Confira no PDF antes de aprovar</b>
+              <ul className="consequencias">
+                <li>Nome e foto são da pessoa.</li>
+                <li>Categoria e validade são as mesmas daqui.</li>
+                <li>Se é definitiva ou Permissão, a provisória do primeiro ano.</li>
+                <li>Se é verdadeira: leia o QR Code do PDF com o app Vio, do governo.</li>
+              </ul>
+            </div>
+          )}
         </>
       )}
     </Janela>

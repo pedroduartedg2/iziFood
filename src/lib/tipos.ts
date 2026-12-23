@@ -60,7 +60,8 @@ export const ROTULO_PAPEL: Record<Papel, string> = {
 };
 
 export interface Documentos {
-  cnh_numero: string | null;
+  /** Caminho do PDF no balde "cnh". */
+  cnh_arquivo: string | null;
   cnh_categoria: string | null;
   cnh_validade: string | null;
   mei_cnpj: string | null;

@@ -219,6 +219,8 @@ section.cartao.largo { max-width: none; }
 .chave.mini[aria-checked="true"] i::after { translate: 16px; background: #fff; }
 .escolher-foto { position: relative; display: flex; align-items: center; gap: 14px; padding: 10px; border: 1.5px dashed var(--borda); border-radius: var(--raio); font-weight: 600; cursor: pointer; }
 .escolher-foto input { position: absolute; inset: 0; opacity: 0; min-height: 0; cursor: pointer; }
+.escolher-foto small { display: block; font-weight: 400; }
+.escolher-foto span { overflow-wrap: anywhere; min-width: 0; }
 .escolher-foto:focus-within { outline: 3px solid var(--marca); }
 
 .busca { display: grid; gap: 10px; }
@@ -373,6 +375,7 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 details { border-top: 1px solid var(--linha); }
 details > * + * { margin-bottom: 12px; }
 summary { padding: 14px 0; font-weight: 600; cursor: pointer; }
+details ol { display: grid; gap: 8px; padding-left: 20px; list-style: decimal; font-size: .92rem; }
 details p { font-size: .88rem; color: var(--cinza); }
 .horarios { display: grid; gap: 4px; }
 .horarios > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; }

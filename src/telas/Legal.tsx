@@ -178,7 +178,7 @@ export function Privacidade() {
           <ul>
             <li><b>De quem pede:</b> nome, celular, endereço, itens, observações, valor, forma de pagamento, cupom usado e, se quiser, a nota e o comentário do pedido. Se a loja tiver cartão fidelidade, contamos seus pedidos nela pelo celular.</li>
             <li><b>De quem cuida de uma loja:</b> e-mail, senha, nome, telefone e endereço da loja, cardápio, fotos, chave Pix, faturas e, se ligar o Mercado Pago, o número da conta e a autorização de acesso.</li>
-            <li><b>De quem entrega:</b> e-mail, senha, nome, celular, cidade, veículo, placa, CNH (número, categoria e validade), contato de emergência, se está online e as entregas feitas. Se quiser, também o CNPJ do MEI e o seguro.</li>
+            <li><b>De quem entrega:</b> e-mail, senha, nome, celular, cidade, veículo, placa, CNH digital (o arquivo, com os dados e a foto que estão nela), categoria e validade, contato de emergência, se está online e as entregas feitas. Se quiser, também o CNPJ do MEI e o seguro.</li>
             <li><b>Se quiser:</b> sua foto, para aparecer na sua conta e, se você entrega, para quem pediu ver quem está levando.</li>
             <li><b>Do aparelho:</b> endereço IP e tipo de navegador, nos registros de segurança dos servidores. Pelo endereço IP descobrimos a cidade aproximada, para já mostrar as lojas de perto. Ela não fica guardada. Se você permitir, usamos também a localização do aparelho para acertar a cidade: a conta é feita nele, e a localização não é enviada para nós. Se você ativar os avisos, também o código que permite enviar a notificação.</li>
           </ul>
@@ -211,7 +211,7 @@ export function Privacidade() {
           <>
             <p>Não vendemos dados. Usamos estes serviços:</p>
             <ul>
-              <li><b>Supabase:</b> banco de dados, login e fotos, com servidores em São Paulo.</li>
+              <li><b>Supabase:</b> banco de dados, login, fotos e a CNH de quem entrega, com servidores em São Paulo.</li>
               <li><b>Vercel:</b> hospedagem do app e cidade aproximada do acesso.</li>
               <li><b>Mercado Pago:</b> só nas lojas que ligaram a conta, para gerar e confirmar o Pix. Recebe o número e o valor do pedido. Seu nome, celular e endereço não são enviados.</li>
               <li><b>Apple, Google, Mozilla e Microsoft:</b> entrega das notificações, conforme o seu navegador. O conteúdo vai criptografado.</li>
@@ -229,6 +229,7 @@ export function Privacidade() {
         ["Por quanto tempo guardamos", (
           <ul>
             <li>Dados da conta: enquanto ela existir.</li>
+            <li>CNH de quem entrega: enquanto a conta existir. Ao enviar outra, a anterior é apagada.</li>
             <li>Pedidos: ficam no histórico da loja até você apagar seus dados ou a loja sair do iziFood. Depois disso, o que sobra (itens, valores, bairro e datas) não tem o seu nome.</li>
             <li>Código de notificação de quem pediu: até o pedido terminar.</li>
             <li>Loja que fechou a conta e tem cobrança registrada: guardamos o contato e as faturas.</li>

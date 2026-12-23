@@ -431,8 +431,8 @@ export function Painel(props: {
             {(perfil.veiculo === "moto" || perfil.veiculo === "carro") && (
               <button className="botao secundario pequeno" onClick={() => setAba("perfil")}>Entrego de bicicleta ou a pé</button>
             )}
-            <FormDocumentos veiculo={perfil.veiculo} atual={documentos.documentos} aoSalvar={async () => {
-              await recarregarDocumentos();
+            <FormDocumentos usuario={usuario} veiculo={perfil.veiculo} atual={documentos.documentos} aoSalvar={async () => {
+              await Promise.all([recarregar(), recarregarDocumentos()]);
               window.scrollTo(0, 0);
             }} />
           </section>
@@ -441,9 +441,12 @@ export function Painel(props: {
     }
     if (perfil.situacao === "pendente") {
       return (
-        <Vazio titulo="Cadastro em análise">
-          Estamos conferindo seus dados. Assim que for aprovado, você recebe um aviso e já pode fazer entregas.
-        </Vazio>
+        <>
+          {cartoes(minhas)}
+          <Vazio titulo="Cadastro em análise">
+            Estamos conferindo seus dados. Assim que for aprovado, você recebe um aviso e já pode fazer entregas.
+          </Vazio>
+        </>
       );
     }
     return (
@@ -632,8 +635,8 @@ export function Painel(props: {
 
       {editandoDocumentos && documentos && (
         <Janela titulo="CNH, contato e seguro" aoFechar={() => setEditandoDocumentos(false)}>
-          <FormDocumentos veiculo={perfil.veiculo} atual={documentos.documentos} aoSalvar={async () => {
-            await recarregarDocumentos();
+          <FormDocumentos usuario={usuario} veiculo={perfil.veiculo} atual={documentos.documentos} aoSalvar={async () => {
+            await Promise.all([recarregar(), recarregarDocumentos()]);
             setEditandoDocumentos(false);
             mostrar({ titulo: "Dados salvos" });
           }} />

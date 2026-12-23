@@ -15,6 +15,9 @@ create function entrar(id text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000' || id, true);
 $$;
 grant execute on function entrar to authenticated;
+create function cnh() returns text language sql as $$
+  insert into storage.objects (bucket_id, name) values ('cnh', auth.uid() || '/' || gen_random_uuid() || '.pdf') returning name $$;
+grant execute on function cnh to authenticated;
 -- Empresa com o mesmo id da conta, para os testes ficarem curtos.
 create function empresa(nome text, telefone text, cidade text, uf text, endereco text) returns void
 language sql security definer as $$
@@ -44,7 +47,7 @@ update lojas set aberta = true;
 select entrar('01');
 insert into perfis (id, tipo, nome, telefone, cidade, uf, veiculo) values
   (auth.uid(), 'entregador', 'Ana', '11999990001', 'São Paulo', 'SP', 'moto');
-select salvar_documentos('Mãe', '11955554444', 'v1', '12345678901', 'AB', '2099-01-01');
+select salvar_documentos('Mãe', '11955554444', 'v1', cnh(), 'AB', '2099-01-01');
 update perfis set online = true;
 
 -- Aprovação

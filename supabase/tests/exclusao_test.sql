@@ -12,6 +12,9 @@ create function conta(id text) returns uuid language sql immutable as $$
 create function tk(n int) returns uuid language sql immutable as $$
   select ('10000000-0000-0000-0000-00000000000' || n)::uuid $$;
 grant execute on function entrar, conta, tk to anon, authenticated;
+create function cnh() returns text language sql as $$
+  insert into storage.objects (bucket_id, name) values ('cnh', auth.uid() || '/' || gen_random_uuid() || '.pdf') returning name $$;
+grant execute on function cnh to authenticated;
 insert into auth.users (id, email) select conta(x), x || '@teste.dev' from unnest(array['0a', '0b', '0c', '01', '02', '0f']) x;
 -- 0a dono de duas lojas, 0b atendente da primeira e depois dono da segunda, 0c de fora, 01 e 02 entregadores, 0f admin.
 insert into privado.administradores values (conta('0f'));
@@ -28,11 +31,11 @@ insert into produtos (loja_id, nome, categoria, preco_centavos) select id, 'Cala
 select entrar('01');
 insert into perfis (id, tipo, nome, telefone, cidade, uf, veiculo, placa) values
   (auth.uid(), 'entregador', 'Ana Souza', '11999990001', 'São Paulo', 'SP', 'moto', 'ABC1D23');
-select salvar_documentos('Mãe', '11955554444', 'v1', '12345678901', 'AB', '2099-01-01');
+select salvar_documentos('Mãe', '11955554444', 'v1', cnh(), 'AB', '2099-01-01');
 select entrar('02');
 insert into perfis (id, tipo, nome, telefone, cidade, uf, veiculo) values
   (auth.uid(), 'entregador', 'Beto Lima', '11999990002', 'São Paulo', 'SP', 'moto');
-select salvar_documentos('Mãe', '11955554444', 'v1', '12345678901', 'AB', '2099-01-01');
+select salvar_documentos('Mãe', '11955554444', 'v1', cnh(), 'AB', '2099-01-01');
 reset role;
 update perfis set situacao = 'aprovado';
 insert into equipe values ((select id from u where n = 1), conta('0b'), 'atendente', 'Bia');

@@ -47,6 +47,7 @@ function JanelaExcluir({ usuario, aoFechar }: { usuario: string; aoFechar: () =>
       // As fotos saem antes, porque depois a pessoa perde o acesso a elas.
       for (const loja of agora.fecham) await apagarFotosDe(loja.id, "produtos");
       await apagarFotosDe(usuario, "pessoas");
+      if (agora.entregador) await apagarFotosDe(usuario, "cnh");
       await desligarAparelho().catch((e) => console.error("push", e));
       await chamar("excluir_minha_conta");
       gravarAcesso("");
@@ -91,7 +92,7 @@ function JanelaExcluir({ usuario, aoFechar }: { usuario: string; aoFechar: () =>
             {resumo.continuam.map((nome, i) => (
               <li key={i}>A loja <b>{nome}</b> continua com as outras pessoas da equipe.</li>
             ))}
-            {resumo.entregador && <li>Seu perfil de entregador é apagado, e seu nome sai das entregas que você fez.</li>}
+            {resumo.entregador && <li>Seu perfil de entregador e sua CNH são apagados, e seu nome sai das entregas que você fez.</li>}
           </ul>
           <Campo rotulo={`Para confirmar, digite ${PALAVRA}`}>
             {(id) => (
