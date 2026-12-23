@@ -13,7 +13,7 @@ import { type Acompanhamento, finalizado, ROTULO_VEICULO } from "../../lib/tipos
 import { ApagarDados } from "./ApagarDados";
 import { Avaliar } from "./Avaliar";
 import { AvisosDoPedido } from "./AvisosDoPedido";
-import { PagarPix } from "./PagarPix";
+import { PagarPix, PagarPixAutomatico } from "./PagarPix";
 
 const INTERVALO = 10_000;
 
@@ -100,6 +100,10 @@ export function Acompanhar() {
   const { texto } = mensagem(pedido);
   const { nomes, feitas } = etapas(pedido);
   const pagando = faltaPix(pedido) && pedido.pix;
+  const dadosDoPix = pagando && {
+    pix: pagando, centavos: pedido.total_centavos, referencia: `PEDIDO${pedido.numero}`,
+    informado: pedido.pix_informado, aoInformar: () => agir("informar_pix"),
+  };
   const interrompido = pedido.status === "cancelado" || pedido.status === "nao_entregue";
 
   function repetir() {
@@ -136,10 +140,9 @@ export function Acompanhar() {
           {pedido.agendado_para && !encerrado && (
             <p className="marcado"><Clock aria-hidden /> Para {marcado(pedido.agendado_para)}</p>
           )}
-          {pagando && (
-            <PagarPix pix={pagando} centavos={pedido.total_centavos} referencia={`PEDIDO${pedido.numero}`}
-              informado={pedido.pix_informado} aoInformar={() => agir("informar_pix")} />
-          )}
+          {dadosDoPix && (pagando.automatico
+            ? <PagarPixAutomatico {...dadosDoPix} token={token} aoPagar={atualizar} />
+            : <PagarPix {...dadosDoPix} />)}
           {!interrompido && !(pagando && !pedido.pix_informado) && (
             <ol className="etapas">
               {nomes.map((etapa, i) => (

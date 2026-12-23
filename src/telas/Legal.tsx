@@ -72,8 +72,8 @@ export function Termos() {
         ["Pagamento do pedido", (
           <ul>
             <li>Você paga direto à loja por Pix, ou na entrega com cartão ou dinheiro. O dinheiro não passa pelo iziFood.</li>
-            <li>No Pix, a loja confere o pagamento antes de seguir com o pedido. Confira o nome de quem recebe antes de pagar.</li>
-            <li>Se um pedido já pago for cancelado, quem devolve o valor é a loja.</li>
+            <li>No Pix, a loja confere o pagamento antes de seguir com o pedido. Se ela ligou o Mercado Pago, a confirmação é automática. Confira o nome de quem recebe antes de pagar.</li>
+            <li>Se um pedido já pago for cancelado, quem devolve o valor é a loja. Com o Mercado Pago, a devolução é pedida na hora, e o app avisa se ela não der certo.</li>
           </ul>
         )],
         ["Para lojas", (
@@ -177,7 +177,7 @@ export function Privacidade() {
         ["Quais dados usamos", (
           <ul>
             <li><b>De quem pede:</b> nome, celular, endereço, itens, observações, valor, forma de pagamento, cupom usado e, se quiser, a nota e o comentário do pedido. Se a loja tiver cartão fidelidade, contamos seus pedidos nela pelo celular.</li>
-            <li><b>De quem cuida de uma loja:</b> e-mail, senha, nome, telefone e endereço da loja, cardápio, fotos, chave Pix e faturas.</li>
+            <li><b>De quem cuida de uma loja:</b> e-mail, senha, nome, telefone e endereço da loja, cardápio, fotos, chave Pix, faturas e, se ligar o Mercado Pago, o número da conta e a autorização de acesso.</li>
             <li><b>De quem entrega:</b> e-mail, senha, nome, celular, cidade, veículo, placa, CNH (número, categoria e validade), contato de emergência, se está online e as entregas feitas. Se quiser, também o CNPJ do MEI e o seguro.</li>
             <li><b>Se quiser:</b> sua foto, para aparecer na sua conta e, se você entrega, para quem pediu ver quem está levando.</li>
             <li><b>Do aparelho:</b> endereço IP e tipo de navegador, nos registros de segurança dos servidores. Pelo endereço IP descobrimos a cidade aproximada, para já mostrar as lojas de perto. Ela não fica guardada. Se você permitir, usamos também a localização do aparelho para acertar a cidade: a conta é feita nele, e a localização não é enviada para nós. Se você ativar os avisos, também o código que permite enviar a notificação.</li>
@@ -213,6 +213,7 @@ export function Privacidade() {
             <ul>
               <li><b>Supabase:</b> banco de dados, login e fotos, com servidores em São Paulo.</li>
               <li><b>Vercel:</b> hospedagem do app e cidade aproximada do acesso.</li>
+              <li><b>Mercado Pago:</b> só nas lojas que ligaram a conta, para gerar e confirmar o Pix. Recebe o número e o valor do pedido. Seu nome, celular e endereço não são enviados.</li>
               <li><b>Apple, Google, Mozilla e Microsoft:</b> entrega das notificações, conforme o seu navegador. O conteúdo vai criptografado.</li>
               <li><b>Google Maps e WhatsApp:</b> só quando alguém toca para abrir a rota ou a conversa.</li>
             </ul>

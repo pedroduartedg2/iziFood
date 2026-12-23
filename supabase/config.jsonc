@@ -457,6 +457,10 @@
     // A própria função confere se quem chamou administra o iziFood.
     "link-senha": {
       "verify_jwt": false
+    },
+    // Recebe avisos do Mercado Pago, com assinatura, e quem paga sem conta, com o código do pedido.
+    "pix": {
+      "verify_jwt": false
     }
   },
 

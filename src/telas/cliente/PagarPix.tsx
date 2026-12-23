@@ -1,8 +1,9 @@
 import { Check, Copy } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { encode } from "uqr";
 import { BotaoAcao } from "../../componentes/Base";
 import { reais } from "../../lib/formato";
+import { useCobranca } from "../../lib/mercadoPago";
 import { codigoPix } from "../../lib/pix";
 import { useLargo } from "../../lib/useLargo";
 
@@ -28,15 +29,43 @@ interface Props {
 
 /** Depois do "Já paguei" o código sai da frente, mas continua à mão. */
 export function PagarPix(props: Props) {
-  if (!props.informado) return <Codigo {...props} />;
-  return <details><summary>Ver o código Pix de novo</summary><Codigo {...props} /></details>;
+  if (!props.informado) return <PagarNaChave {...props} />;
+  return <details><summary>Ver o código Pix de novo</summary><PagarNaChave {...props} /></details>;
 }
 
-function Codigo({ pix, centavos, referencia, informado, aoInformar }: Props) {
+/** O código sai da chave da loja, e é ela quem confere no banco. */
+function PagarNaChave({ pix, centavos, referencia, informado, aoInformar }: Props) {
+  const codigo = codigoPix({ chave: pix.chave, nome: pix.nome ?? "", cidade: pix.cidade ?? "", centavos, referencia });
+  return (
+    <Codigo codigo={codigo} centavos={centavos}>
+      {(copiado) => !informado && (
+        <BotaoAcao classe={copiado ? "principal" : "secundario"} acao={aoInformar}>Já paguei</BotaoAcao>
+      )}
+    </Codigo>
+  );
+}
+
+/** O Mercado Pago avisa quando o Pix cai. Sem ele, vale o Pix na chave da loja. */
+export function PagarPixAutomatico({ token, aoPagar, ...props }: Props & { token: string; aoPagar: () => Promise<void> }) {
+  const { situacao, codigo } = useCobranca({ token });
+  const acabou = situacao === "paga" || situacao === "fechada";
+  useEffect(() => {
+    if (acabou) void aoPagar();
+  }, [acabou, aoPagar]);
+
+  if (situacao === "manual") return <PagarPix {...props} />;
+  if (!codigo) return <p role="status">{acabou ? "Atualizando..." : "Gerando seu código Pix..."}</p>;
+  return (
+    <Codigo key={codigo} codigo={codigo} centavos={props.centavos}>
+      {() => <p className="esperando" role="status">Esperando o pagamento. Quando cair, esta página muda sozinha.</p>}
+    </Codigo>
+  );
+}
+
+function Codigo({ codigo, centavos, children }: { codigo: string; centavos: number; children: (copiado: boolean) => ReactNode }) {
   const largo = useLargo();
   const [copiado, setCopiado] = useState(false);
   const [bloqueado, setBloqueado] = useState(false);
-  const codigo = codigoPix({ chave: pix.chave, nome: pix.nome ?? "", cidade: pix.cidade ?? "", centavos, referencia });
 
   return (
     <div className="pix">
@@ -58,9 +87,7 @@ function Codigo({ pix, centavos, referencia, informado, aoInformar }: Props) {
         <summary>Pagar com QR Code</summary>
         <QrCode texto={codigo} />
       </details>
-      {!informado && (
-        <BotaoAcao classe={copiado ? "principal" : "secundario"} acao={aoInformar}>Já paguei</BotaoAcao>
-      )}
+      {children(copiado)}
     </div>
   );
 }

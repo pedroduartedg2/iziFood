@@ -406,6 +406,10 @@ button.linha > div, a.linha > div { flex: 1; }
 dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px; padding: 12px 20px 20px; background: #fff; border-top: 1px solid var(--linha); }
 .pix { display: grid; gap: 12px; }
 .pix .valor { font-size: 1.9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pix .esperando { display: flex; align-items: center; gap: 10px; color: var(--cinza); }
+.pix .esperando::before { content: ""; flex: none; width: 18px; height: 18px; border: 3px solid var(--linha); border-top-color: var(--marca); border-radius: 50%; animation: girar 1s linear infinite; }
+.pix .recebido { display: grid; justify-items: center; gap: 8px; padding: 24px 0; font-size: 1.2rem; font-weight: 700; }
+.pix .recebido svg { width: 56px; height: 56px; padding: 14px; border-radius: 50%; background: var(--limao); color: var(--sobre-limao); }
 .qr { display: block; width: min(240px, 100%); height: auto; margin: 0 auto; }
 .painel .vazio .botao { margin-top: 12px; }
 
@@ -464,7 +468,7 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
 .consequencias { display: grid; gap: 8px; padding-left: 20px; list-style: disc; }
 .documento { font-size: 1rem; line-height: 1.6; overflow-wrap: anywhere; }
 .documento section { display: grid; gap: 10px; padding-top: 12px; }
-.documento ul { display: grid; gap: 8px; padding-left: 20px; list-style: disc; }
+.documento ul, .lista-simples { display: grid; gap: 8px; padding-left: 20px; list-style: disc; }
 .documento li::marker { color: var(--marca); }
 .documento :is(p, li) a { color: var(--marca); }
 .numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

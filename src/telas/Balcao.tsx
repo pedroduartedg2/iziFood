@@ -1,11 +1,12 @@
-import { Search, ShoppingBag } from "lucide-react";
+import { Check, Search, ShoppingBag } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { Campo, Janela } from "../componentes/Base";
+import { BotaoAcao, Campo, Janela } from "../componentes/Base";
 import { EntradaDinheiro, Escolha } from "../componentes/Campos";
 import { EscolherProduto } from "../componentes/EscolherProduto";
 import { ListaDeItens } from "../componentes/ListaDeItens";
 import { gravarSacola, type ItemSacola, lerSacola } from "../lib/aparelho";
 import { paraCentavos, reais } from "../lib/formato";
+import { useCobranca } from "../lib/mercadoPago";
 import { codigoPix } from "../lib/pix";
 import { precoDoItem, somarItem } from "../lib/preco";
 import { chamar } from "../lib/supabase";
@@ -22,12 +23,24 @@ const FORMAS = [["dinheiro", "Dinheiro"], ["cartao", "Cartão"], ["pix", "Pix"]]
 const TUDO = "Tudo";
 const semAcento = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
+/** Um Pix que está sendo pago no balcão. */
+export interface Cobranca {
+  id: string;
+  numero: number;
+  centavos: number;
+  /** O pedido já foi, ou vai agora, para a mão da pessoa: ao cair o Pix, está entregue. */
+  entregar: boolean;
+}
+
 interface Props {
   perfil: Perfil;
   loja: Loja;
   catalogo: Catalogo;
   mostrar: (r: Recado) => void;
   aoVender: () => Promise<void>;
+  /** A loja ligou o Mercado Pago, e é ele quem confirma o Pix. */
+  pixAutomatico: boolean;
+  aoCobrar: (cobranca: Cobranca) => void;
 }
 
 /** Para quem atende na loja: toca nos produtos e o pedido vai direto para a cozinha. */
@@ -154,9 +167,11 @@ function Fechar(props: Props & {
     const entregue = botao?.value === "entregue";
     if (!forma) return setErro("Escolha como a pessoa vai pagar.");
     if (forma === "dinheiro" && recebido.trim() && troco < 0) return setErro(`O valor recebido é menor que ${reais(total)}.`);
+    // Com o Mercado Pago, o pedido já segue para a cozinha, e o pagamento entra quando o Pix cair.
+    const cobrar = forma === "pix" && props.pixAutomatico && total > 0;
     const pedido = {
       p_empresa_id: perfil.id, p_itens: itens, p_total_centavos: total,
-      p_pagamento: forma === "depois" ? null : forma, p_nome: nome.trim() || null, p_entregue: entregue,
+      p_pagamento: forma === "depois" || cobrar ? null : forma, p_nome: nome.trim() || null, p_entregue: entregue && !cobrar,
     };
     // O mesmo pedido leva sempre o mesmo código: reenviar depois de uma queda de internet não cria outro.
     const conteudo = JSON.stringify(pedido);
@@ -165,7 +180,8 @@ function Fechar(props: Props & {
     setOcupado(true);
     try {
       const numero = await chamar<number>("vender_no_balcao", { p_id: envio.current.id, ...pedido });
-      props.mostrar({
+      if (cobrar) props.aoCobrar({ id: envio.current.id, numero, centavos: total, entregar: entregue });
+      else props.mostrar({
         titulo: `Pedido nº ${numero} ${entregue ? "entregue" : "enviado para a cozinha"}`,
         corpo: troco > 0 ? `Troco: ${reais(troco)}` : forma === "depois" ? `Falta receber ${reais(total)}` : undefined,
       });
@@ -198,9 +214,9 @@ function Fechar(props: Props & {
         </Revelar>
       )}
       {troco > 0 && <p className="cobranca cobrar" role="status">Troco: {reais(troco)}</p>}
-      {forma === "pix" && (loja.chave_pix ? (
+      {forma === "pix" && (props.pixAutomatico ? <small>O QR Code aparece depois de enviar.</small> : loja.chave_pix ? (
         <Revelar>
-          <QrCode texto={codigoPix({ chave: loja.chave_pix, nome: perfil.nome, cidade: perfil.cidade, centavos: total, referencia: "BALCAO" })} />
+          <QrDaChave perfil={perfil} chave={loja.chave_pix} centavos={total} />
           <small>A pessoa aponta o celular para pagar {reais(total)}. Confira no app do banco antes de enviar.</small>
         </Revelar>
       ) : <small>Confira no app do banco antes de enviar.</small>)}
@@ -221,6 +237,81 @@ function Revelar({ children }: { children: ReactNode }) {
     ref.current!.scrollIntoView({ block: "center" });
   }, []);
   return <div ref={ref} className="pix">{children}</div>;
+}
+
+function QrDaChave({ perfil, chave, centavos }: { perfil: Perfil; chave: string; centavos: number }) {
+  return <QrCode texto={codigoPix({ chave, nome: perfil.nome, cidade: perfil.cidade, centavos, referencia: "BALCAO" })} />;
+}
+
+/** Mostra o QR Code e espera o Mercado Pago dizer que caiu. */
+export function CobrarPix(props: Cobranca & {
+  perfil: Perfil;
+  loja: Loja | null;
+  aoFechar: () => void;
+  atualizar: () => Promise<void>;
+  aoEntregar: (forma?: Forma) => Promise<unknown>;
+}) {
+  const { id, numero, centavos, entregar, perfil, loja, atualizar, aoEntregar, aoFechar } = props;
+  const { situacao, codigo } = useCobranca({ pedido: id });
+  const [erro, setErro] = useState("");
+  const caiu = useRef(false);
+
+  useEffect(() => {
+    if (situacao !== "paga" || caiu.current) return;
+    caiu.current = true;
+    void (async () => {
+      if (entregar) await aoEntregar().catch((e: Error) => setErro(`${e.message} Marque como entregue na lista de pedidos.`));
+      await atualizar();
+    })();
+  }, [situacao, entregar, aoEntregar, atualizar]);
+
+  if (situacao === "paga") {
+    return (
+      <Janela espacada titulo={`Pedido nº ${numero}`} aoFechar={aoFechar}>
+        <div className="pix"><p className="recebido" role="status"><Check aria-hidden /> Pix recebido: {reais(centavos)}</p></div>
+        {erro && <p className="erro" role="alert">{erro}</p>}
+        <div className="acoes"><button className="botao principal" onClick={aoFechar}>Pronto</button></div>
+      </Janela>
+    );
+  }
+  return (
+    <Janela espacada titulo={`Pix do pedido nº ${numero}`} aoFechar={aoFechar}>
+      <div className="pix">
+        <p className="valor">{reais(centavos)}</p>
+        {situacao === "carregando" && <p className="esperando" role="status">Gerando o QR Code...</p>}
+        {situacao === "fechada" && <p>Este pedido não está mais esperando pagamento.</p>}
+        {situacao === "esperando" && codigo && (
+          <>
+            <QrCode texto={codigo} />
+            <p className="esperando" role="status">Esperando o pagamento. A pessoa aponta o celular para pagar.</p>
+            <small>Se fechar esta janela, o pedido continua na lista e o Pix ainda pode cair.</small>
+          </>
+        )}
+        {situacao === "manual" && (
+          <>
+            {loja?.chave_pix && <QrDaChave perfil={perfil} chave={loja.chave_pix} centavos={centavos} />}
+            <p>O Mercado Pago não respondeu. Este Pix cai na sua chave de sempre: confira no app do banco.</p>
+            {!entregar && <small>O pedido já está na cozinha. Na hora de entregar, marque que recebeu.</small>}
+          </>
+        )}
+      </div>
+      {erro && <p className="erro" role="alert">{erro}</p>}
+      <div className="acoes">
+        {situacao === "manual" && entregar && (
+          <BotaoAcao acao={async () => {
+            try {
+              await aoEntregar("pix");
+              await atualizar();
+              aoFechar();
+            } catch (e) {
+              setErro((e as Error).message);
+            }
+          }}>O Pix caiu, já entreguei</BotaoAcao>
+        )}
+        <button className="botao secundario" onClick={aoFechar}>Fechar</button>
+      </div>
+    </Janela>
+  );
 }
 
 /** Quem deixou para pagar quando pegasse o pedido. */

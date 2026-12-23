@@ -125,6 +125,8 @@ export interface Pedido {
   confirmado_em: string | null;
   pix_informado_em: string | null;
   pix_confirmado_em: string | null;
+  /** O Mercado Pago confirmou, e o valor volta sozinho se o pedido for cancelado. */
+  pix_automatico: boolean;
   numero: number;
   status: Status;
   pronto: boolean;
@@ -326,7 +328,9 @@ export interface Acompanhamento {
   pix_informado: boolean;
   pix_confirmado: boolean;
   /** Só vem quando é hora de pagar. */
-  pix: { chave: string; nome: string; cidade: string } | null;
+  pix: { chave: string; nome: string; cidade: string; automatico: boolean } | null;
+  /** Pago pelo Mercado Pago: se o pedido for cancelado, o valor volta sozinho. */
+  pix_automatico: boolean;
   itens: {
     nome: string;
     opcoes: string | null;

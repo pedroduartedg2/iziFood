@@ -7,11 +7,12 @@ import { CartaoEntregador, CartaoLoja, cobranca, LinhaHistorico, type Online } f
 import { gravarImpressao, gravarNoBalcao, lerImpressao, lerNoBalcao } from "../lib/aparelho";
 import { ehHoje, quando, reais } from "../lib/formato";
 import { registrarAparelho, situacaoNotificacao, tocar } from "../lib/notificacoes";
+import type { ContaMp } from "../lib/mercadoPago";
 import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
 import { type Acesso, type Conta, type Fixo, finalizado, paraDepois, type Pedido, type Plano, ROTULO_PAPEL } from "../lib/tipos";
 import { useCatalogo } from "../lib/useCatalogo";
 import { useDados } from "../lib/useDados";
-import { Balcao, Receber } from "./Balcao";
+import { Balcao, type Cobranca, CobrarPix, Receber } from "./Balcao";
 import { BotaoConta } from "./Conta";
 import { FormDocumentos, useDocumentos } from "./Documentos";
 import { FormPerfil } from "./FormPerfil";
@@ -43,6 +44,8 @@ export function Painel(props: {
   const { perfil, papel } = acesso;
   const [aba, setAba] = useState<Aba>(() => (lerNoBalcao() ? "balcao" : "pedidos"));
   const [recebendo, setRecebendo] = useState<Pedido | null>(null);
+  const [cobrando, setCobrando] = useState<Cobranca | null>(null);
+  const [contaMp, setContaMp] = useState<ContaMp | null>(null);
   const [avisosAbertos, setAvisosAbertos] = useState(false);
   const [criando, setCriando] = useState(false);
   const [confirmacao, setConfirmacao] = useState<Confirmacao | null>(null);
@@ -77,15 +80,21 @@ export function Painel(props: {
     if (papel !== "dono") return;
     await chamar<Plano>("cobranca_da_loja", { p_empresa_id: perfil.id }).then(setPlano, () => {});
   }, [papel, perfil.id]);
+  const recarregarContaMp = useCallback(async () => {
+    if (papel === "entregador") return;
+    await chamar<ContaMp | null>("mercado_pago", { p_empresa_id: perfil.id }).then(setContaMp, () => {});
+  }, [papel, perfil.id]);
   useEffect(() => {
     void recarregarFixos();
     void recarregarPlano();
-  }, [recarregarFixos, recarregarPlano]);
+    void recarregarContaMp();
+  }, [recarregarFixos, recarregarPlano, recarregarContaMp]);
 
   const { pedidos, avisos, novos: novosPorUnidade, semConexao, atualizar, marcarLidos } = useDados(usuario, perfil, (aviso) => {
     mostrar(aviso);
     if (aviso.tipo === "cadastro") void recarregar();
     if (aviso.tipo === "equipe") void recarregarFixos();
+    if (aviso.tipo === "pix") void recarregarContaMp();
     if (aviso.tipo === "fatura" || aviso.tipo === "preco") void recarregarPlano();
   });
   const empresa = perfil.tipo === "empresa";
@@ -186,7 +195,8 @@ export function Painel(props: {
     const cancelamento = cancelar(
       "Cancelar pedido",
       `Cancelar o pedido nº ${p.numero}?`,
-      balcao ? (p.pago_em ? `Lembre de devolver ${valor}.` : "Ele sai da lista e não conta nas vendas.")
+      p.pix_automatico ? `O Pix de ${valor} volta sozinho para quem pagou.`
+        : balcao ? (p.pago_em ? `Lembre de devolver ${valor}.` : "Ele sai da lista e não conta nas vendas.")
         : p.pix_confirmado_em
         ? `Lembre de devolver o Pix de ${valor} para ${p.cliente?.nome}.`
         : p.entregador_nome ? `${p.entregador_nome} será avisado na hora.` : "O cliente é avisado na hora.",
@@ -202,7 +212,7 @@ export function Painel(props: {
     return (
       <>
         {recebido && faltaPix && (
-          <button className="botao principal" onClick={() =>
+          <button className={contaMp && !p.pix_informado_em ? "botao secundario" : "botao principal"} onClick={() =>
             setConfirmacao({
               titulo: `O Pix de ${valor} caiu na sua conta?`,
               texto: "Confira no app do seu banco antes de confirmar.",
@@ -320,7 +330,7 @@ export function Painel(props: {
     <div className="cartoes">
       {itens.map((p) =>
         empresa
-          ? <CartaoLoja key={p.id} pedido={p} online={online} aoImprimir={() => imprimir(p)}>{acoesLoja(p)}</CartaoLoja>
+          ? <CartaoLoja key={p.id} pedido={p} online={online} pixAutomatico={Boolean(contaMp)} aoImprimir={() => imprimir(p)}>{acoesLoja(p)}</CartaoLoja>
           : <CartaoEntregador key={p.id} pedido={p}>{acoesEntregador(p)}</CartaoEntregador>,
       )}
     </div>
@@ -574,7 +584,8 @@ export function Painel(props: {
 
         {atual === "pedidos" && telaPedidos()}
         {atual === "balcao" && (
-          <Balcao perfil={perfil} loja={catalogo.loja!} catalogo={catalogo} mostrar={mostrar} aoVender={atualizar} />
+          <Balcao perfil={perfil} loja={catalogo.loja!} catalogo={catalogo} mostrar={mostrar} aoVender={atualizar}
+            pixAutomatico={Boolean(contaMp)} aoCobrar={setCobrando} />
         )}
         {atual === "catalogo" && <MeuCatalogo acesso={acesso} catalogo={catalogo} mostrar={mostrar} />}
         {atual === "historico" && telaHistorico()}
@@ -590,6 +601,8 @@ export function Painel(props: {
                 recarregarFixos={recarregarFixos}
                 plano={plano}
                 recarregarPlano={recarregarPlano}
+                contaMp={contaMp}
+                recarregarContaMp={recarregarContaMp}
                 abrir={abrir}
                 recarregar={recarregar}
                 mostrar={mostrar}
@@ -670,9 +683,18 @@ export function Painel(props: {
 
       {recebendo && (
         <Receber pedido={recebendo} aoFechar={() => setRecebendo(null)} aoReceber={async (p_pagamento) => {
+          if (p_pagamento === "pix" && contaMp) {
+            setCobrando({ id: recebendo.id, numero: recebendo.numero, centavos: recebendo.cliente?.valor_centavos ?? 0, entregar: true });
+            return setRecebendo(null);
+          }
           await executar("entregar_no_balcao", { p_id: recebendo.id, p_pagamento });
           setRecebendo(null);
         }} />
+      )}
+
+      {cobrando && (
+        <CobrarPix {...cobrando} perfil={perfil} loja={catalogo.loja ?? null} atualizar={atualizar} aoFechar={() => setCobrando(null)}
+          aoEntregar={(p_pagamento) => chamar("entregar_no_balcao", { p_id: cobrando.id, p_pagamento })} />
       )}
 
       {confirmacao && (

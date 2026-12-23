@@ -33,6 +33,9 @@ export function mensagem(p: Acompanhamento): { titulo: string; texto: string } {
     case "nao_entregue":
       return { titulo: "Não conseguimos entregar", texto: "Fale com a loja para resolver." };
     case "cancelado":
+      if (p.pix_automatico) {
+        return { titulo: "Pedido cancelado", texto: "O Pix volta sozinho para a sua conta." };
+      }
       if (p.pix_confirmado || p.pix_informado) {
         return { titulo: "Pedido cancelado", texto: "Fale com a loja para receber o Pix de volta." };
       }

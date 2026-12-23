@@ -29,7 +29,7 @@ Pedido do catálogo espera a loja aceitar ou recusar. Até lá, o cliente pode c
 
 Quem pediu pode ligar os avisos na página do pedido, sem conta, e recebe o andamento com o app fechado. O aparelho sai do banco quando o pedido termina.
 
-No Pix, o cliente recebe o código com o valor pronto quando a loja aceita, e o dinheiro cai direto na chave da loja. A loja confere no banco dela e toca em "Recebi o Pix". Só depois disso pode chamar o entregador.
+No Pix, o cliente recebe o código com o valor pronto quando a loja aceita, e o dinheiro cai direto na chave da loja. A loja confere no banco dela e toca em "Recebi o Pix". Só depois disso pode chamar o entregador. Se a loja ligar a conta dela do Mercado Pago, o pagamento se confirma sozinho e volta para o cliente quando um pedido pago é cancelado. Veja [Pix automático](#pix-automático).
 
 A entrega só aparece para os entregadores quando a loja toca em "Pronto, chamar entregador". Assim ninguém fica esperando na porta. O entregador pode desistir até a coleta (avisa a loja e chama outros).
 
@@ -81,7 +81,7 @@ As regras ficam em `supabase/migrations`. O app nunca escreve direto em `pedidos
    npx supabase login
    npx supabase link
    npx supabase db push
-   npx supabase functions deploy enviar-push link-senha
+   npx supabase functions deploy enviar-push link-senha pix
    ```
 
 3. Coloque a URL e a chave pública do projeto em `src/projeto.ts`. Para usar outro projeto só no seu computador, copie `.env.example` para `.env.local`.
@@ -128,6 +128,19 @@ A resposta "não autorizado" nessa chamada é esperada. Os segredos nascem no se
 
 No iPhone, notificação só funciona com o app adicionado à Tela de Início (iOS 16.4 ou mais novo).
 
+## Pix automático
+
+Opcional. Cada loja liga a própria conta do Mercado Pago em Loja > Pix automático, e o dinheiro cai direto nela. Sem isso, o Pix continua conferido à mão, na chave da loja. O ajuste só aparece depois destes passos, feitos uma vez por quem opera o iziFood:
+
+1. Em https://www.mercadopago.com.br/developers/panel/app, crie uma aplicação com Checkout Transparente e a API de Orders.
+2. Nos detalhes da aplicação, coloque `https://SEU-PROJETO.supabase.co/functions/v1/pix` em URLs de redirecionamento e ligue o PKCE.
+3. Em Webhooks, no modo de produção, coloque o mesmo endereço e marque o evento Order (Mercado Pago). Copie a assinatura secreta.
+4. No Supabase, em Edge Functions > Secrets, crie `MP_CLIENT_ID`, `MP_CLIENT_SECRET` e `MP_WEBHOOK_SECRET`.
+
+A função `pix` é a única que fala com o Mercado Pago. Ela precisa ficar sem verificação de JWT, porque recebe os avisos dele, e confere a assinatura de cada um. O acesso de cada loja fica no Vault e é renovado sozinho. A cada 5 minutos o banco confere cobranças abertas e devoluções pendentes, para o caso de um aviso se perder. As rotinas usam `push_url` e `push_segredo`, então ligue o push antes.
+
+O código vale 1 hora, e a tela do cliente pede outro se vencer. Se o Mercado Pago recusar ou estiver fora do ar, aparece o Pix na chave da loja. O endereço do site e o do Mercado Pago estão no começo de `supabase/functions/pix/index.ts`.
+
 ## Testes
 
 Com Docker instalado:
@@ -141,6 +154,6 @@ O GitHub faz o mesmo a cada envio (`.github/workflows/testes.yml`): monta o app 
 
 ## Ainda não tem
 
-- Confirmação automática do Pix e cartão pelo app: a loja confere o Pix, e o cartão passa na entrega. Automatizar exige conta em um provedor de pagamento.
-- Cobrança automática das lojas: a fatura é paga por Pix e confirmada à mão. Reter a comissão na hora do pedido exige um provedor com divisão de pagamento.
+- Cartão pelo app: passa na entrega.
+- Cobrança automática das lojas: a fatura é paga por Pix e confirmada à mão. Reter a comissão na hora do pedido exige a divisão de pagamento do Mercado Pago.
 - Repasse da taxa ao entregador: a loja acerta com ele por fora.

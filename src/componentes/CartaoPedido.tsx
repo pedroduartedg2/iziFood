@@ -35,9 +35,10 @@ const Cobranca = ({ pedido }: { pedido: Pedido }) => {
   return <p className={cobrar ? "cobranca cobrar" : "cobranca"}>{texto}</p>;
 };
 
-function situacaoPix(p: Pedido) {
+function situacaoPix(p: Pedido, automatico: boolean) {
   if (p.pix_confirmado_em) return "Pix recebido";
   if (!p.confirmado_em) return "Vai pagar com Pix quando você aceitar";
+  if (automatico && !p.pix_informado_em) return "Esperando o Pix. O iziFood confirma sozinho quando cair";
   return p.pix_informado_em ? "O cliente avisou que pagou" : "O cliente já recebeu o código para pagar";
 }
 
@@ -56,7 +57,7 @@ function quemFoiChamado({ so_fixos }: Pedido, { fixos, todos }: Online) {
 }
 
 /** O que a loja precisa saber: o que preparar, para quem e quem está levando. */
-export function CartaoLoja(props: { pedido: Pedido; online: Online | null; aoImprimir: () => void; children: ReactNode }) {
+export function CartaoLoja(props: { pedido: Pedido; online: Online | null; pixAutomatico: boolean; aoImprimir: () => void; children: ReactNode }) {
   const { pedido: p, online, children } = props;
   const { cliente } = p;
   if (!cliente) return null;
@@ -80,7 +81,7 @@ export function CartaoLoja(props: { pedido: Pedido; online: Online | null; aoImp
         <p className="cobranca">Cupom {cliente.cupom}, {reais(cliente.desconto_centavos)} de desconto já no total</p>
       )}
       {p.pagamento === "pix" && p.origem !== "balcao"
-        ? <p className={p.pix_informado_em && !p.pix_confirmado_em ? "cobranca cobrar" : "cobranca"}>{situacaoPix(p)}</p>
+        ? <p className={p.pix_informado_em && !p.pix_confirmado_em ? "cobranca cobrar" : "cobranca"}>{situacaoPix(p, props.pixAutomatico)}</p>
         : <Cobranca pedido={p} />}
       <div className="pessoa">
         <div>

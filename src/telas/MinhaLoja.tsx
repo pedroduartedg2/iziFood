@@ -1,9 +1,10 @@
 import { ChevronRight, Download, ExternalLink, QrCode as IconeQr } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { encode } from "uqr";
 import { Carregando, Janela } from "../componentes/Base";
 import { tema } from "../lib/cores";
 import { reais } from "../lib/formato";
+import { chamarPix, type ContaMp } from "../lib/mercadoPago";
 import { chamar } from "../lib/supabase";
 import type { Acesso, Fixo, Loja, Pedido, Plano } from "../lib/tipos";
 import { copiarCatalogo } from "../lib/unidades";
@@ -15,10 +16,11 @@ import { JanelaFidelidade, resumoFidelidade } from "./Fidelidade";
 import { FormPerfil } from "./FormPerfil";
 import { JanelaImpressao } from "./Impressao";
 import { Compartilhar, type Mostrar } from "./MeuCatalogo";
+import { JanelaMercadoPago } from "./MercadoPago";
 import { JanelaEquipe, JanelaFixos } from "./Pessoas";
 import { JanelaPlano, situacaoFatura } from "./Plano";
 
-type Aberta = Ajuste | "perfil" | "cupons" | "fidelidade" | "impressao" | "fixos" | "equipe" | "unidade" | "plano" | "qr" | "sair" | null;
+type Aberta = Ajuste | "mercado-pago" | "perfil" | "cupons" | "fidelidade" | "impressao" | "fixos" | "equipe" | "unidade" | "plano" | "qr" | "sair" | null;
 
 /** Tudo o que se ajusta de vez em quando. O dia a dia fica em Pedidos e Catálogo. */
 export function MinhaLoja(props: {
@@ -32,16 +34,23 @@ export function MinhaLoja(props: {
   recarregarPlano: () => Promise<void>;
   abrir: (id: string) => void;
   recarregar: () => Promise<unknown>;
+  contaMp: ContaMp | null;
+  recarregarContaMp: () => Promise<void>;
   mostrar: Mostrar;
   imprimeSozinha: boolean;
   setImprimeSozinha: (ligada: boolean) => void;
   imprimir: (pedido: Pedido) => void;
 }) {
-  const { acesso: { perfil, papel }, catalogo, fixos, plano, mostrar } = props;
+  const { acesso: { perfil, papel }, catalogo, fixos, plano, contaMp, mostrar } = props;
   const { loja } = catalogo;
   const [aberta, setAberta] = useState<Aberta>(null);
   const fechar = () => setAberta(null);
   const dono = papel === "dono";
+  // Até o iziFood ter cadastro no Mercado Pago, o ajuste não aparece.
+  const [temMp, setTemMp] = useState(false);
+  useEffect(() => {
+    if (dono) chamarPix<{ disponivel: boolean }>({ acao: "estado" }).then((r) => setTemMp(r.disponivel), () => {});
+  }, [dono]);
   const gerente = dono || papel === "gerente";
   if (loja === undefined && !catalogo.falhou) return <Carregando />;
 
@@ -81,7 +90,11 @@ export function MinhaLoja(props: {
             <ul className="linhas">
               {loja && resumoAjustes(loja)
                 .filter(([qual]) => dono || qual !== "pix")
-                .map(([qual, titulo, resumo]) => linha(qual, titulo, resumo))}
+                .flatMap(([qual, titulo, resumo]) => [
+                  linha(qual, titulo, resumo),
+                  qual === "pix" && (temMp || contaMp) && linha("mercado-pago", "Pix automático",
+                    contaMp ? "Ligado. O pedido é confirmado sozinho" : "Pare de conferir o banco a cada pedido"),
+                ])}
               {loja && linha("cupons", "Cupons de desconto", "Crie um código para divulgar")}
               {loja && linha("fidelidade", "Cartão fidelidade", resumoFidelidade(loja))}
               {linha("perfil", "Nome, telefone e endereço", perfil.endereco ?? "")}
@@ -110,6 +123,9 @@ export function MinhaLoja(props: {
           fechar();
           mostrar({ titulo: "Salvo" });
         }} />
+      )}
+      {aberta === "mercado-pago" && loja && (
+        <JanelaMercadoPago loja={loja} conta={contaMp} aoFechar={fechar} aoMudar={props.recarregarContaMp} />
       )}
       {aberta === "perfil" && (
         <Janela titulo="Dados da loja" aoFechar={fechar}>

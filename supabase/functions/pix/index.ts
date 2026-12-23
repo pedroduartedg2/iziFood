@@ -1,0 +1,360 @@
+// Tudo que fala com o Mercado Pago passa por aqui. As regras e o estado ficam no banco (migration pix_automatico).
+// GET com ?code: a loja voltou da autorização. POST com x-signature: aviso do Mercado Pago.
+// POST com x-segredo: o banco. Outros POST: o app, com { acao }.
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const MERCADO_PAGO = "https://api.mercadopago.com";
+const SITE = "https://izifood.vercel.app";
+
+const env = (nome: string) => {
+  const valor = Deno.env.get(nome);
+  if (!valor) throw new Error(`Falta o segredo ${nome}`);
+  return valor;
+};
+const configurado = () => Boolean(Deno.env.get("MP_CLIENT_ID") && Deno.env.get("MP_CLIENT_SECRET"));
+/** Cadastrado no Mercado Pago como URL de redirecionamento e de notificações. */
+const endereco = () => `${env("SUPABASE_URL")}/functions/v1/pix`;
+
+const cors = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "authorization, x-client-info, apikey, content-type",
+  "access-control-allow-methods": "POST, OPTIONS",
+};
+const responder = (status: number, corpo: unknown) => Response.json(corpo, { status, headers: cors });
+const semSessao = { auth: { persistSession: false, autoRefreshToken: false } };
+const banco = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), semSessao);
+
+async function rpc<T = void>(funcao: string, parametros: Record<string, unknown> = {}): Promise<T> {
+  const { data, error } = await banco.rpc(funcao, parametros);
+  if (error) throw new Error(`${funcao}: ${error.message}`);
+  return data as T;
+}
+
+interface Acesso {
+  access_token: string;
+  refresh_token: string;
+}
+interface Conta {
+  mp_usuario: string;
+  acesso: Acesso;
+}
+interface Cobranca {
+  id: string;
+  mp_id: string | null;
+  situacao: string;
+  centavos: number;
+  loja: string;
+  mp_usuario: string;
+  numero: number;
+  vencida: boolean | null;
+  /** O pedido não espera mais este pagamento. */
+  fechar: boolean;
+  /** O pedido foi cancelado: o que caiu volta para quem pagou. */
+  devolver: boolean;
+}
+interface Ordem {
+  id: string;
+  status: string;
+  status_detail: string;
+  transactions?: { payments?: { date_of_expiration?: string; payment_method?: { qr_code?: string } }[] };
+}
+
+/** O Mercado Pago entendeu o pedido e disse não. Tentar igual de novo não adianta. */
+class Recusado extends Error {
+  constructor(readonly status: number, texto: string) {
+    super(`Mercado Pago ${status}: ${texto.slice(0, 300)}`);
+  }
+}
+
+async function mercadoPago<T>(caminho: string, opcoes: { acesso?: string; chave?: string; corpo?: unknown } = {}): Promise<T> {
+  const resposta = await fetch(MERCADO_PAGO + caminho, {
+    method: opcoes.chave || opcoes.corpo ? "POST" : "GET",
+    headers: {
+      "content-type": "application/json",
+      ...(opcoes.acesso && { authorization: `Bearer ${opcoes.acesso}` }),
+      ...(opcoes.chave && { "x-idempotency-key": opcoes.chave }),
+    },
+    body: opcoes.corpo ? JSON.stringify(opcoes.corpo) : undefined,
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (resposta.ok) return await resposta.json();
+  const texto = await resposta.text();
+  // 408, 409, 423 e 429 passam com o tempo, como os erros do lado deles.
+  if (resposta.status >= 500 || [408, 409, 423, 429].includes(resposta.status)) {
+    throw new Error(`Mercado Pago ${resposta.status}: ${texto.slice(0, 300)}`);
+  }
+  throw new Recusado(resposta.status, texto);
+}
+
+/** Conversa em nome da loja. Se o acesso não vale mais, a ligação cai e o dono é avisado. */
+async function comoLoja<T>(c: Cobranca, conta: Conta, caminho: string, chave?: string, corpo?: unknown): Promise<T> {
+  try {
+    return await mercadoPago<T>(caminho, { acesso: conta.acesso.access_token, chave, corpo });
+  } catch (erro) {
+    if (erro instanceof Recusado && erro.status === 401) {
+      await rpc("mp_conta_caiu", { p_loja: c.loja, p_mp_usuario: c.mp_usuario });
+    }
+    throw erro;
+  }
+}
+
+async function contaDa(c: Cobranca): Promise<Conta | null> {
+  const conta = await rpc<Conta | null>("mp_conta", { p_loja: c.loja });
+  return conta?.mp_usuario === c.mp_usuario ? conta : null; // a loja pode ter trocado de conta
+}
+
+/** null: ainda não dá para dizer nada novo. */
+function situacaoDa(o: Ordem): string | null {
+  if (o.status === "refunded" || o.status_detail === "refunded") return "devolvida";
+  if (o.status === "processed") return "paga";
+  if (o.status_detail === "expired") return "vencida";
+  if (o.status === "canceled" || o.status === "failed") return "cancelada";
+  return o.status === "action_required" ? "esperando" : null;
+}
+
+async function registrar(c: Cobranca, o: Ordem) {
+  const pagamento = o.transactions?.payments?.[0];
+  const codigo = pagamento?.payment_method?.qr_code ?? null;
+  const situacao = situacaoDa(o);
+  if (!situacao || (situacao === "esperando" && !codigo && !c.mp_id)) return null;
+  await rpc("mp_resultado", {
+    p_id: c.id, p_situacao: situacao, p_mp_id: o.id, p_codigo: codigo, p_vence_em: pagamento?.date_of_expiration ?? null,
+  });
+  return situacao;
+}
+
+/** false: o cliente não ficou com um código para pagar. */
+async function criar(id: string): Promise<boolean> {
+  const c = await rpc<Cobranca>("mp_cobranca", { p_id: id });
+  try {
+    const conta = await contaDa(c);
+    if (!conta) throw new Error("Conta desligada no meio do caminho");
+    const valor = (c.centavos / 100).toFixed(2);
+    let ordem = await comoLoja<Ordem>(c, conta, "/v1/orders", c.id, {
+      type: "online",
+      processing_mode: "automatic",
+      external_reference: c.id,
+      description: `Pedido ${c.numero}`,
+      total_amount: valor,
+      // O Mercado Pago exige um e-mail, e quem pede no iziFood não informa o seu. Este endereço não recebe mensagens.
+      payer: { email: `pedido-${c.id}@${new URL(SITE).host}` },
+      transactions: {
+        payments: [{ amount: valor, payment_method: { id: "pix", type: "bank_transfer" }, expiration_time: "PT1H" }],
+      },
+    });
+    // Eles podem criar primeiro e montar o código um instante depois.
+    for (let i = 0; !(await registrar(c, ordem)); i++) {
+      if (i === 4) throw new Error(`Sem código: ${ordem.status} ${ordem.status_detail}`);
+      await new Promise((r) => setTimeout(r, 1000));
+      ordem = await comoLoja<Ordem>(c, conta, `/v1/orders/${ordem.id}`);
+    }
+  } catch (erro) {
+    console.error("criar cobrança", c.id, erro);
+    // Um "não" encerra a tentativa. Queda de rede fica para a próxima, com a mesma referência.
+    if (erro instanceof Recusado) await rpc("mp_resultado", { p_id: c.id, p_situacao: "cancelada" });
+    return false;
+  }
+  // O pedido pode ter sido cancelado enquanto o código nascia.
+  if ((await rpc<Cobranca>("mp_cobranca", { p_id: id })).fechar) await acertar(id);
+  return true;
+}
+
+/** Deixa a cobrança igual ao que aconteceu: confere, fecha o que sobrou aberto e devolve o que não era para receber. */
+async function acertar(id: string) {
+  const c = await rpc<Cobranca | null>("mp_cobranca", { p_id: id });
+  if (!c?.mp_id) return;
+  const conta = await contaDa(c);
+  if (!conta) {
+    // Sem acesso não dá para perguntar. Encerra só o que já não muda mais.
+    if (c.situacao === "paga" && c.devolver) await rpc("mp_resultado", { p_id: id, p_situacao: "nao_devolvida" });
+    else if (c.vencida) await rpc("mp_resultado", { p_id: id, p_situacao: "vencida" });
+    return;
+  }
+  const caminho = `/v1/orders/${c.mp_id}`;
+  let ordem = await comoLoja<Ordem>(c, conta, caminho);
+  if (ordem.status === "action_required" && (c.fechar || c.vencida)) {
+    try {
+      ordem = await comoLoja<Ordem>(c, conta, `${caminho}/cancel`, `${c.id}-cancelar`);
+    } catch (erro) {
+      if (!(erro instanceof Recusado)) throw erro;
+      ordem = await comoLoja<Ordem>(c, conta, caminho); // pagou no último segundo
+    }
+  }
+  const situacao = await registrar(c, ordem);
+  if (situacao !== "paga" || !c.devolver) return;
+  try {
+    await comoLoja(c, conta, `${caminho}/refund`, `${c.id}-devolver`);
+    await rpc("mp_resultado", { p_id: id, p_situacao: "devolvida" });
+  } catch (erro) {
+    console.error("devolver", c.id, erro);
+    if (erro instanceof Recusado) await rpc("mp_resultado", { p_id: id, p_situacao: "nao_devolvida" });
+    else throw erro;
+  }
+}
+
+async function acertarTodas(ids: string[]) {
+  const falhas = (await Promise.allSettled(ids.map(acertar))).filter((r) => r.status === "rejected");
+  for (const { reason } of falhas) console.error("acertar", reason);
+  return { conferidas: ids.length, falhas: falhas.length };
+}
+
+// ------------------------------------------------------------------------------------------- ligar a conta
+
+const base64url = (bytes: ArrayBuffer) =>
+  btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const utf8 = (texto: string) => new TextEncoder().encode(texto);
+
+type Ligacao = { loja: string; verificador: string } | null;
+
+async function linkParaLigar(estado: string) {
+  const ligacao = await rpc<Ligacao>("mp_abrir_ligacao", { p_estado: estado });
+  const url = new URL("https://auth.mercadopago.com/authorization");
+  url.search = new URLSearchParams({
+    response_type: "code",
+    platform_id: "mp",
+    client_id: env("MP_CLIENT_ID"),
+    redirect_uri: endereco(),
+    state: estado,
+    code_challenge: base64url(await crypto.subtle.digest("SHA-256", utf8(ligacao!.verificador))),
+    code_challenge_method: "S256",
+  }).toString();
+  return url.toString();
+}
+
+async function guardarAcesso(loja: string, corpo: Record<string, string>) {
+  const r = await mercadoPago<Acesso & { user_id: number; expires_in: number }>("/oauth/token", {
+    corpo: { client_id: env("MP_CLIENT_ID"), client_secret: env("MP_CLIENT_SECRET"), ...corpo },
+  });
+  return rpc<boolean>("mp_guardar_conta", {
+    p_loja: loja,
+    p_mp_usuario: String(r.user_id),
+    p_acesso: { access_token: r.access_token, refresh_token: r.refresh_token },
+    p_vence_em: new Date(Date.now() + r.expires_in * 1000).toISOString(),
+  });
+}
+
+async function voltaDaAutorizacao(dados: URLSearchParams) {
+  let fim = "erro";
+  try {
+    const code = dados.get("code");
+    const estado = dados.get("state") ?? "";
+    // A ligação serve uma vez só, também quando a pessoa desiste no meio.
+    const ligacao = /^[0-9a-f-]{36}$/.test(estado)
+      ? await rpc<Ligacao>("mp_abrir_ligacao", { p_estado: estado, p_usar: true }) : null;
+    if (ligacao && code) {
+      const guardou = await guardarAcesso(ligacao.loja, {
+        grant_type: "authorization_code", code, redirect_uri: endereco(), code_verifier: ligacao.verificador,
+      });
+      fim = guardou ? "ligado" : "aberto";
+    }
+  } catch (erro) {
+    console.error("ligar conta", erro);
+  }
+  return new Response(null, { status: 302, headers: { location: `${SITE}/painel/mercado-pago?fim=${fim}` } });
+}
+
+async function renovar(loja: string) {
+  const conta = await rpc<Conta | null>("mp_conta", { p_loja: loja });
+  if (!conta) return;
+  try {
+    await guardarAcesso(loja, { grant_type: "refresh_token", refresh_token: conta.acesso.refresh_token });
+  } catch (erro) {
+    console.error("renovar", loja, erro);
+    // Recusado: a permissão foi tirada. O resto o banco tenta de novo amanhã.
+    if (erro instanceof Recusado && /(invalid|expired)_grant/.test(erro.message)) {
+      await rpc("mp_conta_caiu", { p_loja: loja, p_mp_usuario: conta.mp_usuario });
+    }
+  }
+}
+
+// ------------------------------------------------------------------------------------- aviso do Mercado Pago
+
+async function assinaturaVale(req: Request, id: string) {
+  const partes = new Map((req.headers.get("x-signature") ?? "").split(",").map((p) => {
+    const [nome, ...resto] = p.split("=");
+    return [nome.trim(), resto.join("=").trim()];
+  }));
+  const pedido = req.headers.get("x-request-id");
+  const texto = `${id ? `id:${id.toLowerCase()};` : ""}${pedido ? `request-id:${pedido};` : ""}ts:${partes.get("ts")};`;
+  const assinado = partes.get("v1") ?? "";
+  if (!/^[0-9a-f]{64}$/i.test(assinado)) return false;
+  const chave = await crypto.subtle.importKey("raw", utf8(env("MP_WEBHOOK_SECRET")), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+  // verify compara em tempo constante.
+  return crypto.subtle.verify("HMAC", chave, Uint8Array.from(assinado.match(/../g)!, (b) => parseInt(b, 16)), utf8(texto));
+}
+
+async function avisoDoMercadoPago(req: Request, id: string) {
+  if (!(await assinaturaVale(req, id))) return responder(401, { erro: "assinatura inválida" });
+  // Só o número interessa: o que aconteceu é sempre perguntado de volta a eles.
+  const c = id ? await rpc<Cobranca | null>("mp_cobranca", { p_mp_id: id }) : null;
+  if (c) await acertar(c.id);
+  return responder(200, {});
+}
+
+// -------------------------------------------------------------------------------------------------- app
+
+interface Resposta {
+  id?: string;
+  situacao: string;
+  codigo?: string;
+  criar?: boolean;
+  conferir?: boolean;
+}
+
+async function pedidoDoApp(req: Request) {
+  const corpo = (await req.json().catch(() => ({}))) as { acao?: string; empresa?: string; token?: string; pedido?: string };
+  if (corpo.acao === "estado") return responder(200, { disponivel: configurado() });
+  if (!configurado()) return responder(503, { erro: "O Pix automático ainda não está disponível." });
+
+  // As permissões são conferidas no banco, com o login de quem chamou. O cliente entra pelo token do pedido.
+  const pessoa = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), {
+    ...semSessao,
+    global: { headers: { authorization: req.headers.get("authorization") ?? "" } },
+  });
+  const comoPessoa = async <T>(funcao: string, parametros: Record<string, unknown>): Promise<{ data?: T; recusa?: Response }> => {
+    const { data, error } = await pessoa.rpc(funcao, parametros);
+    if (!error) return { data: data as T };
+    if (error.code === "P0001" || error.code === "42501") return { recusa: responder(400, { erro: error.message }) };
+    throw new Error(`${funcao}: ${error.message}`);
+  };
+
+  if (corpo.acao === "ligar") {
+    const { data, recusa } = await comoPessoa<string>("ligar_mercado_pago", { p_empresa_id: corpo.empresa });
+    return recusa ?? responder(200, { url: await linkParaLigar(data!) });
+  }
+  if (corpo.acao !== "cobrar") return responder(400, { erro: "Pedido inválido." });
+
+  const pedir = () => comoPessoa<Resposta>("pedir_cobranca", { p_token: corpo.token ?? null, p_pedido: corpo.pedido ?? null });
+  let r = await pedir();
+  if (r.data?.conferir) {
+    await acertar(r.data.id!).catch((erro) => console.error("conferir", erro));
+    r = await pedir(); // se o código venceu, esta chamada já pede um novo
+  }
+  if (r.data?.criar) {
+    if (!(await criar(r.data.id!))) return responder(200, { situacao: "manual" });
+    r = await pedir();
+  }
+  return r.recusa ?? responder(200, { situacao: r.data!.situacao, codigo: r.data!.codigo });
+}
+
+let segredo: string | undefined;
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  const { searchParams } = new URL(req.url);
+  try {
+    if (req.method === "GET") return await voltaDaAutorizacao(searchParams);
+    if (req.headers.has("x-signature")) return await avisoDoMercadoPago(req, searchParams.get("data.id") ?? "");
+    if (req.headers.has("x-segredo")) {
+      segredo ??= (await rpc<{ segredo: string }>("segredos_push")).segredo;
+      if (!segredo || req.headers.get("x-segredo") !== segredo) return responder(401, { erro: "não autorizado" });
+      const corpo = (await req.json()) as { cobrancas?: string[]; renovar?: string };
+      if (corpo.renovar) await renovar(corpo.renovar);
+      return responder(200, corpo.cobrancas ? await acertarTodas(corpo.cobrancas) : {});
+    }
+    return await pedidoDoApp(req);
+  } catch (erro) {
+    console.error("pix", erro);
+    return responder(500, { erro: "Não deu certo agora. Tente de novo em instantes." });
+  }
+});
