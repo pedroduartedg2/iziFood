@@ -5,6 +5,7 @@ import { Avatar } from "../../componentes/Avatar";
 import { BotaoAcao, Carregando, Marca, Vazio } from "../../componentes/Base";
 import { faltaPix, mensagem } from "../../lib/acompanhamento";
 import { gravarPremio, gravarSacola, lerPedidos } from "../../lib/aparelho";
+import { useTema } from "../../lib/cores";
 import { dia, linkMapa, linkWhatsApp, marcado, quando, reais } from "../../lib/formato";
 import { tocar } from "../../lib/notificacoes";
 import { chamar } from "../../lib/supabase";
@@ -73,6 +74,7 @@ export function Acompanhar() {
   }, [premio, loja, token]);
 
   const navegar = useNavigate();
+  useTema(pedido?.cor);
   const encerrado = pedido ? finalizado(pedido.status) : pedido === null;
   useEffect(() => {
     if (encerrado) return;

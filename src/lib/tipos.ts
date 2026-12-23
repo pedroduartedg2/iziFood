@@ -212,6 +212,8 @@ export interface Loja {
   horarios: Horarios | null;
   chave_pix: string | null;
   logo: string | null;
+  /** "#c62828". null: o roxo do iziFood. */
+  cor: string | null;
   retirada: boolean;
   /** Aceita pedido com hora marcada. Precisa do horário automático. */
   agenda: boolean;
@@ -292,6 +294,7 @@ export interface Acompanhamento {
   loja_nome: string;
   loja_telefone: string;
   loja_slug: string | null;
+  cor: string | null;
   entregador_nome: string | null;
   entregador_veiculo: Veiculo | null;
   /** Só vem enquanto a pessoa está com o pedido. */

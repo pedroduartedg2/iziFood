@@ -4,14 +4,14 @@ import { Link } from "react-router";
 import { Campo, Carregando, LinksLegais, Marca, Vazio } from "../../componentes/Base";
 import { BotaoLocalizacao } from "../../componentes/BotaoLocalizacao";
 import { Foto } from "../../componentes/Foto";
+import { Pesquisavel } from "../../componentes/Pesquisavel";
 import { mensagem } from "../../lib/acompanhamento";
 import { gravarCidade, jaPediuLocal, lembrarQuePediu, lerCidade, lerPedidos } from "../../lib/aparelho";
 import { cidadePeloAparelho, ondeEstou, permissaoDeLocalizacao } from "../../lib/cidades";
 import { quando, reais } from "../../lib/formato";
 import { chamar } from "../../lib/supabase";
+import { simples } from "../../lib/texto";
 import { type Acompanhamento, finalizado, type LojaResumo } from "../../lib/tipos";
-
-const simples = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 function entrega(l: LojaResumo) {
   if (!l.aberta) return l.abre ? `Abre ${l.abre}` : "Fechada agora";
@@ -110,16 +110,14 @@ export function Inicio() {
           {cidades.length > 0 && (
             <Campo rotulo="Sua cidade" dica={origem && escolhida ? "Escolhemos pela sua localização. Se não for a sua, troque aqui." : undefined}>
               {(id) => (
-                <select id={id} value={escolhida}
-                  onChange={(e) => {
-                    setCidade(e.target.value);
-                    gravarCidade(e.target.value);
+                <Pesquisavel id={id} valor={escolhida} vazio="Digite para achar"
+                  opcoes={[{ valor: "", nome: "Todas as cidades" }, ...cidades.map(([valor, nome]) => ({ valor, nome }))]}
+                  aoEscolher={(nova) => {
+                    setCidade(nova);
+                    gravarCidade(nova);
                     setOrigem(null);
                     escolheu.current = true;
-                  }}>
-                  <option value="">Todas as cidades</option>
-                  {cidades.map(([chave, nome]) => <option key={chave} value={chave}>{nome}</option>)}
-                </select>
+                  }} />
               )}
             </Campo>
           )}

@@ -36,6 +36,7 @@ export async function copiarCatalogo(loja: Loja, produtos: Produto[], para: Perf
     retirada: loja.retirada,
     agenda: loja.agenda,
     chave_pix: loja.chave_pix,
+    cor: loja.cor,
     logo: await copiarFoto(loja.logo, para.id),
   });
   const linhas = await Promise.all(

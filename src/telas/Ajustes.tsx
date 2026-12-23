@@ -1,6 +1,7 @@
 import { type FormEvent, type ReactNode, useState } from "react";
 import { Campo, Janela } from "../componentes/Base";
 import { EscolherFoto } from "../componentes/Foto";
+import { CampoCor } from "../componentes/CampoCor";
 import { CampoDinheiro, EditorOpcoes, Escolha, lerLinhas, novaLinha } from "../componentes/Campos";
 import { paraCentavos, reais } from "../lib/formato";
 import { enviarFoto } from "../lib/foto";
@@ -31,7 +32,7 @@ export function resumoAjustes(loja: Loja): [Ajuste, string, string][] {
       + (loja.retirada ? ", ou retirada na loja" : "")],
     ["horario", "Horário", loja.horarios ? `Abre e fecha sozinha${loja.agenda ? ", aceita hora marcada" : ""}` : "Você abre e fecha à mão"],
     ["pix", "Pix", loja.chave_pix ? `Chave ${loja.chave_pix}` : "Não aceita ainda"],
-    ["dados", "Logo, link e descrição", loja.logo ? `/${loja.slug}` : "Coloque o logo da loja"],
+    ["dados", "Logo, cor e link", loja.logo ? `/${loja.slug}` : "Coloque o logo da loja"],
   ];
 }
 
@@ -45,7 +46,7 @@ const TITULOS: Record<Ajuste, string> = {
   entrega: "Entrega e retirada",
   horario: "Horário de funcionamento",
   pix: "Receber por Pix",
-  dados: "Logo, link e descrição",
+  dados: "Logo, cor e link",
 };
 
 export function JanelaAjuste({ qual, ...props }: Props & { qual: Ajuste }) {
@@ -202,6 +203,7 @@ function Pix(props: Props) {
 function Dados(props: Props) {
   const { loja } = props;
   const [logo, setLogo] = useState<File | null>(null);
+  const [cor, setCor] = useState(loja.cor);
   return (
     <FormAjuste {...props} montar={async (dados) => {
       const slug = paraSlug(String(dados.get("slug")));
@@ -211,9 +213,11 @@ function Dados(props: Props) {
         categoria: String(dados.get("categoria")),
         descricao: String(dados.get("descricao")).trim() || null,
         logo: logo ? await enviarFoto(loja.id, logo) : loja.logo,
+        cor,
       };
     }}>
       <EscolherFoto atual={loja.logo} arquivo={logo} aoEscolher={setLogo} nome="logo" />
+      <CampoCor valor={cor} aoMudar={setCor} logo={loja.logo} novoLogo={logo} />
       <Campo rotulo="Tipo de loja">
         {(id) => (
           <select id={id} name="categoria" defaultValue={loja.categoria}>

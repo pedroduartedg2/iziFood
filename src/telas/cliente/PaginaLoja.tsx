@@ -5,6 +5,7 @@ import { Carregando, Janela, LinksLegais, Marca, Vazio } from "../../componentes
 import { Foto } from "../../componentes/Foto";
 import { Quantidade } from "../../componentes/Quantidade";
 import { gravarPremio, gravarSacola, type ItemSacola, lerPedidos, lerSacola } from "../../lib/aparelho";
+import { useTema } from "../../lib/cores";
 import { reais } from "../../lib/formato";
 import { precoDoItem } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
@@ -87,6 +88,8 @@ function Conteudo({ slug }: { slug: string }) {
     document.title = `${loja.nome} | iziFood`;
     return () => void (document.title = "iziFood");
   }, [loja]);
+
+  useTema(loja?.cor);
 
   if (loja === undefined) {
     return erro

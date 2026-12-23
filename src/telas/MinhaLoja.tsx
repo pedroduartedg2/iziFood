@@ -2,6 +2,7 @@ import { ChevronRight, Download, ExternalLink, QrCode as IconeQr } from "lucide-
 import { useState } from "react";
 import { encode } from "uqr";
 import { Carregando, Janela } from "../componentes/Base";
+import { tema } from "../lib/cores";
 import { reais } from "../lib/formato";
 import { chamar } from "../lib/supabase";
 import type { Acesso, Fixo, Loja, Pedido, Plano } from "../lib/tipos";
@@ -175,7 +176,8 @@ export function MinhaLoja(props: {
 }
 
 /** Desenha um cartaz simples, pronto para imprimir e colar no balcão ou na embalagem. */
-function baixarCartaz(link: string, nome: string) {
+function baixarCartaz(link: string, nome: string, cor: string | null) {
+  const tinta = cor ? tema(cor)["--marca-escura"]! : "#4e0880";
   const { data, size } = encode(link, { border: 0 });
   const tela = document.createElement("canvas");
   tela.width = 1000;
@@ -183,7 +185,7 @@ function baixarCartaz(link: string, nome: string) {
   const c = tela.getContext("2d")!;
   c.fillStyle = "#fff";
   c.fillRect(0, 0, 1000, 1240);
-  c.fillStyle = "#4e0880";
+  c.fillStyle = tinta;
   c.textAlign = "center";
   c.font = "800 68px 'Cairo Variable', sans-serif";
   c.fillText(nome, 500, 120, 900);
@@ -193,7 +195,7 @@ function baixarCartaz(link: string, nome: string) {
   const x0 = (1000 - lado * size) / 2;
   c.fillStyle = "#000";
   data.forEach((fila, y) => fila.forEach((preto, x) => preto && c.fillRect(x0 + x * lado, 260 + y * lado, lado, lado)));
-  c.fillStyle = "#4e0880";
+  c.fillStyle = tinta;
   c.font = "600 38px 'Inter Variable', sans-serif";
   c.fillText(link.replace(/^https?:\/\//, ""), 500, 1130, 900);
   const a = document.createElement("a");
@@ -208,7 +210,7 @@ function JanelaQr({ loja, nome, aoFechar }: { loja: Loja; nome: string; aoFechar
     <Janela espacada titulo="QR Code da loja" aoFechar={aoFechar}>
       <p>Imprima e deixe no balcão, na mesa ou na embalagem.</p>
       <QrCode texto={link} />
-      <button className="botao principal" onClick={() => baixarCartaz(link, nome)}><Download /> Baixar para imprimir</button>
+      <button className="botao principal" onClick={() => baixarCartaz(link, nome, loja.cor)}><Download /> Baixar para imprimir</button>
     </Janela>
   );
 }

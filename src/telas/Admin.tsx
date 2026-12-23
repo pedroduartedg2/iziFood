@@ -1,9 +1,10 @@
-import { KeyRound, Receipt, UserRound } from "lucide-react";
+import { Bike, KeyRound, Receipt, Store } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { BotaoAcao, Carregando, Marca, Vazio } from "../componentes/Base";
 import { formatarTelefone, linkWhatsApp, quando } from "../lib/formato";
 import { chamar } from "../lib/supabase";
+import { simples } from "../lib/texto";
 import { type Perfil, type Precos, ROTULO_VEICULO } from "../lib/tipos";
 import { Cobranca, JanelaPreco } from "./AdminCobranca";
 import { BotaoConta } from "./Conta";
@@ -28,7 +29,7 @@ export function Admin({ usuario }: { usuario: string }) {
   const [lista, setLista] = useState<Cadastro[] | null>(null);
   const [erro, setErro] = useState("");
   const [busca, setBusca] = useState("");
-  const [aba, setAba] = useState<"cadastros" | "cobranca">("cadastros");
+  const [aba, setAba] = useState<Perfil["tipo"] | "cobranca">("empresa");
   const [preco, setPreco] = useState<Cadastro | null>(null);
   const [documentos, setDocumentos] = useState<Cadastro | null>(null);
   const [senha, setSenha] = useState(false);
@@ -63,7 +64,7 @@ export function Admin({ usuario }: { usuario: string }) {
         <header>
           <div>
             <strong>{c.nome}</strong>
-            <small>{c.tipo === "empresa" ? "Loja" : "Entregador"}, {quando(c.criado_em)}</small>
+            <small>Cadastro: {quando(c.criado_em)}</small>
           </div>
           <small>{ROTULO[c.situacao]}</small>
         </header>
@@ -104,10 +105,11 @@ export function Admin({ usuario }: { usuario: string }) {
     );
   }
 
-  const pendentes = (lista ?? []).filter((c) => c.situacao === "pendente" && !c.pendencia);
-  const outros = (lista ?? []).filter(
-    (c) => (c.situacao !== "pendente" || c.pendencia) && `${c.nome} ${c.cidade} ${c.telefone}`.toLowerCase().includes(busca.trim().toLowerCase()),
-  );
+  const paraAprovar = (lista ?? []).filter((c) => c.situacao === "pendente" && !c.pendencia);
+  const pendentes = paraAprovar.filter((c) => c.tipo === aba);
+  const todos = (lista ?? []).filter((c) => c.tipo === aba && !paraAprovar.includes(c));
+  const achados = todos.filter((c) => simples(`${c.nome} ${c.cidade} ${c.telefone}`).includes(simples(busca.trim())));
+  const lojas = aba === "empresa";
 
   return (
     <div className="painel">
@@ -115,11 +117,14 @@ export function Admin({ usuario }: { usuario: string }) {
         <Marca />
         {lista && (
           <nav aria-label="Principal">
-            {([["cadastros", "Cadastros", UserRound], ["cobranca", "Cobrança", Receipt]] as const).map(([valor, nome, Icone]) => (
-              <button key={valor} aria-current={aba === valor ? "page" : undefined} onClick={() => setAba(valor)}>
-                <Icone /> {nome}
-              </button>
-            ))}
+            {([["empresa", "Lojas", Store], ["entregador", "Entregadores", Bike], ["cobranca", "Cobrança", Receipt]] as const).map(([valor, nome, Icone]) => {
+              const novos = paraAprovar.filter((c) => c.tipo === valor).length;
+              return (
+                <button key={valor} aria-current={aba === valor ? "page" : undefined} onClick={() => { setAba(valor); setBusca(""); }}>
+                  <Icone /> {nome}{novos > 0 && <em aria-label={`${novos} para aprovar`}>{novos}</em>}
+                </button>
+              );
+            })}
           </nav>
         )}
         <BotaoConta usuario={usuario} papeis={lista ? ["Administra o iziFood"] : []} aberta={contaAberta} setAberta={setContaAberta}>
@@ -131,14 +136,18 @@ export function Admin({ usuario }: { usuario: string }) {
         {lista && aba === "cobranca" ? <Cobranca /> : !lista ? !erro && <Carregando /> : (
           <>
             <h1>Para aprovar</h1>
-            {pendentes.length ? <div className="cartoes">{pendentes.map(cadastro)}</div> : <Vazio titulo="Tudo em dia">Novos cadastros aparecem aqui.</Vazio>}
+            {pendentes.length
+              ? <div className="cartoes">{pendentes.map(cadastro)}</div>
+              : <p className="faixa">Tudo em dia. {lojas ? "Lojas novas" : "Entregadores novos"} aparecem aqui.</p>}
             <div className="titulo-acao">
-              <h2>Todos os cadastros</h2>
+              <h2>{lojas ? "Todas as lojas" : "Todos os entregadores"} ({todos.length})</h2>
               <button className="botao secundario pequeno" onClick={() => setSenha(true)}><KeyRound /> Nova senha</button>
             </div>
-            <input type="search" aria-label="Buscar cadastro" placeholder="Buscar por nome, cidade ou telefone" value={busca}
+            <input type="search" aria-label={lojas ? "Buscar loja" : "Buscar entregador"} placeholder="Buscar por nome, cidade ou telefone" value={busca}
               onChange={(e) => setBusca(e.target.value)} />
-            <div className="cartoes">{outros.map(cadastro)}</div>
+            {achados.length
+              ? <div className="cartoes">{achados.map(cadastro)}</div>
+              : <Vazio titulo={busca ? "Nada encontrado" : lojas ? "Nenhuma loja ainda" : "Nenhum entregador ainda"} />}
           </>
         )}
         {documentos && <JanelaDocumentos id={documentos.id} nome={documentos.nome} aoFechar={() => setDocumentos(null)} />}

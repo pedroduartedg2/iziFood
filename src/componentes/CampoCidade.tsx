@@ -2,8 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { chaveCidade, ondeEstou } from "../lib/cidades";
 import { Campo } from "./Base";
 import { BotaoLocalizacao } from "./BotaoLocalizacao";
+import { Pesquisavel } from "./Pesquisavel";
 
-const UFS = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
+const ESTADOS = Object.entries({
+  AC: "Acre", AL: "Alagoas", AP: "Amapá", AM: "Amazonas", BA: "Bahia", CE: "Ceará", DF: "Distrito Federal",
+  ES: "Espírito Santo", GO: "Goiás", MA: "Maranhão", MT: "Mato Grosso", MS: "Mato Grosso do Sul", MG: "Minas Gerais",
+  PA: "Pará", PB: "Paraíba", PR: "Paraná", PE: "Pernambuco", PI: "Piauí", RJ: "Rio de Janeiro", RN: "Rio Grande do Norte",
+  RS: "Rio Grande do Sul", RO: "Rondônia", RR: "Roraima", SC: "Santa Catarina", SP: "São Paulo", SE: "Sergipe", TO: "Tocantins",
+}).map(([valor, detalhe]) => ({ valor, nome: valor, detalhe }));
 
 type Lista = Record<string, string[]>;
 
@@ -24,7 +30,7 @@ export function CampoCidade({ inicial }: { inicial?: { cidade?: string; uf?: str
     if (!semInicio) return;
     let vale = true;
     void ondeEstou().then((local) => {
-      if (!vale || !local || !UFS.includes(local.uf)) return;
+      if (!vale || !local || !ESTADOS.some((e) => e.valor === local.uf)) return;
       if (mexeu.current) return; // quem já começou a escolher não perde a escolha
       setUf(local.uf);
       setCidade(local.cidade);
@@ -42,30 +48,25 @@ export function CampoCidade({ inicial }: { inicial?: { cidade?: string; uf?: str
       <div className="lado-a-lado cidade">
         <Campo rotulo="Estado">
           {(id) => (
-            <select id={id} name="uf" value={uf} required onChange={(e) => {
+            <Pesquisavel id={id} name="uf" valor={uf} opcoes={ESTADOS} vazio="UF" required aoEscolher={(novo) => {
               mexeu.current = true;
-              setUf(e.target.value);
+              setUf(novo);
               setCidade("");
               setOrigem(null);
-            }}>
-              <option value="" disabled>UF</option>
-              {UFS.map((u) => <option key={u}>{u}</option>)}
-            </select>
+            }} />
           )}
         </Campo>
         <Campo rotulo="Cidade">
           {(id) => lista === "falhou" ? (
             <input id={id} name="cidade" value={cidade} onChange={(e) => setCidade(e.target.value)} minLength={2} maxLength={80} required />
           ) : (
-            <select id={id} name="cidade" value={escolhida} required disabled={!uf || !lista}
-              onChange={(e) => {
+            <Pesquisavel id={id} name="cidade" valor={escolhida} opcoes={cidades.map((c) => ({ valor: c, nome: c }))}
+              vazio={uf ? "Digite para achar" : "Escolha o estado"} required disabled={!uf || !lista}
+              aoEscolher={(nova) => {
                 mexeu.current = true;
-                setCidade(e.target.value);
+                setCidade(nova);
                 setOrigem(null);
-              }}>
-              <option value="" disabled>{uf ? "Escolha a cidade" : "Escolha o estado antes"}</option>
-              {cidades.map((c) => <option key={c}>{c}</option>)}
-            </select>
+              }} />
           )}
         </Campo>
       </div>
