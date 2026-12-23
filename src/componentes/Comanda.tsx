@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { formatarTelefone, reais } from "../lib/formato";
-import type { Pedido } from "../lib/tipos";
+import { gravarImpressos, lerImpressos } from "../lib/aparelho";
+import { formatarTelefone, marcado, reais } from "../lib/formato";
+import { paraDepois, type Pedido } from "../lib/tipos";
 import { cobranca } from "./CartaoPedido";
 
 /** Guarda o pedido escolhido e abre a janela de impressão do aparelho quando a comanda já está na página. */
@@ -22,6 +23,26 @@ export function useImpressao() {
   return [vez?.pedido ?? null, useCallback((pedido: Pedido) => setVez({ pedido }), [])] as const;
 }
 
+const emPreparo = (p: Pedido) =>
+  p.confirmado_em !== null && ["recebido", "buscando", "aceito", "na_loja"].includes(p.status) &&
+  (p.pagamento !== "pix" || p.pix_confirmado_em !== null) && !paraDepois(p);
+
+/** Ao ligar, o que já está na cozinha não sai de novo. */
+export const marcarImpressos = (pedidos: Pedido[]) =>
+  gravarImpressos([...lerImpressos(), ...pedidos.filter(emPreparo).map((p) => p.id)]);
+
+/** Imprime uma vez cada pedido que entra em preparo, do mais antigo para o mais novo, um de cada vez. */
+export function useImpressaoAutomatica(ligada: boolean, pedidos: Pedido[] | null, atual: Pedido | null, imprimir: (p: Pedido) => void) {
+  useEffect(() => {
+    if (!ligada || !pedidos || atual) return;
+    const feitos = lerImpressos();
+    const proximo = pedidos.findLast((p) => emPreparo(p) && !feitos.includes(p.id));
+    if (!proximo) return;
+    gravarImpressos([...feitos, proximo.id]);
+    imprimir(proximo);
+  }, [ligada, pedidos, atual, imprimir]);
+}
+
 /** Só aparece no papel. Letras grandes, para ler de longe, na largura de uma impressora de 58 ou 80 mm. */
 export function Comanda({ pedido: p }: { pedido: Pedido }) {
   const { cliente } = p;
@@ -34,7 +55,7 @@ export function Comanda({ pedido: p }: { pedido: Pedido }) {
         <span>{new Date(p.criado_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
       </header>
       <h1>Pedido {p.numero}</h1>
-      <h2>{p.retirada ? "Retirada no balcão" : "Entrega"}</h2>
+      <h2>{p.retirada ? "Retirada no balcão" : "Entrega"}{p.agendado_para && `, para ${marcado(p.agendado_para)}`}</h2>
       <ul>{cliente.itens.split("\n").map((item, i) => <li key={i}>{item}</li>)}</ul>
       {cliente.observacao && <p><b>Atenção: {cliente.observacao}</b></p>}
       <footer>

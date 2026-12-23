@@ -1,6 +1,6 @@
-import { MapPin, MessageCircle, Phone, Printer, Star, Store } from "lucide-react";
+import { Clock, MapPin, MessageCircle, Phone, Printer, Star, Store } from "lucide-react";
 import type { ReactNode } from "react";
-import { formatarTelefone, haQuanto, linkMapa, linkWhatsApp, quando, reais } from "../lib/formato";
+import { formatarTelefone, haQuanto, linkMapa, linkWhatsApp, marcado, quando, reais } from "../lib/formato";
 import { type Pedido, type Perfil, ROTULO_STATUS, ROTULO_VEICULO, rotuloParaLoja } from "../lib/tipos";
 
 function Contato({ nome, telefone }: { nome: string; telefone: string }) {
@@ -69,6 +69,7 @@ export function CartaoLoja(props: { pedido: Pedido; online: Online | null; aoImp
         </div>
         <button className="icone" aria-label={`Imprimir pedido nº ${p.numero}`} onClick={props.aoImprimir}><Printer /></button>
       </header>
+      {p.agendado_para && <p className="marcado"><Clock aria-hidden /> Para {marcado(p.agendado_para)}</p>}
       <p className="itens">{cliente.itens}</p>
       {cliente.observacao && <p className="observacao">{cliente.observacao}</p>}
       {cliente.desconto_centavos > 0 && (

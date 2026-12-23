@@ -1,16 +1,23 @@
 import { X } from "lucide-react";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Aceite, BotaoAcao, Campo, Janela } from "../../componentes/Base";
 import { CampoDinheiro, CampoTelefone, Escolha } from "../../componentes/Campos";
 import { Quantidade } from "../../componentes/Quantidade";
-import { gravarCliente, type ItemSacola, lembrarPedido, lerCliente } from "../../lib/aparelho";
-import { formatarTelefone, paraCentavos, reais, telefoneValido } from "../../lib/formato";
+import { gravarCliente, gravarPremio, type ItemSacola, lembrarPedido, lerCliente, lerPremio } from "../../lib/aparelho";
+import { formatarTelefone, marcado, paraCentavos, reais, telefoneValido } from "../../lib/formato";
 import { type CupomUsado, descontoDoCupom, descreverOpcoes, precoDoItem, taxaDoBairro } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
 import type { Cardapio } from "../../lib/tipos";
+import { podePedir, textoFechada } from "./PaginaLoja";
 
 type Pagar = "pix" | "cartao" | "dinheiro";
+/** "Hoje", "Amanhã" ou "Sex, 25/12". */
+const nomeDoDia = (dia: string) => {
+  const nome = marcado(`${dia}T12:00`).slice(0, -", 12:00".length);
+  return nome.charAt(0).toUpperCase() + nome.slice(1);
+};
+type Vagas = { dia: string; horas: string[] }[];
 
 export function Sacola(props: {
   loja: Cardapio;
@@ -26,6 +33,12 @@ export function Sacola(props: {
   const [pagamento, setPagamento] = useState<Pagar>(loja.aceita_pix ? "pix" : "cartao");
   const [retirada, setRetirada] = useState(false);
   const [cupom, setCupom] = useState<CupomUsado | null>(null);
+  const [querMarcar, setMarcar] = useState(false);
+  const marcar = loja.agenda && (querMarcar || !loja.aberta);
+  const [vagas, setVagas] = useState<Vagas | null>(null);
+  const [dia, setDia] = useState("");
+  const [hora, setHora] = useState("");
+  const horas = vagas?.find((v) => v.dia === dia)?.horas ?? [];
   const [conhecido] = useState(
     loja.bairros.length && !loja.bairros.some((b) => b.nome === cliente.bairro) ? "" : (cliente.bairro ?? ""),
   );
@@ -49,6 +62,23 @@ export function Sacola(props: {
   useEffect(() => {
     if (!itens.length) aoFechar();
   }, [itens.length, aoFechar]);
+
+  const { slug, agenda } = loja;
+  const verVagas = useCallback(async () => {
+    if (!agenda) return;
+    const novas = await chamar<Vagas>("horarios_para_marcar", { p_slug: slug }).catch(() => null);
+    if (!novas) return;
+    setVagas(novas);
+    setDia((d) => (novas.some((v) => v.dia === d) ? d : (novas[0]?.dia ?? "")));
+  }, [slug, agenda]);
+  useEffect(() => void verVagas(), [verVagas]);
+
+  // O prêmio do cartão fidelidade entra sozinho.
+  useEffect(() => {
+    const premio = lerPremio(slug);
+    if (!premio) return;
+    chamar<CupomUsado>("ver_cupom", { p_slug: slug, p_codigo: premio }).then(setCupom, () => {});
+  }, [slug]);
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -85,17 +115,20 @@ export function Sacola(props: {
         p_troco_centavos: troco,
         p_retirada: retirada,
         p_cupom: cupom?.codigo ?? null,
+        p_agendado: marcar ? `${dia}T${hora}` : null,
       });
     } catch (falha) {
       setErro((falha as Error).message);
       setOcupado(false);
       // Preço, disponibilidade ou horário podem ter mudado: mostra os valores atuais.
       void props.recarregar();
+      void verVagas();
       return;
     }
     lembrarPedido({
       token: token.current.valor, loja: loja.nome, slug: loja.slug, quando: new Date().toISOString(), itens,
     });
+    if (cupom?.codigo === lerPremio(slug)) gravarPremio(slug, "");
     props.mudarItens([]);
     void navegar(`/pedido/${token.current.valor}`);
   }
@@ -128,8 +161,8 @@ export function Sacola(props: {
         <dl className="contas"><div><dt>Subtotal</dt><dd>{reais(subtotal)}</dd></div></dl>
         <div className="acoes">
           {falta > 0 && <p className="faixa">Faltam {reais(falta)} para o pedido mínimo.</p>}
-          {!loja.aberta && <p className="faixa">{loja.abre ? `Fechada agora. Abre ${loja.abre}.` : "A loja está fechada agora."}</p>}
-          <button className="botao principal" disabled={falta > 0 || !loja.aberta} onClick={() => setFinalizando(true)}>
+          {!loja.aberta && <p className="faixa">{textoFechada(loja)}</p>}
+          <button className="botao principal" disabled={falta > 0 || !podePedir(loja)} onClick={() => setFinalizando(true)}>
             Continuar
           </button>
           <button className="botao texto" onClick={aoFechar}>Adicionar mais itens</button>
@@ -214,6 +247,29 @@ export function Sacola(props: {
             {trocar}
           </div>
         )}
+        {loja.agenda && loja.aberta && (
+          <Escolha rotulo="Para quando?" valor={marcar ? "marcar" : "agora"} aoMudar={(v) => setMarcar(v === "marcar")}
+            opcoes={[["agora", "O quanto antes"], ["marcar", "Marcar horário"]]} />
+        )}
+        {marcar && (
+          <div className="lado-a-lado junto">
+            <Campo rotulo={loja.aberta ? "Dia" : "Para que dia?"}>
+              {(id) => (
+                <select id={id} value={dia} onChange={(e) => { setDia(e.target.value); setHora(""); }} required>
+                  {vagas?.map((v) => <option key={v.dia} value={v.dia}>{nomeDoDia(v.dia)}</option>)}
+                </select>
+              )}
+            </Campo>
+            <Campo rotulo="Horário">
+              {(id) => (
+                <select id={id} value={horas.includes(hora) ? hora : ""} onChange={(e) => setHora(e.target.value)} required>
+                  <option value="" disabled>Escolha</option>
+                  {horas.map((h) => <option key={h}>{h}</option>)}
+                </select>
+              )}
+            </Campo>
+          </div>
+        )}
         <Escolha rotulo="Como vai pagar?" valor={pagamento} aoMudar={setPagamento} opcoes={[
           ...(loja.aceita_pix ? ([["pix", "Pix"]] as const) : []),
           ["cartao", retirada ? "Cartão na loja" : "Cartão na entrega"],
@@ -232,7 +288,7 @@ export function Sacola(props: {
         </dl>
         {erro && <p className="erro" role="alert">{erro}</p>}
         <div className="acoes">
-          <button className="botao principal" disabled={ocupado || falta > 0 || !loja.aberta || Boolean(cupom && !desconto)}>
+          <button className="botao principal" disabled={ocupado || falta > 0 || !podePedir(loja) || Boolean(cupom && !desconto)}>
             {ocupado ? "Enviando..." : "Fazer pedido"} {!ocupado && taxa !== null && <b>{reais(total)}</b>}
           </button>
           <Aceite ao="Ao pedir" />

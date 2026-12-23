@@ -14,6 +14,9 @@ export function mensagem(p: Acompanhamento): { titulo: string; texto: string } {
   switch (p.status) {
     case "recebido":
       if (p.retirada && p.pronto) return { titulo: "Pedido pronto", texto: `Pode buscar em ${p.loja_nome}.` };
+      if (p.confirmado && p.para_depois) {
+        return { titulo: "Pedido marcado", texto: `${p.loja_nome} prepara no horário que você escolheu.` };
+      }
       return p.confirmado
         ? { titulo: "Pedido em preparo", texto: `${p.loja_nome} está preparando.` }
         : { titulo: "Esperando a loja", texto: `${p.loja_nome} vai responder em instantes.` };

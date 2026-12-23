@@ -4,18 +4,20 @@ import { encode } from "uqr";
 import { Carregando, Janela } from "../componentes/Base";
 import { reais } from "../lib/formato";
 import { chamar } from "../lib/supabase";
-import type { Acesso, Fixo, Loja, Plano } from "../lib/tipos";
+import type { Acesso, Fixo, Loja, Pedido, Plano } from "../lib/tipos";
 import { copiarCatalogo } from "../lib/unidades";
 import { type Catalogo, linkDaLoja } from "../lib/useCatalogo";
 import { type Ajuste, JanelaAjuste, resumoAjustes } from "./Ajustes";
 import { JanelaCupons } from "./Cupons";
 import { QrCode } from "./cliente/PagarPix";
+import { JanelaFidelidade, resumoFidelidade } from "./Fidelidade";
 import { FormPerfil } from "./FormPerfil";
+import { JanelaImpressao } from "./Impressao";
 import { Compartilhar, type Mostrar } from "./MeuCatalogo";
 import { JanelaEquipe, JanelaFixos } from "./Pessoas";
 import { JanelaPlano, situacaoFatura } from "./Plano";
 
-type Aberta = Ajuste | "perfil" | "cupons" | "fixos" | "equipe" | "unidade" | "plano" | "qr" | "sair" | null;
+type Aberta = Ajuste | "perfil" | "cupons" | "fidelidade" | "impressao" | "fixos" | "equipe" | "unidade" | "plano" | "qr" | "sair" | null;
 
 /** Tudo o que se ajusta de vez em quando. O dia a dia fica em Pedidos e Catálogo. */
 export function MinhaLoja(props: {
@@ -30,6 +32,9 @@ export function MinhaLoja(props: {
   abrir: (id: string) => void;
   recarregar: () => Promise<unknown>;
   mostrar: Mostrar;
+  imprimeSozinha: boolean;
+  setImprimeSozinha: (ligada: boolean) => void;
+  imprimir: (pedido: Pedido) => void;
 }) {
   const { acesso: { perfil, papel }, catalogo, fixos, plano, mostrar } = props;
   const { loja } = catalogo;
@@ -76,6 +81,7 @@ export function MinhaLoja(props: {
               .filter(([qual]) => dono || qual !== "pix")
               .map(([qual, titulo, resumo]) => linha(qual, titulo, resumo))}
             {loja && linha("cupons", "Cupons de desconto", "Crie um código para divulgar")}
+            {loja && linha("fidelidade", "Cartão fidelidade", resumoFidelidade(loja))}
             {linha("perfil", "Nome, telefone e endereço", perfil.endereco ?? "")}
             {dono && cobra ? linha("plano", "Plano e faturas", faturaAberta
               ? `${reais(faturaAberta.total_centavos)}. ${situacaoFatura(faturaAberta)}`
@@ -87,6 +93,7 @@ export function MinhaLoja(props: {
       <section className="grupo">
         <h2>Se precisar</h2>
         <ul className="linhas">
+          {linha("impressao", "Impressão da comanda", props.imprimeSozinha ? "Sai sozinha neste aparelho" : "Você toca na impressora de cada pedido")}
           {linha("fixos", "Meus entregadores", fixos.length ? fixos.map((f) => f.nome.split(" ")[0]).join(", ") : "Convide quem já entrega para você")}
           {dono && linha("equipe", "Equipe", "Dê acesso a quem atende com você")}
           {dono && linha("unidade", "Outra unidade", "Abra uma filial com o mesmo cardápio")}
@@ -111,6 +118,16 @@ export function MinhaLoja(props: {
         </Janela>
       )}
       {aberta === "cupons" && loja && <JanelaCupons loja={loja} mostrar={mostrar} aoFechar={fechar} />}
+      {aberta === "fidelidade" && loja && (
+        <JanelaFidelidade loja={loja} aoFechar={fechar} aoSalvar={async () => {
+          await catalogo.recarregar();
+          fechar();
+          mostrar({ titulo: "Salvo" });
+        }} />
+      )}
+      {aberta === "impressao" && (
+        <JanelaImpressao perfil={perfil} ligada={props.imprimeSozinha} setLigada={props.setImprimeSozinha} imprimir={props.imprimir} aoFechar={fechar} />
+      )}
       {aberta === "fixos" && (
         <JanelaFixos perfil={perfil} fixos={fixos} podeMudar={gerente} recarregar={props.recarregarFixos} aoFechar={fechar} />
       )}

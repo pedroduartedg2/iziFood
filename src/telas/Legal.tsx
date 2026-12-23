@@ -61,6 +61,8 @@ export function Termos() {
             <li>Não precisa criar conta. Informe nome, celular e endereço corretos, para o pedido chegar. Se a loja aceitar retirada, você pode buscar no balcão, sem taxa.</li>
             <li>O pedido vale depois que a loja aceita. Até lá, você pode cancelar pelo app.</li>
             <li>Depois que a loja aceita, combine o cancelamento direto com ela. O telefone está na página do pedido.</li>
+            <li>Se a loja aceitar hora marcada, o horário que você escolhe é uma previsão. Quem cumpre é a loja.</li>
+            <li>No cartão fidelidade, contam os pedidos entregues com o mesmo celular, na mesma loja. O prêmio vale uma vez, por 60 dias, só nos produtos.</li>
             <li>Cupons são criados pela loja, valem para os produtos e seguem as regras mostradas na sacola.</li>
             <li>Depois de receber, você pode dar uma nota ao pedido. Quem vê é a loja.</li>
             <li>Problemas com o pedido, trocas e devoluções são resolvidos com a loja. Se não conseguir, fale com a gente.</li>
@@ -79,7 +81,7 @@ export function Termos() {
             <li>O cadastro passa por uma conferência antes de a loja aparecer no catálogo.</li>
             <li>Mantenha preços, fotos, horários e disponibilidade corretos, e use só fotos que você pode usar.</li>
             <li>Siga as regras sanitárias, fiscais e de defesa do consumidor. Bebida alcoólica só para maiores de 18 anos.</li>
-            <li>O desconto dos cupons que você cria fica por sua conta. A taxa do entregador não diminui.</li>
+            <li>O desconto dos cupons que você cria e do cartão fidelidade fica por sua conta. A taxa do entregador não diminui.</li>
             <li>O valor da entrega é pago pela loja ao entregador, do jeito que os dois combinarem.</li>
             <li>Quem é dono da loja responde pelas pessoas que convida para a equipe.</li>
             <li>Se você combinar horário fixo, escala ou exclusividade com um entregador, isso pode virar vínculo de emprego entre vocês.</li>
@@ -174,7 +176,7 @@ export function Privacidade() {
         )],
         ["Quais dados usamos", (
           <ul>
-            <li><b>De quem pede:</b> nome, celular, endereço, itens, observações, valor, forma de pagamento, cupom usado e, se quiser, a nota e o comentário do pedido.</li>
+            <li><b>De quem pede:</b> nome, celular, endereço, itens, observações, valor, forma de pagamento, cupom usado e, se quiser, a nota e o comentário do pedido. Se a loja tiver cartão fidelidade, contamos seus pedidos nela pelo celular.</li>
             <li><b>De quem cuida de uma loja:</b> e-mail, senha, nome, telefone e endereço da loja, cardápio, fotos, chave Pix e faturas.</li>
             <li><b>De quem entrega:</b> e-mail, senha, nome, celular, cidade, veículo, placa, CNH (número, categoria e validade), contato de emergência, se está online e as entregas feitas. Se quiser, também o CNPJ do MEI e o seguro.</li>
             <li><b>Se quiser:</b> sua foto, para aparecer na sua conta e, se você entrega, para quem pediu ver quem está levando.</li>
@@ -219,7 +221,7 @@ export function Privacidade() {
         )],
         ["O que fica no seu aparelho", (
           <p>
-            A sacola, seu endereço, os últimos 10 pedidos, a cidade escolhida e o login ficam guardados no seu navegador,
+            A sacola, seu endereço, os últimos 10 pedidos, o prêmio do cartão fidelidade, a cidade escolhida e o login ficam guardados no seu navegador,
             para você não digitar tudo de novo. Para apagar, limpe os dados do site no navegador.
           </p>
         )],

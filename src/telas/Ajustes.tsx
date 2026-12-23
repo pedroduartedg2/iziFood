@@ -29,7 +29,7 @@ export function resumoAjustes(loja: Loja): [Ajuste, string, string][] {
       : loja.taxa_centavos ? `${reais(loja.taxa_centavos)} em toda a cidade` : "Grátis em toda a cidade")
       + (loja.minimo_centavos ? `, mínimo ${reais(loja.minimo_centavos)}` : "")
       + (loja.retirada ? ", ou retirada na loja" : "")],
-    ["horario", "Horário", loja.horarios ? "Abre e fecha sozinha" : "Você abre e fecha à mão"],
+    ["horario", "Horário", loja.horarios ? `Abre e fecha sozinha${loja.agenda ? ", aceita hora marcada" : ""}` : "Você abre e fecha à mão"],
     ["pix", "Pix", loja.chave_pix ? `Chave ${loja.chave_pix}` : "Não aceita ainda"],
     ["dados", "Logo, link e descrição", loja.logo ? `/${loja.slug}` : "Coloque o logo da loja"],
   ];
@@ -131,11 +131,11 @@ function Horario(props: Props) {
   const primeiro = dias.find(Boolean);
   const diferentes = new Set(dias.filter(Boolean).map((d) => `${d!.abre}${d!.fecha}`)).size > 1;
   return (
-    <FormAjuste {...props} montar={() => {
-      if (modo === "mao") return { horarios: null };
+    <FormAjuste {...props} montar={(dados) => {
+      if (modo === "mao") return { horarios: null, agenda: false };
       if (!primeiro) throw new Error("Marque pelo menos um dia.");
       if (dias.some((d) => d && (!d.abre || !d.fecha))) throw new Error("Preencha o horário de todos os dias marcados.");
-      return { horarios: dias };
+      return { horarios: dias, agenda: dados.has("agenda") };
     }}>
       <Escolha rotulo="Como a loja abre" valor={modo} aoMudar={setModo}
         opcoes={[["mao", "Eu abro e fecho"], ["automatico", "Sozinha, no horário"]]} />
@@ -159,6 +159,12 @@ function Horario(props: Props) {
             </button>
           )}
           <small>Fecha depois da meia-noite? É só colocar, por exemplo, 18:00 às 02:00.</small>
+        </div>
+      )}
+      {modo !== "mao" && (
+        <div className="campo">
+          <label className="marcar"><input type="checkbox" name="agenda" defaultChecked={loja.agenda} /> Aceitar pedidos com hora marcada</label>
+          <small>O cliente escolhe um horário nos próximos 7 dias, mesmo com a loja fechada. O app lembra você 50 minutos antes.</small>
         </div>
       )}
     </FormAjuste>

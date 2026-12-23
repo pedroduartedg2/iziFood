@@ -1,14 +1,14 @@
-import { ArrowLeft, ShoppingBag } from "lucide-react";
+import { ArrowLeft, Gift, ShoppingBag } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { Carregando, Janela, LinksLegais, Marca, Vazio } from "../../componentes/Base";
 import { Foto } from "../../componentes/Foto";
 import { Quantidade } from "../../componentes/Quantidade";
-import { gravarSacola, type ItemSacola, lerSacola } from "../../lib/aparelho";
+import { gravarPremio, gravarSacola, type ItemSacola, lerPedidos, lerSacola } from "../../lib/aparelho";
 import { reais } from "../../lib/formato";
 import { precoDoItem } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
-import type { Cardapio } from "../../lib/tipos";
+import type { Acompanhamento, Cardapio } from "../../lib/tipos";
 import { Sacola } from "./Sacola";
 
 type ProdutoDaLoja = Cardapio["produtos"][number];
@@ -17,7 +17,18 @@ export const mesmoItem = (a: ItemSacola, b: ItemSacola) =>
   a.produto_id === b.produto_id && a.observacao === b.observacao && a.tamanho === b.tamanho &&
   a.adicionais.join() === b.adicionais.join();
 
-const textoFechada = (loja: Cardapio) => (loja.abre ? `Fechada agora. Abre ${loja.abre}.` : "A loja está fechada agora.");
+/** Fechada, mas com hora marcada, ainda dá para pedir. */
+export const podePedir = (loja: Cardapio) => loja.aberta || loja.agenda;
+
+export const textoFechada = (loja: Cardapio) =>
+  `${loja.abre ? `Fechada agora. Abre ${loja.abre}.` : "A loja está fechada agora."}${loja.agenda ? " Você já pode pedir com hora marcada." : ""}`;
+
+function textoCartao({ selo, pedidos, porcento, premio }: NonNullable<Acompanhamento["fidelidade"]>) {
+  if (premio) return `Você ganhou ${premio.porcento}% de desconto. Ele entra sozinho na sacola.`;
+  if (!pedidos || selo >= pedidos) return "";
+  const falta = pedidos - selo;
+  return `Cartão fidelidade: ${selo} de ${pedidos}. ${falta === 1 ? "Falta 1 pedido" : `Faltam ${falta} pedidos`} para ganhar ${porcento}% de desconto.`;
+}
 
 function textoEntrega(loja: Cardapio) {
   const taxas = loja.bairros.length ? loja.bairros.map((b) => b.preco_centavos) : [loja.taxa_centavos];
@@ -60,6 +71,17 @@ function Conteudo({ slug }: { slug: string }) {
     }
   }, [slug, mudarItens]);
   useEffect(() => void carregar(), [carregar]);
+
+  // O cartão fidelidade vem do pedido mais recente deste aparelho que já contou.
+  const [cartao, setCartao] = useState<Acompanhamento["fidelidade"]>(null);
+  useEffect(() => {
+    const recentes = lerPedidos().filter((p) => p.slug === slug).slice(0, 3);
+    Promise.all(recentes.map((p) => chamar<Acompanhamento | null>("acompanhar", { p_token: p.token }))).then((pedidos) => {
+      const ultimo = pedidos.find((p) => p?.fidelidade)?.fidelidade ?? null;
+      setCartao(ultimo);
+      if (ultimo?.premio) gravarPremio(slug, ultimo.premio.codigo);
+    }, () => {});
+  }, [slug]);
   useEffect(() => {
     if (!loja) return;
     document.title = `${loja.nome} | iziFood`;
@@ -78,6 +100,7 @@ function Conteudo({ slug }: { slug: string }) {
   const produtos = new Map(loja.produtos.map((p) => [p.id, p]));
   const subtotal = itens.reduce((soma, i) => soma + (precoDoItem(produtos.get(i.produto_id), i) ?? 0) * i.quantidade, 0);
   const quantidade = itens.reduce((soma, i) => soma + i.quantidade, 0);
+  const doCartao = cartao ? textoCartao(cartao) : "";
   const secoes = [...new Set(loja.produtos.map((p) => p.categoria))];
 
   function adicionar(novo: ItemSacola) {
@@ -110,6 +133,9 @@ function Conteudo({ slug }: { slug: string }) {
       )}
       <main className="estreito">
         {!loja.aberta && <p className="faixa">{textoFechada(loja)}</p>}
+        {doCartao ? <p className="faixa"><Gift aria-hidden /> <span>{doCartao}</span></p> : loja.fidelidade && (
+          <p className="faixa"><Gift aria-hidden /> <span>A cada {loja.fidelidade.pedidos} pedidos, você ganha {loja.fidelidade.porcento}% de desconto no próximo.</span></p>
+        )}
         {!loja.produtos.length && <Vazio titulo="Cardápio em preparo">Volte daqui a pouco.</Vazio>}
         {secoes.map((c, i) => (
           <section key={c} id={`secao-${i}`} className="grupo">
@@ -209,9 +235,9 @@ function EscolherProduto(props: {
       </div>
       <div className="adicionar">
         <Quantidade valor={quantidade} minimo={1} nome={produto.nome} aoMudar={setQuantidade} />
-        <button className="botao principal" disabled={!loja.aberta || preco === null}
+        <button className="botao principal" disabled={!podePedir(loja) || preco === null}
           onClick={() => props.aoAdicionar({ produto_id: produto.id, quantidade, observacao: observacao.trim(), tamanho, adicionais })}>
-          {!loja.aberta ? "Loja fechada" : preco === null ? "Escolha o tamanho" : <>Adicionar <b>{reais(preco * quantidade)}</b></>}
+          {!podePedir(loja) ? "Loja fechada" : preco === null ? "Escolha o tamanho" : <>Adicionar <b>{reais(preco * quantidade)}</b></>}
         </button>
       </div>
     </Janela>

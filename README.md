@@ -43,7 +43,10 @@ Antes de aceitar, o entregador vê só a loja, o bairro, a taxa e a forma de pag
 - **Vendas:** em Histórico, dono e gerente veem hoje, 7 dias e o mês, com o total por dia e os produtos que mais saem. Conta o que foi entregue, no fuso da loja. Atendente vê só o dia.
 - **Cupons:** dono e gerente criam um código com desconto em porcentagem ou em reais, com mínimo, prazo e limite de usos opcionais. O desconto é só nos produtos, e o banco confere tudo de novo na hora do pedido. Pedido cancelado devolve o uso.
 - **Avaliações:** depois da entrega, quem pediu dá de 1 a 5 estrelas na página do pedido, por até 30 dias. A média e os comentários ficam em Histórico, só para a loja.
-- **Comanda:** o ícone de impressora no pedido abre a impressão do aparelho, com letras grandes, para papel de 58 ou 80 mm.
+- **Comanda:** o ícone de impressora no pedido abre a impressão do aparelho, com letras grandes, para papel de 58 ou 80 mm. Em Loja > Impressão da comanda, o computador da cozinha pode imprimir sozinho cada pedido que entra em preparo. Para não abrir a janela de confirmação, o Chrome precisa ser aberto com `--kiosk-printing`.
+- **Hora marcada:** com o horário automático ligado, o cliente pode escolher um horário nos próximos 7 dias, mesmo com a loja fechada. O banco lembra a loja 50 minutos antes (`pg_cron`, a cada 5 minutos).
+- **Cartão fidelidade:** a cada tantos pedidos entregues com o mesmo celular, o cliente ganha um cupom de uso único, que entra sozinho na próxima sacola.
+- **Planilha:** em Histórico, dono e gerente baixam os pedidos entregues de um mês em CSV, sem dados de quem pediu.
 - **Entregadores fixos:** entram por convite e a loja escolhe, em cada pedido, se chama os dela ou todos da cidade.
 
 ## Cobrança das lojas

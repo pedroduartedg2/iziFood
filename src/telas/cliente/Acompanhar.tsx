@@ -1,11 +1,11 @@
-import { Check, MapPin, MessageCircle } from "lucide-react";
+import { Check, Clock, Gift, MapPin, MessageCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Avatar } from "../../componentes/Avatar";
 import { BotaoAcao, Carregando, Marca, Vazio } from "../../componentes/Base";
 import { faltaPix, mensagem } from "../../lib/acompanhamento";
-import { gravarSacola, lerPedidos } from "../../lib/aparelho";
-import { linkMapa, linkWhatsApp, quando, reais } from "../../lib/formato";
+import { gravarPremio, gravarSacola, lerPedidos } from "../../lib/aparelho";
+import { dia, linkMapa, linkWhatsApp, marcado, quando, reais } from "../../lib/formato";
 import { tocar } from "../../lib/notificacoes";
 import { chamar } from "../../lib/supabase";
 import { type Acompanhamento, finalizado, ROTULO_VEICULO } from "../../lib/tipos";
@@ -64,6 +64,13 @@ export function Acompanhar() {
     anterior.current = titulo;
     return () => void (document.title = "iziFood");
   }, [titulo]);
+
+  const premio = pedido?.fidelidade?.premio?.codigo;
+  const loja = pedido?.loja_slug;
+  useEffect(() => {
+    // Só no aparelho de quem pediu: o link pode ter sido compartilhado.
+    if (premio && loja && lerPedidos().some((p) => p.token === token)) gravarPremio(loja, premio);
+  }, [premio, loja, token]);
 
   const navegar = useNavigate();
   const encerrado = pedido ? finalizado(pedido.status) : pedido === null;
@@ -124,6 +131,9 @@ export function Acompanhar() {
             <h1>{titulo}</h1>
             <p>{texto}</p>
           </div>
+          {pedido.agendado_para && !encerrado && (
+            <p className="marcado"><Clock aria-hidden /> Para {marcado(pedido.agendado_para)}</p>
+          )}
           {pagando && (
             <PagarPix pix={pagando} centavos={pedido.total_centavos} referencia={`PEDIDO${pedido.numero}`}
               informado={pedido.pix_informado} aoInformar={() => agir("informar_pix")} />
@@ -156,6 +166,7 @@ export function Acompanhar() {
           {pedido.status === "entregue" && (
             <Avaliar token={token} nota={pedido.nota} comentario={pedido.comentario} aoEnviar={atualizar} />
           )}
+          {pedido.fidelidade && <CartaoFidelidade {...pedido.fidelidade} />}
           <div className="acoes">
             {encerrado && pedido.loja_slug && (
               <button className="botao principal" onClick={repetir}>Pedir de novo</button>
@@ -197,6 +208,29 @@ export function Acompanhar() {
           </p>
         </section>
       </main>
+    </div>
+  );
+}
+
+function CartaoFidelidade({ selo, pedidos, porcento, premio }: NonNullable<Acompanhamento["fidelidade"]>) {
+  if (premio) {
+    return (
+      <div className="fidelidade" role="status">
+        <b><Gift aria-hidden /> Você ganhou {premio.porcento}% de desconto</b>
+        <span>Ele entra sozinho no próximo pedido feito neste celular. Em outro, use o cupom <strong>{premio.codigo}</strong>. Vale até {dia(premio.valido_ate)}.</span>
+      </div>
+    );
+  }
+  if (!pedidos || selo >= pedidos) return null;
+  return (
+    <div className="fidelidade">
+      <b><Gift aria-hidden /> Cartão fidelidade: {selo} de {pedidos}</b>
+      {pedidos <= 20 && (
+        <span className="selos" aria-hidden>
+          {Array.from({ length: pedidos }, (_, i) => <i key={i} className={i < selo ? "cheio" : ""} />)}
+        </span>
+      )}
+      <span>{pedidos - selo === 1 ? "Falta 1 pedido" : `Faltam ${pedidos - selo} pedidos`} para ganhar {porcento}% de desconto.</span>
     </div>
   );
 }

@@ -291,6 +291,20 @@ button.linha { width: 100%; text-align: left; align-items: center; }
 .cupom-gestao { display: grid; grid-template-columns: 1fr auto; align-items: center; }
 .cupom-gestao .atalhos { grid-column: 1 / -1; justify-content: space-between; }
 
+.marcado { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--marca); }
+.marcado svg { width: 20px; flex: none; }
+.fidelidade { display: grid; gap: 8px; padding: 14px 16px; border-radius: 12px; background: var(--lilas); }
+.fidelidade b { display: flex; align-items: center; gap: 8px; }
+.fidelidade svg { width: 20px; flex: none; color: var(--marca); }
+.selos { display: flex; flex-wrap: wrap; gap: 6px; }
+.selos i { width: 22px; height: 22px; border: 2px solid var(--marca); border-radius: 50%; }
+.selos .cheio { background: var(--marca); }
+.passo-a-passo { display: grid; gap: 8px; }
+.passo-a-passo h3 { font-size: 1rem; }
+.passo-a-passo ol { display: grid; gap: 10px; padding-left: 22px; list-style: decimal; }
+.copiar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.copiar code { padding: 8px 10px; border-radius: 8px; background: var(--lilas); font-size: .9rem; }
+
 /* ---------- campos e escolhas ---------- */
 fieldset { border: 0; padding: 0; min-width: 0; }
 .campo legend, .campo > span:first-child { font-size: .87rem; font-weight: 600; margin-bottom: 6px; padding: 0; }
@@ -376,8 +390,9 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
 .arquivo input { position: absolute; inset: 0; min-height: 0; opacity: 0; cursor: pointer; }
 .arquivo:focus-within { outline: 3px solid var(--marca); }
 .com-botao { display: flex; gap: 8px; }
-.com-botao input { min-width: 0; }
-.com-botao .botao { min-height: 48px; }
+.com-botao :is(input, select) { flex: 1; min-width: 0; }
+.com-botao select { padding-inline: 12px; }
+.com-botao .botao { flex: none; width: auto; min-height: 48px; }
 .linha.com-rosto { align-items: center; }
 .linha.com-rosto > div { flex: 1; }
 

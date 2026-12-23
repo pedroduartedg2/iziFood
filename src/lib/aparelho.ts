@@ -46,6 +46,16 @@ export const gravarSacola = (slug: string, itens: ItemSacola[]) => gravar(`sacol
 export const lerCliente = () => ler<Partial<DadosCliente>>("cliente", {});
 export const gravarCliente = (dados: DadosCliente) => gravar("cliente", dados);
 
+/** Prêmio do cartão fidelidade, que entra sozinho na próxima sacola desta loja. */
+export const lerPremio = (slug: string) => ler(`premio:${slug}`, "");
+export const gravarPremio = (slug: string, codigo: string) => gravar(`premio:${slug}`, codigo);
+
+/** Impressão automática: só no computador ligado à impressora. */
+export const lerImpressao = () => ler("imprimir", false);
+export const gravarImpressao = (ligada: boolean) => gravar("imprimir", ligada);
+export const lerImpressos = () => ler<string[]>("impressos", []);
+export const gravarImpressos = (ids: string[]) => gravar("impressos", ids.slice(-300));
+
 export const lerPedidos = () => ler<PedidoFeito[]>("pedidos", []);
 export const lembrarPedido = (pedido: PedidoFeito) =>
   gravar("pedidos", [pedido, ...lerPedidos().filter((p) => p.token !== pedido.token)].slice(0, 10));

@@ -2,12 +2,13 @@ import { Bell, BellRing, Check, ClipboardList, History, Plus, Store, UserRound, 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { BotaoAcao, Carregando, Janela, Marca, Vazio, LinksLegais } from "../componentes/Base";
-import { Comanda, useImpressao } from "../componentes/Comanda";
+import { Comanda, marcarImpressos, useImpressao, useImpressaoAutomatica } from "../componentes/Comanda";
 import { CartaoEntregador, CartaoLoja, cobranca, LinhaHistorico, type Online } from "../componentes/CartaoPedido";
+import { gravarImpressao, lerImpressao } from "../lib/aparelho";
 import { ehHoje, quando, reais } from "../lib/formato";
 import { registrarAparelho, situacaoNotificacao, tocar } from "../lib/notificacoes";
 import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
-import { type Acesso, type Conta, type Fixo, finalizado, type Pedido, type Plano, ROTULO_PAPEL } from "../lib/tipos";
+import { type Acesso, type Conta, type Fixo, finalizado, paraDepois, type Pedido, type Plano, ROTULO_PAPEL } from "../lib/tipos";
 import { useCatalogo } from "../lib/useCatalogo";
 import { useDados } from "../lib/useDados";
 import { BotaoConta } from "./Conta";
@@ -16,6 +17,7 @@ import { FormPerfil } from "./FormPerfil";
 import { Compartilhar, MeuCatalogo } from "./MeuCatalogo";
 import { MinhaLoja } from "./MinhaLoja";
 import { NovoPedido } from "./NovoPedido";
+import { Planilha } from "./Planilha";
 import { JanelaPlano } from "./Plano";
 import { Avaliacoes, Ganhos, Vendas } from "./Vendas";
 
@@ -56,6 +58,7 @@ export function Painel(props: {
   const [conta, setConta] = useState<Conta | null>(null);
   const [contaAberta, setContaAberta] = useState(false);
   const [comanda, imprimir] = useImpressao();
+  const [imprimeSozinha, setImprimeSozinha] = useState(lerImpressao);
   const [administra, setAdministra] = useState(false);
   const [online, setOnline] = useState<Online | null>(null);
   const [fixos, setFixos] = useState<Fixo[]>([]);
@@ -83,8 +86,9 @@ export function Painel(props: {
     if (aviso.tipo === "equipe") void recarregarFixos();
     if (aviso.tipo === "fatura" || aviso.tipo === "preco") void recarregarPlano();
   });
-  const naoLidos = avisos.filter((a) => !a.lido_em).length;
   const empresa = perfil.tipo === "empresa";
+  useImpressaoAutomatica(empresa && imprimeSozinha, pedidos, comanda, imprimir);
+  const naoLidos = avisos.filter((a) => !a.lido_em).length;
 
   useEffect(() => {
     registrarAparelho().catch((e) => console.error("push", e));
@@ -125,6 +129,7 @@ export function Painel(props: {
   const ativos = (pedidos ?? [])
     .filter((p) => !finalizado(p.status))
     .sort((a, b) => Number(Boolean(a.confirmado_em)) - Number(Boolean(b.confirmado_em)));
+  const marcados = ativos.filter(paraDepois).sort((a, b) => a.agendado_para!.localeCompare(b.agendado_para!));
   const novos = Object.values(novosPorUnidade).reduce((soma, n) => soma + n, 0);
   const outrasComNovos = acessos.filter((a) => a.perfil.id !== perfil.id && novosPorUnidade[a.perfil.id]);
 
@@ -181,6 +186,7 @@ export function Painel(props: {
     );
     const recebido = p.status === "recebido";
     const faltaPix = p.pagamento === "pix" && !p.pix_confirmado_em;
+    const depois = marcados.includes(p);
     const todosDaCidade = (
       <BotaoAcao classe="secundario" acao={() => executar("chamar_entregador", id)}>Chamar todos da cidade</BotaoAcao>
     );
@@ -197,7 +203,10 @@ export function Painel(props: {
             Recebi o Pix
           </button>
         )}
-        {p.retirada && !faltaPix && (p.pronto ? (
+        {depois && !faltaPix && (
+          <BotaoAcao classe="secundario" acao={() => executar("preparar_agora", id)}>Preparar agora</BotaoAcao>
+        )}
+        {p.retirada && !faltaPix && !depois && (p.pronto ? (
           <button className="botao principal" onClick={() => {
             const { texto, cobrar } = cobranca(p);
             setConfirmacao({
@@ -210,7 +219,7 @@ export function Painel(props: {
             Cliente retirou
           </button>
         ) : <BotaoAcao classe="principal" acao={() => executar("marcar_pronto", id)}>Pronto para retirar</BotaoAcao>)}
-        {recebido && !faltaPix && !p.retirada && (
+        {recebido && !faltaPix && !p.retirada && !depois && (
           fixos.length ? (
             <>
               <BotaoAcao classe="principal" acao={() => executar("chamar_entregador", { ...id, p_so_fixos: true })}>
@@ -351,12 +360,21 @@ export function Painel(props: {
             <h1>Pedidos</h1>
             <button className="botao secundario pequeno" onClick={() => setCriando(true)}><Plus /> Novo pedido</button>
           </div>
-          {ativos.length ? cartoes(ativos) : (
+          {ativos.length > marcados.length ? cartoes(ativos.filter((p) => !marcados.includes(p))) : !marcados.length && (
             <div className="vazio">
               <h2>Nenhum pedido agora</h2>
               <p>Quando chegar, o app toca e o pedido aparece aqui.</p>
               {loja?.aberta && <Compartilhar loja={loja} nome={perfil.nome} mostrar={mostrar} />}
             </div>
+          )}
+          {marcados.length > 0 && (
+            <>
+              <div>
+                <h2>Marcados para depois</h2>
+                <small>Você recebe um aviso 50 minutos antes de cada um.</small>
+              </div>
+              {cartoes(marcados)}
+            </>
           )}
         </>
       );
@@ -422,7 +440,7 @@ export function Painel(props: {
     return (
       <>
         {papel === "dono" || papel === "gerente" ? (
-          <><Vendas empresa={perfil.id} versao={ultimo} /><Avaliacoes empresa={perfil.id} versao={ultimo} /><h2>Pedidos encerrados</h2></>
+          <><Vendas empresa={perfil.id} versao={ultimo} /><Avaliacoes empresa={perfil.id} versao={ultimo} /><Planilha empresa={perfil.id} /><h2>Pedidos encerrados</h2></>
         ) : !empresa ? <><Ganhos versao={ultimo} /><h2>Entregas encerradas</h2></> : <div className="resumo">
           <span>Vendas de hoje</span>
           <b>{reais(total)}</b>
@@ -532,6 +550,13 @@ export function Painel(props: {
                 abrir={abrir}
                 recarregar={recarregar}
                 mostrar={mostrar}
+                imprimeSozinha={imprimeSozinha}
+                setImprimeSozinha={(ligada) => {
+                  if (ligada) marcarImpressos(pedidos ?? []);
+                  gravarImpressao(ligada);
+                  setImprimeSozinha(ligada);
+                }}
+                imprimir={imprimir}
               />
             ) : (
               <section className="cartao">

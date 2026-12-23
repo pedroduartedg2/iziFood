@@ -57,6 +57,17 @@ export function quando(iso: string) {
   return ehHoje(iso) ? hora : `${data.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}, ${hora}`;
 }
 
+/** "hoje, 19:00", "amanhã, 19:00" ou "sex, 25/12, 19:00". */
+export function marcado(iso: string) {
+  const data = new Date(iso);
+  const amanha = new Date();
+  amanha.setDate(amanha.getDate() + 1);
+  const hora = data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const quando = ehHoje(iso) ? "hoje" : mesmoDia(data, amanha) ? "amanhã"
+    : data.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }).replace(".", "");
+  return `${quando}, ${hora}`;
+}
+
 export const linkMapa = (endereco: string) =>
   `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(endereco)}`;
 export const linkWhatsApp = (telefone: string) => `https://wa.me/55${telefone}`;

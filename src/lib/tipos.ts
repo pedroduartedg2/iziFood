@@ -135,6 +135,10 @@ export interface Pedido {
   loja_telefone: string;
   loja_endereco: string;
   destino_bairro: string;
+  /** Hora marcada por quem pediu. null: o quanto antes. */
+  agendado_para: string | null;
+  /** Quando chegou a hora de preparar um pedido marcado: pelo lembrete ou porque a loja adiantou. */
+  lembrado_em: string | null;
   taxa_centavos: number;
   pagamento: Pagamento;
   entregador_id: string | null;
@@ -182,12 +186,16 @@ export const ROTULO_STATUS: Record<Status, string> = {
   cancelado: "Cancelado",
 };
 
+/** Aceito e com hora marcada: ainda não é para preparar. */
+export const paraDepois = (p: Pedido) => p.status === "recebido" && p.confirmado_em !== null && p.agendado_para !== null && !p.lembrado_em;
+
 /** O que a loja lê no cartão: "recebido" muda de sentido conforme o pedido. */
 export function rotuloParaLoja(p: Pedido) {
   if (p.status === "aceito") return "Entregador a caminho";
   if (p.status !== "recebido") return ROTULO_STATUS[p.status];
   if (!p.confirmado_em) return "Pedido novo";
   if (p.pagamento === "pix" && !p.pix_confirmado_em) return "Esperando o Pix";
+  if (paraDepois(p)) return "Marcado";
   return p.retirada && p.pronto ? "Pronto para retirar" : "Em preparo";
 }
 
@@ -205,6 +213,11 @@ export interface Loja {
   chave_pix: string | null;
   logo: string | null;
   retirada: boolean;
+  /** Aceita pedido com hora marcada. Precisa do horário automático. */
+  agenda: boolean;
+  /** null: sem cartão fidelidade. */
+  fidelidade_pedidos: number | null;
+  fidelidade_porcento: number | null;
   aberta: boolean;
 }
 
@@ -257,7 +270,8 @@ export interface LojaResumo {
 }
 
 /** Loja aberta pelo cliente, só com os produtos disponíveis. */
-export interface Cardapio extends Omit<Loja, "id" | "chave_pix"> {
+export interface Cardapio extends Omit<Loja, "id" | "chave_pix" | "fidelidade_pedidos" | "fidelidade_porcento"> {
+  fidelidade: { pedidos: number; porcento: number } | null;
   aceita_pix: boolean;
   tem_cupom: boolean;
   /** Só vem quando a loja aceita retirada. */
@@ -284,6 +298,18 @@ export interface Acompanhamento {
   entregador_foto: string | null;
   retirada: boolean;
   loja_endereco: string | null;
+  /** "2026-12-24T19:00", no fuso da loja. */
+  agendado_para: string | null;
+  /** Marcado, e a loja ainda não começou a preparar. */
+  para_depois: boolean;
+  /** Só vem quando este pedido contou no cartão fidelidade. */
+  fidelidade: {
+    selo: number;
+    pedidos: number | null;
+    porcento: number | null;
+    /** Só enquanto ainda dá para usar. */
+    premio: { codigo: string; porcento: number; valido_ate: string } | null;
+  } | null;
   cupom: string | null;
   desconto_centavos: number;
   nota: number | null;
