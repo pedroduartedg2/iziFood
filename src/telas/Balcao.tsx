@@ -216,7 +216,10 @@ function Fechar(props: Props & {
 /** O que aparece depois de uma escolha pode nascer fora da vista. */
 function Revelar({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => ref.current!.scrollIntoView({ block: "center" }), []);
+  // Com chaves: no Chrome novo, scrollIntoView devolve uma promessa, e o React a trataria como limpeza.
+  useEffect(() => {
+    ref.current!.scrollIntoView({ block: "center" });
+  }, []);
   return <div ref={ref} className="pix">{children}</div>;
 }
 
