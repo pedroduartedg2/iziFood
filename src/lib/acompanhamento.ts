@@ -13,6 +13,7 @@ export function mensagem(p: Acompanhamento): { titulo: string; texto: string } {
   }
   switch (p.status) {
     case "recebido":
+      if (p.retirada && p.pronto) return { titulo: "Pedido pronto", texto: `Pode buscar em ${p.loja_nome}.` };
       return p.confirmado
         ? { titulo: "Pedido em preparo", texto: `${p.loja_nome} está preparando.` }
         : { titulo: "Esperando a loja", texto: `${p.loja_nome} vai responder em instantes.` };
@@ -25,7 +26,7 @@ export function mensagem(p: Acompanhamento): { titulo: string; texto: string } {
     case "coletado":
       return { titulo: "Saiu para entrega", texto: `${entregador} está indo até você.` };
     case "entregue":
-      return { titulo: "Pedido entregue", texto: "Bom apetite!" };
+      return { titulo: p.retirada ? "Pedido retirado" : "Pedido entregue", texto: "Bom apetite!" };
     case "nao_entregue":
       return { titulo: "Não conseguimos entregar", texto: "Fale com a loja para resolver." };
     case "cancelado":

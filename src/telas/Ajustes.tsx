@@ -24,10 +24,11 @@ export type Ajuste = "entrega" | "horario" | "pix" | "dados";
 export function resumoAjustes(loja: Loja): [Ajuste, string, string][] {
   const menor = Math.min(...loja.bairros.map((b) => b.preco_centavos));
   return [
-    ["entrega", "Entrega", (loja.bairros.length
+    ["entrega", "Entrega e retirada", (loja.bairros.length
       ? `${loja.bairros.length} ${loja.bairros.length === 1 ? "bairro" : "bairros"}, a partir de ${reais(menor)}`
       : loja.taxa_centavos ? `${reais(loja.taxa_centavos)} em toda a cidade` : "Grátis em toda a cidade")
-      + (loja.minimo_centavos ? `, mínimo ${reais(loja.minimo_centavos)}` : "")],
+      + (loja.minimo_centavos ? `, mínimo ${reais(loja.minimo_centavos)}` : "")
+      + (loja.retirada ? ", ou retirada na loja" : "")],
     ["horario", "Horário", loja.horarios ? "Abre e fecha sozinha" : "Você abre e fecha à mão"],
     ["pix", "Pix", loja.chave_pix ? `Chave ${loja.chave_pix}` : "Não aceita ainda"],
     ["dados", "Logo, link e descrição", loja.logo ? `/${loja.slug}` : "Coloque o logo da loja"],
@@ -41,7 +42,7 @@ interface Props {
 }
 
 const TITULOS: Record<Ajuste, string> = {
-  entrega: "Entrega",
+  entrega: "Entrega e retirada",
   horario: "Horário de funcionamento",
   pix: "Receber por Pix",
   dados: "Logo, link e descrição",
@@ -89,14 +90,15 @@ function Entrega(props: Props) {
       const minimo = String(dados.get("minimo") ?? "").trim();
       const minimoCentavos = minimo ? paraCentavos(minimo) : 0;
       if (minimoCentavos === null) throw new Error("Digite o pedido mínimo, por exemplo 20,00.");
+      const comuns = { minimo_centavos: minimoCentavos, retirada: dados.has("retirada") };
       if (modo === "bairro") {
         const lista = lerLinhas(bairros);
         if (!lista.length) throw new Error("Adicione pelo menos um bairro.");
-        return { bairros: lista, minimo_centavos: minimoCentavos };
+        return { bairros: lista, ...comuns };
       }
       const taxa = paraCentavos(String(dados.get("taxa")));
       if (taxa === null) throw new Error("Digite a taxa, por exemplo 8,00. Se for grátis, use 0.");
-      return { bairros: [], taxa_centavos: taxa, minimo_centavos: minimoCentavos };
+      return { bairros: [], taxa_centavos: taxa, ...comuns };
     }}>
       <Escolha rotulo="Como você cobra" valor={modo} aoMudar={setModo}
         opcoes={[["unica", "Mesma taxa para todos"], ["bairro", "Taxa por bairro"]]} />
@@ -111,6 +113,10 @@ function Entrega(props: Props) {
       )}
       <CampoDinheiro rotulo="Pedido mínimo (opcional)" nome="minimo" obrigatorio={false} vazio="Sem mínimo"
         inicial={loja.minimo_centavos || undefined} />
+      <div className="campo">
+        <label className="marcar"><input type="checkbox" name="retirada" defaultChecked={loja.retirada} /> O cliente também pode buscar na loja</label>
+        <small>Sem entregador e sem taxa. O endereço da loja aparece para quem pede.</small>
+      </div>
     </FormAjuste>
   );
 }

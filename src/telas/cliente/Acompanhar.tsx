@@ -1,14 +1,16 @@
-import { Check, MessageCircle } from "lucide-react";
+import { Check, MapPin, MessageCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { Avatar } from "../../componentes/Avatar";
 import { BotaoAcao, Carregando, Marca, Vazio } from "../../componentes/Base";
 import { faltaPix, mensagem } from "../../lib/acompanhamento";
 import { gravarSacola, lerPedidos } from "../../lib/aparelho";
-import { linkWhatsApp, quando, reais } from "../../lib/formato";
+import { linkMapa, linkWhatsApp, quando, reais } from "../../lib/formato";
 import { tocar } from "../../lib/notificacoes";
 import { chamar } from "../../lib/supabase";
 import { type Acompanhamento, finalizado, ROTULO_VEICULO } from "../../lib/tipos";
 import { ApagarDados } from "./ApagarDados";
+import { Avaliar } from "./Avaliar";
 import { AvisosDoPedido } from "./AvisosDoPedido";
 import { PagarPix } from "./PagarPix";
 
@@ -17,6 +19,11 @@ const INTERVALO = 10_000;
 /** Etapas do pedido e quantas já aconteceram. */
 function etapas(p: Acompanhamento) {
   const pix = p.pagamento === "pix";
+  if (p.retirada) {
+    const nomes = ["Pedido enviado", "Loja aceitou", ...(pix ? ["Pix recebido"] : []), "Pronto para buscar", "Retirado"];
+    const feitas = p.status === "entregue" ? nomes.length : p.pronto ? nomes.length - 1 : !p.confirmado ? 1 : p.pix_confirmado ? 3 : 2;
+    return { nomes, feitas };
+  }
   const nomes = ["Pedido enviado", "Loja aceitou", ...(pix ? ["Pix recebido"] : []), "Entregador a caminho da loja", "Saiu para entrega", "Entregue"];
   const antes = pix ? 1 : 0;
   const feitas =
@@ -132,10 +139,22 @@ export function Acompanhar() {
             </ol>
           )}
           {pedido.entregador_nome && !encerrado && (
-            <p className="entregador">
-              {pedido.entregador_nome}
-              {pedido.entregador_veiculo && `, ${ROTULO_VEICULO[pedido.entregador_veiculo].toLowerCase()}`}
-            </p>
+            <div className="quem-leva">
+              <Avatar medio nome={pedido.entregador_nome} foto={pedido.entregador_foto} />
+              <div>
+                <b>{pedido.entregador_nome}</b>
+                <span>Seu entregador{pedido.entregador_veiculo && `, ${ROTULO_VEICULO[pedido.entregador_veiculo].toLowerCase()}`}</span>
+              </div>
+            </div>
+          )}
+          {pedido.retirada && !encerrado && (
+            <div className="endereco">
+              <div><span>Buscar em</span><b>{pedido.loja_endereco}</b></div>
+              <a className="icone" href={linkMapa(pedido.loja_endereco!)} target="_blank" rel="noreferrer" aria-label="Abrir no mapa"><MapPin /></a>
+            </div>
+          )}
+          {pedido.status === "entregue" && (
+            <Avaliar token={token} nota={pedido.nota} comentario={pedido.comentario} aoEnviar={atualizar} />
           )}
           <div className="acoes">
             {encerrado && pedido.loja_slug && (
@@ -165,12 +184,15 @@ export function Acompanhar() {
             ))}
           </ul>
           <dl className="contas">
-            <div><dt>Entrega</dt><dd>{pedido.taxa_centavos ? reais(pedido.taxa_centavos) : "Grátis"}</dd></div>
+            {pedido.desconto_centavos > 0 && (
+              <div><dt>Cupom {pedido.cupom}</dt><dd>- {reais(pedido.desconto_centavos)}</dd></div>
+            )}
+            <div><dt>{pedido.retirada ? "Retirada" : "Entrega"}</dt><dd>{pedido.taxa_centavos ? reais(pedido.taxa_centavos) : "Grátis"}</dd></div>
             <div><dt>Total</dt><dd>{reais(pedido.total_centavos)}</dd></div>
           </dl>
           <p>
             {pedido.pagamento === "pix" ? (pedido.pix_confirmado ? "Pago com Pix" : "Pagamento com Pix")
-              : `Pagar na entrega com ${pedido.pagamento === "dinheiro" ? "dinheiro" : "cartão"}`}
+              : `Pagar na ${pedido.retirada ? "loja" : "entrega"} com ${pedido.pagamento === "dinheiro" ? "dinheiro" : "cartão"}`}
             {pedido.troco_centavos && `, troco para ${reais(pedido.troco_centavos)}`}.
           </p>
         </section>

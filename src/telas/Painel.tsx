@@ -2,11 +2,12 @@ import { Bell, BellRing, Check, ClipboardList, History, Plus, Store, UserRound, 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { BotaoAcao, Carregando, Janela, Marca, Vazio, LinksLegais } from "../componentes/Base";
+import { Comanda, useImpressao } from "../componentes/Comanda";
 import { CartaoEntregador, CartaoLoja, cobranca, LinhaHistorico, type Online } from "../componentes/CartaoPedido";
 import { ehHoje, quando, reais } from "../lib/formato";
 import { registrarAparelho, situacaoNotificacao, tocar } from "../lib/notificacoes";
 import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
-import { type Acesso, type Fixo, finalizado, type Pedido, type Plano, ROTULO_PAPEL } from "../lib/tipos";
+import { type Acesso, type Conta, type Fixo, finalizado, type Pedido, type Plano, ROTULO_PAPEL } from "../lib/tipos";
 import { useCatalogo } from "../lib/useCatalogo";
 import { useDados } from "../lib/useDados";
 import { BotaoConta } from "./Conta";
@@ -16,7 +17,7 @@ import { Compartilhar, MeuCatalogo } from "./MeuCatalogo";
 import { MinhaLoja } from "./MinhaLoja";
 import { NovoPedido } from "./NovoPedido";
 import { JanelaPlano } from "./Plano";
-import { Vendas } from "./Vendas";
+import { Avaliacoes, Ganhos, Vendas } from "./Vendas";
 
 type Aba = "pedidos" | "catalogo" | "historico" | "perfil";
 
@@ -52,6 +53,9 @@ export function Painel(props: {
   }, []);
 
   const catalogo = useCatalogo(perfil);
+  const [conta, setConta] = useState<Conta | null>(null);
+  const [contaAberta, setContaAberta] = useState(false);
+  const [comanda, imprimir] = useImpressao();
   const [administra, setAdministra] = useState(false);
   const [online, setOnline] = useState<Online | null>(null);
   const [fixos, setFixos] = useState<Fixo[]>([]);
@@ -175,13 +179,14 @@ export function Painel(props: {
         ? `Lembre de devolver o Pix de ${valor} para ${p.cliente?.nome}.`
         : p.entregador_nome ? `${p.entregador_nome} será avisado na hora.` : "O cliente é avisado na hora.",
     );
+    const recebido = p.status === "recebido";
     const faltaPix = p.pagamento === "pix" && !p.pix_confirmado_em;
     const todosDaCidade = (
       <BotaoAcao classe="secundario" acao={() => executar("chamar_entregador", id)}>Chamar todos da cidade</BotaoAcao>
     );
     return (
       <>
-        {p.status === "recebido" && faltaPix && (
+        {recebido && faltaPix && (
           <button className="botao principal" onClick={() =>
             setConfirmacao({
               titulo: `O Pix de ${valor} caiu na sua conta?`,
@@ -192,7 +197,20 @@ export function Painel(props: {
             Recebi o Pix
           </button>
         )}
-        {p.status === "recebido" && !faltaPix && (
+        {p.retirada && !faltaPix && (p.pronto ? (
+          <button className="botao principal" onClick={() => {
+            const { texto, cobrar } = cobranca(p);
+            setConfirmacao({
+              titulo: `Entregou para ${p.cliente?.nome}?`,
+              texto: cobrar ? `${texto}. Só confirme depois de receber.` : "O pedido já está pago.",
+              botao: "Sim, entreguei",
+              acao: () => executar("entregar_no_balcao", id),
+            });
+          }}>
+            Cliente retirou
+          </button>
+        ) : <BotaoAcao classe="principal" acao={() => executar("marcar_pronto", id)}>Pronto para retirar</BotaoAcao>)}
+        {recebido && !faltaPix && !p.retirada && (
           fixos.length ? (
             <>
               <BotaoAcao classe="principal" acao={() => executar("chamar_entregador", { ...id, p_so_fixos: true })}>
@@ -202,7 +220,7 @@ export function Painel(props: {
             </>
           ) : <BotaoAcao classe="principal" acao={() => executar("chamar_entregador", id)}>Chamar entregador</BotaoAcao>
         )}
-        {p.status !== "recebido" && !p.pronto && (
+        {!recebido && !p.pronto && (
           <BotaoAcao classe="principal" acao={() => executar("marcar_pronto", id)}>Pedido está pronto</BotaoAcao>
         )}
         {p.status === "buscando" && p.so_fixos && todosDaCidade}
@@ -266,7 +284,7 @@ export function Painel(props: {
     <div className="cartoes">
       {itens.map((p) =>
         empresa
-          ? <CartaoLoja key={p.id} pedido={p} online={online}>{acoesLoja(p)}</CartaoLoja>
+          ? <CartaoLoja key={p.id} pedido={p} online={online} aoImprimir={() => imprimir(p)}>{acoesLoja(p)}</CartaoLoja>
           : <CartaoEntregador key={p.id} pedido={p}>{acoesEntregador(p)}</CartaoEntregador>,
       )}
     </div>
@@ -375,6 +393,12 @@ export function Painel(props: {
       <>
         {/* Com entrega na mão, o próximo passo vem primeiro. */}
         {cartoes(minhas)}
+        {conta && !conta.foto && (
+          <div className="faixa">
+            <span>Coloque sua foto. Quem pediu vê quem está levando e fica mais tranquilo.</span>
+            <button className="botao secundario pequeno" onClick={() => setContaAberta(true)}>Colocar foto</button>
+          </div>
+        )}
         <button className="chave" role="switch" aria-checked={perfil.online} onClick={alternarOnline}>
           <span>
             <b>{perfil.online ? "Você está online" : "Você está offline"}</b>
@@ -392,15 +416,17 @@ export function Painel(props: {
   function telaHistorico() {
     if (!pedidos) return <Carregando />;
     const hoje = historico.filter((p) => p.status === "entregue" && ehHoje(p.atualizado_em));
-    const total = hoje.reduce((soma, p) => soma + (empresa ? (p.cliente?.valor_centavos ?? 0) : p.taxa_centavos), 0);
+    const total = hoje.reduce((soma, p) => soma + (p.cliente?.valor_centavos ?? 0), 0);
     if (!historico.length) return <Vazio titulo="Nada por aqui ainda">Os pedidos encerrados aparecem nesta tela.</Vazio>;
     const ultimo = historico.reduce((m, p) => (p.atualizado_em > m ? p.atualizado_em : m), "");
     return (
       <>
-        {papel === "dono" || papel === "gerente" ? <><Vendas empresa={perfil.id} versao={ultimo} /><h2>Pedidos encerrados</h2></> : <div className="resumo">
-          <span>{empresa ? "Vendas de hoje" : "Ganhos de hoje"}</span>
+        {papel === "dono" || papel === "gerente" ? (
+          <><Vendas empresa={perfil.id} versao={ultimo} /><Avaliacoes empresa={perfil.id} versao={ultimo} /><h2>Pedidos encerrados</h2></>
+        ) : !empresa ? <><Ganhos versao={ultimo} /><h2>Entregas encerradas</h2></> : <div className="resumo">
+          <span>Vendas de hoje</span>
           <b>{reais(total)}</b>
-          <small>{hoje.length === 1 ? "1 entrega concluída" : `${hoje.length} entregas concluídas`}{empresa && ", já com a taxa de entrega"}</small>
+          <small>{hoje.length === 1 ? "1 pedido entregue" : `${hoje.length} pedidos entregues`}, já com a taxa de entrega</small>
         </div>}
         <ul className="linhas">
           {historico.map((p) => <LinhaHistorico key={p.id} pedido={p} papel={perfil.tipo} />)}
@@ -442,6 +468,9 @@ export function Painel(props: {
             papeis={acessos.map((a) => a.papel === "entregador" ? "Entregador" : `${ROTULO_PAPEL[a.papel]}, ${a.perfil.nome}`)}
             versao={perfil.tipo === "entregador" ? perfil.nome : ""}
             aoMudar={recarregar}
+            aoCarregar={setConta}
+            aberta={contaAberta}
+            setAberta={setContaAberta}
           >
             {administra && <Link className="botao secundario" to="/admin">Administrar o iziFood</Link>}
           </BotaoConta>
@@ -529,6 +558,8 @@ export function Painel(props: {
           }} />
         </Janela>
       )}
+
+      {comanda && <Comanda pedido={comanda} />}
 
       {criando && (
         <NovoPedido

@@ -100,7 +100,7 @@ function Conteudo({ slug }: { slug: string }) {
             <h1>{loja.nome}</h1>
           </div>
           {loja.descricao && <p>{loja.descricao}</p>}
-          <p>{textoEntrega(loja)}{loja.minimo_centavos > 0 && `, pedido mínimo ${reais(loja.minimo_centavos)}`}</p>
+          <p>{textoEntrega(loja)}{loja.retirada && " ou retirada na loja"}{loja.minimo_centavos > 0 && `, pedido mínimo ${reais(loja.minimo_centavos)}`}</p>
         </div>
       </header>
       {secoes.length > 1 && (

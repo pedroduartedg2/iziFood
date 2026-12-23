@@ -1,4 +1,4 @@
-import { MapPin, MessageCircle, Phone, Store } from "lucide-react";
+import { MapPin, MessageCircle, Phone, Printer, Star, Store } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatarTelefone, haQuanto, linkMapa, linkWhatsApp, quando, reais } from "../lib/formato";
 import { type Pedido, type Perfil, ROTULO_STATUS, ROTULO_VEICULO, rotuloParaLoja } from "../lib/tipos";
@@ -52,7 +52,8 @@ function quemFoiChamado({ so_fixos }: Pedido, { fixos, todos }: Online) {
 }
 
 /** O que a loja precisa saber: o que preparar, para quem e quem está levando. */
-export function CartaoLoja({ pedido: p, online, children }: { pedido: Pedido; online: Online | null; children: ReactNode }) {
+export function CartaoLoja(props: { pedido: Pedido; online: Online | null; aoImprimir: () => void; children: ReactNode }) {
+  const { pedido: p, online, children } = props;
   const { cliente } = p;
   if (!cliente) return null;
   return (
@@ -64,18 +65,22 @@ export function CartaoLoja({ pedido: p, online, children }: { pedido: Pedido; on
         </div>
         <div className="taxa">
           <b>{reais(cliente.valor_centavos)}</b>
-          <small>entrega {reais(p.taxa_centavos)}</small>
+          <small>{p.retirada ? "retirada" : `entrega ${reais(p.taxa_centavos)}`}</small>
         </div>
+        <button className="icone" aria-label={`Imprimir pedido nº ${p.numero}`} onClick={props.aoImprimir}><Printer /></button>
       </header>
       <p className="itens">{cliente.itens}</p>
       {cliente.observacao && <p className="observacao">{cliente.observacao}</p>}
+      {cliente.desconto_centavos > 0 && (
+        <p className="cobranca">Cupom {cliente.cupom}, {reais(cliente.desconto_centavos)} de desconto já no total</p>
+      )}
       {p.pagamento === "pix"
         ? <p className={p.pix_informado_em && !p.pix_confirmado_em ? "cobranca cobrar" : "cobranca"}>{situacaoPix(p)}</p>
         : <Cobranca pedido={p} />}
       <div className="pessoa">
         <div>
           <b>{cliente.nome}</b>
-          <span>{cliente.endereco}{cliente.complemento && ` (${cliente.complemento})`}</span>
+          <span>{p.retirada ? "Vai buscar no balcão" : cliente.endereco}{cliente.complemento && ` (${cliente.complemento})`}</span>
         </div>
         {cliente.telefone && <Contato nome={cliente.nome} telefone={cliente.telefone} />}
       </div>
@@ -162,7 +167,8 @@ export function LinhaHistorico({ pedido: p, papel }: { pedido: Pedido; papel: Pe
         <b>{empresa ? (p.cliente?.nome ?? p.destino_bairro) : `${p.loja_nome} → ${p.destino_bairro}`}</b>
         <small>
           nº {p.numero}, {quando(p.atualizado_em)}
-          {empresa && p.entregador_nome && `, com ${p.entregador_nome}`}
+          {empresa && (p.retirada ? ", retirada" : p.entregador_nome && `, com ${p.entregador_nome}`)}
+          {empresa && p.cliente?.nota && <span className="nota"> <Star aria-hidden /> {p.cliente.nota}<span className="so-leitor"> de 5</span></span>}
         </small>
       </div>
       <div className="taxa">

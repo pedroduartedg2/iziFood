@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
+import { Estrelas } from "../componentes/Estrelas";
 import { Carregando } from "../componentes/Base";
 import { Escolha } from "../componentes/Campos";
-import { dia, reais } from "../lib/formato";
+import { dia, quando, reais } from "../lib/formato";
 import { chamar } from "../lib/supabase";
 
 type Periodo = "hoje" | "semana" | "mes";
@@ -34,28 +35,32 @@ function comparar({ total, anterior }: Resumo, periodo: Periodo) {
   return mudou ? `${Math.abs(mudou)}% ${mudou > 0 ? "a mais" : "a menos"} ${COMPARADO[periodo]}` : `O mesmo ${COMPARADO[periodo]}`;
 }
 
-/** `versao` muda quando um pedido encerra, para o resumo acompanhar. */
-export function Vendas({ empresa, versao }: { empresa: string; versao: string }) {
-  const [periodo, setPeriodo] = useState<Periodo>("hoje");
-  const [visto, setVisto] = useState<{ empresa: string; periodo: Periodo; resumo: Resumo } | null>(null);
-  const [erro, setErro] = useState("");
+const OPCOES = [["hoje", "Hoje"], ["semana", "7 dias"], ["mes", "Este mês"]] as const;
 
+/** `versao` muda quando um pedido encerra, para o resumo acompanhar. */
+function useResumo<T>(funcao: string, empresa: string | null, versao: string) {
+  const [periodo, setPeriodo] = useState<Periodo>("hoje");
+  const [visto, setVisto] = useState<{ empresa: string | null; periodo: Periodo; resumo: T } | null>(null);
+  const [erro, setErro] = useState("");
   useEffect(() => {
     let vale = true;
-    chamar<Resumo>("resumo_vendas", { p_empresa_id: empresa, p_periodo: periodo }).then((resumo) => {
+    chamar<T>(funcao, { p_periodo: periodo, ...(empresa && { p_empresa_id: empresa }) }).then((resumo) => {
       if (!vale) return;
       setVisto({ empresa, periodo, resumo });
       setErro("");
     }, (e: Error) => vale && setErro(e.message));
     return () => void (vale = false);
-  }, [empresa, periodo, versao]);
+  }, [funcao, empresa, periodo, versao]);
+  return { periodo, setPeriodo, erro, resumo: visto?.empresa === empresa && visto.periodo === periodo ? visto.resumo : null };
+}
 
-  const resumo = visto?.empresa === empresa && visto.periodo === periodo ? visto.resumo : null;
+export function Vendas({ empresa, versao }: { empresa: string; versao: string }) {
+  const { periodo, setPeriodo, erro, resumo } = useResumo<Resumo>("resumo_vendas", empresa, versao);
   const comparacao = resumo && comparar(resumo, periodo);
   return (
     <section className="vendas" aria-label="Resumo de vendas">
       <Escolha rotulo="Vendas" valor={periodo} aoMudar={setPeriodo}
-        opcoes={[["hoje", "Hoje"], ["semana", "7 dias"], ["mes", "Este mês"]]} />
+        opcoes={OPCOES} />
       {erro ? <p className="erro" role="alert">{erro}</p> : !resumo ? <Carregando /> : (
         <>
           <div className="resumo" role="status">
@@ -66,7 +71,7 @@ export function Vendas({ empresa, versao }: { empresa: string; versao: string })
             </small>
             {comparacao && <small>{comparacao}</small>}
           </div>
-          {resumo.pedidos > 0 && resumo.dias.length > 1 && <PorDia key={periodo} dias={resumo.dias} />}
+          {resumo.pedidos > 0 && resumo.dias.length > 1 && <PorDia key={periodo} dias={resumo.dias} item="pedido" />}
           {resumo.produtos.length > 0 && (
             <div className="cartao">
               <h2>Mais vendidos</h2>
@@ -92,10 +97,81 @@ export function Vendas({ empresa, versao }: { empresa: string; versao: string })
   );
 }
 
+/** O que o entregador recebeu de taxa nas entregas concluídas. */
+export function Ganhos({ versao }: { versao: string }) {
+  const { periodo, setPeriodo, erro, resumo } = useResumo<Pick<Resumo, "total" | "pedidos" | "dias">>("resumo_ganhos", null, versao);
+  return (
+    <section className="vendas" aria-label="Seus ganhos">
+      <Escolha rotulo="Seus ganhos" valor={periodo} aoMudar={setPeriodo} opcoes={OPCOES} />
+      {erro ? <p className="erro" role="alert">{erro}</p> : !resumo ? <Carregando /> : (
+        <>
+          <div className="resumo" role="status">
+            <b>{reais(resumo.total)}</b>
+            <small>
+              {resumo.pedidos === 1 ? "1 entrega concluída" : `${resumo.pedidos} entregas concluídas`}
+              {resumo.pedidos > 1 && `, média de ${reais(resumo.total / resumo.pedidos)}`}
+            </small>
+          </div>
+          {resumo.total > 0 && resumo.dias.length > 1 && <PorDia key={periodo} dias={resumo.dias} item="entrega" />}
+          <small>Soma das taxas de entrega. Quem paga é a loja, direto para você.</small>
+        </>
+      )}
+    </section>
+  );
+}
+
+interface Notas {
+  media: number | null;
+  total: number;
+  ultimas: { numero: number; nota: number; comentario: string | null; avaliado_em: string }[];
+}
+
+export function Avaliacoes({ empresa, versao }: { empresa: string; versao: string }) {
+  const [notas, setNotas] = useState<Notas | null>(null);
+  useEffect(() => {
+    let vale = true;
+    setNotas(null);
+    chamar<Notas>("avaliacoes_da_loja", { p_empresa_id: empresa }).then((n) => vale && setNotas(n), () => {});
+    return () => void (vale = false);
+  }, [empresa, versao]);
+  if (!notas) return null;
+  const linha = (n: Notas["ultimas"][number]) => (
+    <li key={n.numero}>
+      <div><Estrelas nota={n.nota} /><small>nº {n.numero}, {quando(n.avaliado_em)}</small></div>
+      {n.comentario && <p>{n.comentario}</p>}
+    </li>
+  );
+  return (
+    <div className="cartao">
+      <header>
+        <div>
+          <h2>Avaliações</h2>
+          <small>{!notas.total ? "Ninguém avaliou ainda" : notas.total === 1 ? "1 cliente avaliou" : `${notas.total} clientes avaliaram`}</small>
+        </div>
+        {notas.media !== null && (
+          <div className="media">
+            <b>{notas.media.toLocaleString("pt-BR", { minimumFractionDigits: 1 })}</b>
+            <Estrelas nota={Math.round(notas.media)} />
+          </div>
+        )}
+      </header>
+      {notas.total ? (
+        <>
+          <ul className="notas">{notas.ultimas.slice(0, 3).map(linha)}</ul>
+          {notas.ultimas.length > 3 && (
+            <details><summary>Ver mais</summary><ul className="notas">{notas.ultimas.slice(3).map(linha)}</ul></details>
+          )}
+        </>
+      ) : <small>Depois de receber, quem pediu pode dar de 1 a 5 estrelas na página do pedido.</small>}
+    </div>
+  );
+}
+
 const semana = (data: string, tamanho: "short" | "long") =>
   new Date(`${data}T12:00:00`).toLocaleDateString("pt-BR", { weekday: tamanho }).replace(".", "");
 
-function PorDia({ dias }: { dias: Dia[] }) {
+function PorDia({ dias, item }: { dias: Dia[]; item: "pedido" | "entrega" }) {
+  const contar = (n: number) => `${n} ${item}${n === 1 ? "" : "s"}`;
   const [tocado, setTocado] = useState<string | null>(null);
   const melhor = dias.reduce((a, b) => (b.total > a.total ? b : a));
   const visto = dias.find((d) => d.dia === tocado) ?? melhor;
@@ -111,7 +187,7 @@ function PorDia({ dias }: { dias: Dia[] }) {
         </div>
         <div className="taxa">
           <b>{reais(visto.total)}</b>
-          <small>{visto.pedidos === 1 ? "1 pedido" : `${visto.pedidos} pedidos`}</small>
+          <small>{contar(visto.pedidos)}</small>
         </div>
       </header>
       <div className="barras">
@@ -119,7 +195,7 @@ function PorDia({ dias }: { dias: Dia[] }) {
           const n = Number(d.dia.slice(8));
           return (
             <button key={d.dia} type="button" aria-pressed={d === visto}
-              aria-label={`${semana(d.dia, "long")}, ${dia(d.dia)}: ${reais(d.total)}, ${d.pedidos === 1 ? "1 pedido" : `${d.pedidos} pedidos`}`}
+              aria-label={`${semana(d.dia, "long")}, ${dia(d.dia)}: ${reais(d.total)}, ${contar(d.pedidos)}`}
               onClick={() => setTocado(d.dia)} onFocus={() => setTocado(d.dia)} onPointerEnter={() => setTocado(d.dia)}>
               <span><i style={{ height: `${(d.total / melhor.total) * 100}%` }} /></span>
               <small>{curto ? semana(d.dia, "short") : n === 1 || n % 5 === 0 ? n : ""}</small>

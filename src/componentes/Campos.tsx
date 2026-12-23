@@ -4,12 +4,12 @@ import { editavel, formatarTelefone, mascararTelefone, paraCentavos } from "../l
 import type { Opcao } from "../lib/tipos";
 import { Campo } from "./Base";
 
-export function CampoTelefone(props: { rotulo?: string; nome?: string; inicial?: string | null }) {
+export function CampoTelefone(props: { rotulo?: string; nome?: string; inicial?: string | null; obrigatorio?: boolean }) {
   const [valor, setValor] = useState(props.inicial ? formatarTelefone(props.inicial) : "");
   return (
     <Campo rotulo={props.rotulo ?? "Celular com DDD"}>
       {(id) => (
-        <input id={id} name={props.nome ?? "telefone"} type="tel" autoComplete="tel-national" required
+        <input id={id} name={props.nome ?? "telefone"} type="tel" autoComplete="tel-national" required={props.obrigatorio ?? true}
           placeholder="(11) 99999-0000" value={valor} onChange={(e) => setValor(mascararTelefone(e.target.value))} />
       )}
     </Campo>

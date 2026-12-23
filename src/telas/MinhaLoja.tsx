@@ -8,13 +8,14 @@ import type { Acesso, Fixo, Loja, Plano } from "../lib/tipos";
 import { copiarCatalogo } from "../lib/unidades";
 import { type Catalogo, linkDaLoja } from "../lib/useCatalogo";
 import { type Ajuste, JanelaAjuste, resumoAjustes } from "./Ajustes";
+import { JanelaCupons } from "./Cupons";
 import { QrCode } from "./cliente/PagarPix";
 import { FormPerfil } from "./FormPerfil";
 import { Compartilhar, type Mostrar } from "./MeuCatalogo";
 import { JanelaEquipe, JanelaFixos } from "./Pessoas";
 import { JanelaPlano, situacaoFatura } from "./Plano";
 
-type Aberta = Ajuste | "perfil" | "fixos" | "equipe" | "unidade" | "plano" | "qr" | "sair" | null;
+type Aberta = Ajuste | "perfil" | "cupons" | "fixos" | "equipe" | "unidade" | "plano" | "qr" | "sair" | null;
 
 /** Tudo o que se ajusta de vez em quando. O dia a dia fica em Pedidos e Catálogo. */
 export function MinhaLoja(props: {
@@ -74,6 +75,7 @@ export function MinhaLoja(props: {
             {loja && resumoAjustes(loja)
               .filter(([qual]) => dono || qual !== "pix")
               .map(([qual, titulo, resumo]) => linha(qual, titulo, resumo))}
+            {loja && linha("cupons", "Cupons de desconto", "Crie um código para divulgar")}
             {linha("perfil", "Nome, telefone e endereço", perfil.endereco ?? "")}
             {dono && cobra ? linha("plano", "Plano e faturas", faturaAberta
               ? `${reais(faturaAberta.total_centavos)}. ${situacaoFatura(faturaAberta)}`
@@ -108,6 +110,7 @@ export function MinhaLoja(props: {
           }} />
         </Janela>
       )}
+      {aberta === "cupons" && loja && <JanelaCupons loja={loja} mostrar={mostrar} aoFechar={fechar} />}
       {aberta === "fixos" && (
         <JanelaFixos perfil={perfil} fixos={fixos} podeMudar={gerente} recarregar={props.recarregarFixos} aoFechar={fechar} />
       )}

@@ -3,11 +3,11 @@ import { useEffect, useState } from "react";
 import { supabase, urlDaFoto } from "../lib/supabase";
 
 /** Foto da pessoa, ou as iniciais enquanto ela não coloca uma. */
-export function Avatar({ nome, foto, grande }: { nome: string | null; foto?: string | null; grande?: boolean }) {
+export function Avatar({ nome, foto, grande, medio }: { nome: string | null; foto?: string | null; grande?: boolean; medio?: boolean }) {
   const partes = (nome ?? "").trim().split(/\s+/);
   const iniciais = [...new Set([partes.at(0), partes.at(-1)])].map((p) => Array.from(p ?? "")[0]).join("");
   return (
-    <span className={grande ? "avatar grande" : "avatar"} aria-hidden>
+    <span className={grande ? "avatar grande" : medio ? "avatar medio" : "avatar"} aria-hidden>
       {foto ? <img src={urlDaFoto(foto, "pessoas")} alt="" /> : iniciais ? iniciais.toUpperCase() : <UserRound />}
     </span>
   );

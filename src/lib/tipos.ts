@@ -128,6 +128,8 @@ export interface Pedido {
   pronto: boolean;
   /** Só os entregadores fixos da loja veem. */
   so_fixos: boolean;
+  /** O cliente busca no balcão: sem entregador e sem taxa. */
+  retirada: boolean;
   empresa_id: string;
   loja_nome: string;
   loja_telefone: string;
@@ -153,6 +155,9 @@ export interface Pedido {
     valor_centavos: number;
     troco_centavos: number | null;
     observacao: string | null;
+    cupom: string | null;
+    desconto_centavos: number;
+    nota: number | null;
   } | null;
 }
 
@@ -177,12 +182,13 @@ export const ROTULO_STATUS: Record<Status, string> = {
   cancelado: "Cancelado",
 };
 
-/** O que a loja lê no cartão: "recebido" muda de sentido quando o pedido vem do catálogo. */
+/** O que a loja lê no cartão: "recebido" muda de sentido conforme o pedido. */
 export function rotuloParaLoja(p: Pedido) {
   if (p.status === "aceito") return "Entregador a caminho";
   if (p.status !== "recebido") return ROTULO_STATUS[p.status];
   if (!p.confirmado_em) return "Pedido novo";
-  return p.pagamento === "pix" && !p.pix_confirmado_em ? "Esperando o Pix" : "Em preparo";
+  if (p.pagamento === "pix" && !p.pix_confirmado_em) return "Esperando o Pix";
+  return p.retirada && p.pronto ? "Pronto para retirar" : "Em preparo";
 }
 
 export interface Loja {
@@ -198,7 +204,26 @@ export interface Loja {
   horarios: Horarios | null;
   chave_pix: string | null;
   logo: string | null;
+  retirada: boolean;
   aberta: boolean;
+}
+
+export interface Cupom {
+  id: string;
+  codigo: string;
+  /** Desconto só nos produtos. */
+  tipo: "porcento" | "valor";
+  /** Porcento ou centavos, conforme o tipo. */
+  valor: number;
+  minimo_centavos: number;
+  um_por_cliente: boolean;
+  limite: number | null;
+  /** "2026-12-31" */
+  valido_ate: string | null;
+  ativo: boolean;
+  usos: number;
+  /** Ligado, no prazo e abaixo do limite. */
+  vale: boolean;
 }
 
 export interface Produto {
@@ -234,6 +259,9 @@ export interface LojaResumo {
 /** Loja aberta pelo cliente, só com os produtos disponíveis. */
 export interface Cardapio extends Omit<Loja, "id" | "chave_pix"> {
   aceita_pix: boolean;
+  tem_cupom: boolean;
+  /** Só vem quando a loja aceita retirada. */
+  endereco: string | null;
   abre: string | null;
   nome: string;
   cidade: string;
@@ -252,6 +280,14 @@ export interface Acompanhamento {
   loja_slug: string | null;
   entregador_nome: string | null;
   entregador_veiculo: Veiculo | null;
+  /** Só vem enquanto a pessoa está com o pedido. */
+  entregador_foto: string | null;
+  retirada: boolean;
+  loja_endereco: string | null;
+  cupom: string | null;
+  desconto_centavos: number;
+  nota: number | null;
+  comentario: string | null;
   taxa_centavos: number;
   total_centavos: number;
   pagamento: Pagamento;

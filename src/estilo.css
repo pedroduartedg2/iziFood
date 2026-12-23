@@ -52,7 +52,7 @@ form { display: grid; gap: 16px; }
 .campo { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .campo label { font-size: .87rem; font-weight: 600; }
 input, select, textarea {
-  width: 100%; min-height: 48px; padding: 11px 14px; font-size: 16px;
+  width: 100%; min-width: 0; min-height: 48px; padding: 11px 14px; font-size: 16px;
   border: 1.5px solid var(--borda); border-radius: 10px; background: #fff;
 }
 textarea { resize: vertical; }
@@ -119,6 +119,8 @@ section.cartao { width: 100%; max-width: 480px; margin: auto; }
 .estado.entregue { color: var(--verde); }
 .estado.recebido, .estado.cancelado, .estado.nao_entregue { color: var(--cinza); }
 .taxa { display: grid; text-align: right; flex: none; }
+.cartao > header > .taxa { margin-left: auto; }
+.cartao > header > .icone { margin: -4px -10px 0 -6px; }
 .taxa b { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
 
 /* O trajeto: duas paradas ligadas por uma linha que enche quando o pedido sai da loja. */
@@ -255,7 +257,39 @@ button.linha { width: 100%; text-align: left; align-items: center; }
 .etapas .feita span { background: var(--marca); color: #fff; }
 .etapas [aria-current] { font-weight: 700; }
 .etapas [aria-current] span { background: var(--limao); color: var(--marca-escura); }
-p.entregador { padding: 12px 14px; font-weight: 600; }
+.quem-leva { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 12px; background: var(--lilas); }
+.quem-leva div { display: grid; }
+.quem-leva b { font-size: 1.05rem; }
+.quem-leva div span { font-size: .88rem; color: var(--cinza); }
+
+/* ---------- notas e cupons ---------- */
+.estrelas { display: inline-flex; gap: 2px; }
+.estrelas svg { width: 17px; height: 17px; color: var(--borda); }
+.estrelas .cheia, .dar-nota .cheia { color: var(--marca); }
+.estrelas .cheia, .dar-nota .cheia svg, .nota svg { fill: currentColor; }
+.avaliar { display: grid; gap: 10px; padding: 16px; border-radius: 12px; background: var(--lilas); }
+.avaliar legend { padding: 0; font-weight: 700; }
+.avaliar .botao { width: 100%; }
+.dar-nota { display: flex; margin-left: -8px; }
+.dar-nota label { position: relative; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px; color: var(--borda); }
+.dar-nota svg { width: 36px; height: 36px; }
+.dar-nota input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.dar-nota label:focus-within:has(:focus-visible) { outline: 3px solid var(--marca); }
+.sentido { font-weight: 600; margin-top: -8px; }
+.nota { color: var(--marca-escura); font-weight: 600; white-space: nowrap; }
+.nota svg { width: 13px; height: 13px; vertical-align: -1px; }
+.media { display: grid; justify-items: end; }
+.media b { font-size: 1.5rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.notas { display: grid; gap: 12px; }
+.notas li { display: grid; gap: 4px; }
+.notas li + li { padding-top: 12px; border-top: 1px solid var(--linha); }
+.notas li > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cupom { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 6px 10px 14px; border: 1.5px dashed var(--marca); border-radius: 12px; }
+.cupom > span { display: grid; }
+.codigo { text-transform: uppercase; }
+.codigo::placeholder { text-transform: none; }
+.cupom-gestao { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.cupom-gestao .atalhos { grid-column: 1 / -1; justify-content: space-between; }
 
 /* ---------- campos e escolhas ---------- */
 fieldset { border: 0; padding: 0; min-width: 0; }
@@ -328,6 +362,7 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
 }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 .avatar.grande { width: 84px; height: 84px; font-size: 1.7rem; }
+.avatar.medio { width: 56px; height: 56px; font-size: 1.15rem; }
 .avatar.grande svg { width: 40px; height: 40px; }
 .conta { display: flex; align-items: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 4px; border-radius: 999px; font-size: .9rem; }
 .conta:hover { background: var(--lilas); }
@@ -394,6 +429,20 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
   .conta b { display: none; }
   .topo nav button { flex: 1; flex-direction: column; gap: 2px; padding: 8px; font-size: .76rem; }
   dialog { margin-bottom: 0; border-radius: 20px 20px 0 0; }
+}
+/* ---------- comanda: no papel sai só ela ---------- */
+.comanda { display: none; }
+@media print {
+  @page { margin: 3mm; }
+  body > :not(.comanda) { display: none !important; }
+  .comanda { display: block; width: 100%; max-width: 72mm; color: #000; background: #fff; font: 500 12pt/1.35 "Inter Variable", system-ui, sans-serif; overflow-wrap: anywhere; }
+  .comanda header { display: flex; justify-content: space-between; gap: 3mm; font-size: 9pt; }
+  .comanda h1 { font-size: 22pt; line-height: 1.2; }
+  .comanda h2 { font-size: 13pt; }
+  .comanda ul { margin: 2mm 0; padding: 2mm 0; border: solid #000; border-width: 1px 0; }
+  .comanda li { padding: 1mm 0; font-size: 14pt; font-weight: 700; line-height: 1.25; break-inside: avoid; }
+  .comanda p { margin-top: 2mm; }
+  .comanda footer { font-size: 11pt; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: .01ms !important; transition: none !important; }

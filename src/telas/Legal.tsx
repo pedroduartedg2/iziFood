@@ -58,9 +58,11 @@ export function Termos() {
         )],
         ["Para quem faz um pedido", (
           <ul>
-            <li>Não precisa criar conta. Informe nome, celular e endereço corretos, para o pedido chegar.</li>
+            <li>Não precisa criar conta. Informe nome, celular e endereço corretos, para o pedido chegar. Se a loja aceitar retirada, você pode buscar no balcão, sem taxa.</li>
             <li>O pedido vale depois que a loja aceita. Até lá, você pode cancelar pelo app.</li>
             <li>Depois que a loja aceita, combine o cancelamento direto com ela. O telefone está na página do pedido.</li>
+            <li>Cupons são criados pela loja, valem para os produtos e seguem as regras mostradas na sacola.</li>
+            <li>Depois de receber, você pode dar uma nota ao pedido. Quem vê é a loja.</li>
             <li>Problemas com o pedido, trocas e devoluções são resolvidos com a loja. Se não conseguir, fale com a gente.</li>
             <li>Seus direitos pelo Código de Defesa do Consumidor continuam valendo.</li>
           </ul>
@@ -77,6 +79,7 @@ export function Termos() {
             <li>O cadastro passa por uma conferência antes de a loja aparecer no catálogo.</li>
             <li>Mantenha preços, fotos, horários e disponibilidade corretos, e use só fotos que você pode usar.</li>
             <li>Siga as regras sanitárias, fiscais e de defesa do consumidor. Bebida alcoólica só para maiores de 18 anos.</li>
+            <li>O desconto dos cupons que você cria fica por sua conta. A taxa do entregador não diminui.</li>
             <li>O valor da entrega é pago pela loja ao entregador, do jeito que os dois combinarem.</li>
             <li>Quem é dono da loja responde pelas pessoas que convida para a equipe.</li>
             <li>Se você combinar horário fixo, escala ou exclusividade com um entregador, isso pode virar vínculo de emprego entre vocês.</li>
@@ -105,7 +108,7 @@ export function Termos() {
           <ul>
             <li>Pedir e entregar pelo iziFood é grátis.</li>
             <li>A loja pode pagar mensalidade, comissão sobre os pedidos entregues pelo catálogo, ou as duas. Os valores e o período grátis aparecem no painel, em Plano e faturas.</li>
-            <li>A comissão é só sobre os produtos. Taxa de entrega e pedidos registrados à mão não entram.</li>
+            <li>A comissão é só sobre os produtos, já com o desconto do cupom. Taxa de entrega e pedidos registrados à mão não entram.</li>
             <li>Mudanças de preço são avisadas com pelo menos 30 dias de antecedência.</li>
             <li>Se a fatura passar do prazo, o catálogo da loja fecha até o pagamento. Os dados não são perdidos.</li>
           </ul>
@@ -171,10 +174,10 @@ export function Privacidade() {
         )],
         ["Quais dados usamos", (
           <ul>
-            <li><b>De quem pede:</b> nome, celular, endereço, itens, observações, valor e forma de pagamento.</li>
+            <li><b>De quem pede:</b> nome, celular, endereço, itens, observações, valor, forma de pagamento, cupom usado e, se quiser, a nota e o comentário do pedido.</li>
             <li><b>De quem cuida de uma loja:</b> e-mail, senha, nome, telefone e endereço da loja, cardápio, fotos, chave Pix e faturas.</li>
             <li><b>De quem entrega:</b> e-mail, senha, nome, celular, cidade, veículo, placa, CNH (número, categoria e validade), contato de emergência, se está online e as entregas feitas. Se quiser, também o CNPJ do MEI e o seguro.</li>
-            <li><b>Se quiser:</b> sua foto, para aparecer na sua conta.</li>
+            <li><b>Se quiser:</b> sua foto, para aparecer na sua conta e, se você entrega, para quem pediu ver quem está levando.</li>
             <li><b>Do aparelho:</b> endereço IP e tipo de navegador, nos registros de segurança dos servidores. Se você ativar os avisos, também o código que permite enviar a notificação.</li>
           </ul>
         )],
@@ -193,13 +196,13 @@ export function Privacidade() {
         )],
         ["Quem vê o quê", (
           <ul>
-            <li><b>A loja</b> vê os dados do pedido que você fez nela, e o nome, celular, veículo e placa de quem entrega.</li>
+            <li><b>A loja</b> vê os dados do pedido que você fez nela, com a nota e o comentário, e o nome, celular, veículo e placa de quem entrega.</li>
             <li><b>Sua equipe</b> vê seu nome e sua foto. Quem é entregador fixo de uma loja aparece para a equipe dela. A foto abre para quem tiver o endereço dela, e você pode tirar quando quiser.</li>
             <li><b>Só quem opera o iziFood</b> vê a CNH, o contato de emergência, o MEI e o seguro de quem entrega. As lojas não veem.</li>
             <li><b>O entregador</b> vê só o bairro antes de aceitar. Depois de aceitar, vê seu nome, celular, endereço e os detalhes do pedido. Quando a entrega termina, o app deixa de mostrar esses dados a ele.</li>
-            <li><b>O cliente</b> vê o telefone da loja e o primeiro nome e o veículo de quem entrega.</li>
-            <li><b>Qualquer pessoa</b> vê o catálogo: nome, cidade, cardápio e fotos das lojas.</li>
-            <li><b>Quem tiver o link do pedido</b> vê os itens, o valor e o andamento, mas não seu endereço nem seu celular. Compartilhe só com quem quiser.</li>
+            <li><b>O cliente</b> vê o telefone da loja e o primeiro nome e o veículo de quem entrega. A foto aparece só enquanto a pessoa está com o pedido.</li>
+            <li><b>Qualquer pessoa</b> vê o catálogo: nome, cidade, cardápio e fotos das lojas, e o endereço de quem aceita retirada.</li>
+            <li><b>Quem tiver o link do pedido</b> vê os itens, o valor, o andamento e a sua nota, mas não seu endereço nem seu celular. Compartilhe só com quem quiser.</li>
           </ul>
         )],
         ["Empresas que ajudam o app a funcionar", (

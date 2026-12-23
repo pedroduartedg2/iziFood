@@ -16,12 +16,18 @@ export function BotaoConta(props: {
   /** Muda quando o nome pode ter mudado em outra tela. */
   versao?: string;
   aoMudar?: () => Promise<unknown>;
+  aoCarregar?: (conta: Conta) => void;
+  /** Para abrir de outro lugar da tela. */
+  aberta: boolean;
+  setAberta: (aberta: boolean) => void;
   children?: ReactNode;
 }) {
-  const { usuario, versao } = props;
+  const { usuario, versao, aberta, setAberta, aoCarregar } = props;
   const [conta, setConta] = useState<Conta | null>(null);
-  const [aberta, setAberta] = useState(false);
-  const carregar = useCallback(() => chamar<Conta>("minha_conta").then(setConta, () => {}), []);
+  const carregar = useCallback(() => chamar<Conta>("minha_conta").then((c) => {
+    setConta(c);
+    aoCarregar?.(c);
+  }, () => {}), [aoCarregar]);
   useEffect(() => void carregar(), [carregar, usuario, versao]);
 
   return (

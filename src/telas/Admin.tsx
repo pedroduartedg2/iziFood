@@ -24,6 +24,7 @@ const ROTULO = { pendente: "Esperando aprovação", aprovado: "Aprovado", bloque
 
 /** Quem opera o iziFood aprova ou bloqueia lojas e entregadores. */
 export function Admin({ usuario }: { usuario: string }) {
+  const [contaAberta, setContaAberta] = useState(false);
   const [lista, setLista] = useState<Cadastro[] | null>(null);
   const [erro, setErro] = useState("");
   const [busca, setBusca] = useState("");
@@ -121,7 +122,7 @@ export function Admin({ usuario }: { usuario: string }) {
             ))}
           </nav>
         )}
-        <BotaoConta usuario={usuario} papeis={lista ? ["Administra o iziFood"] : []}>
+        <BotaoConta usuario={usuario} papeis={lista ? ["Administra o iziFood"] : []} aberta={contaAberta} setAberta={setContaAberta}>
           <Link className="botao secundario" to="/painel">Ir para o meu painel</Link>
         </BotaoConta>
       </header>

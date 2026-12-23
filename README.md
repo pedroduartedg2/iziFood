@@ -23,6 +23,8 @@ O cliente pede pelo catálogo da loja, a loja aceita e chama um entregador, e o 
 | `entregue` ou `nao_entregue` | entregador encerra | loja |
 | `cancelado` | loja cancela, até a coleta | entregador |
 
+Quem escolhe buscar na loja não paga taxa nem passa por entregador: a loja marca "Pronto para retirar", o cliente é avisado, e ela encerra em "Cliente retirou". A loja liga a retirada em Entrega e retirada.
+
 Pedido do catálogo espera a loja aceitar ou recusar. Até lá, o cliente pode cancelar, e o painel aberto toca de tempos em tempos.
 
 Quem pediu pode ligar os avisos na página do pedido, sem conta, e recebe o andamento com o app fechado. O aparelho sai do banco quando o pedido termina.
@@ -39,13 +41,16 @@ Antes de aceitar, o entregador vê só a loja, o bairro, a taxa e a forma de pag
 - **Unidades:** um login cuida de várias. Cada unidade tem endereço, pedidos, link e fatura próprios, e pode nascer com o cardápio copiado.
 - **Equipe:** opcional. O padrão é só o dono. Atendente cuida dos pedidos, abre a loja e marca produto em falta. Gerente também muda cardápio e preços. Chave Pix, equipe e cobrança são só do dono.
 - **Vendas:** em Histórico, dono e gerente veem hoje, 7 dias e o mês, com o total por dia e os produtos que mais saem. Conta o que foi entregue, no fuso da loja. Atendente vê só o dia.
+- **Cupons:** dono e gerente criam um código com desconto em porcentagem ou em reais, com mínimo, prazo e limite de usos opcionais. O desconto é só nos produtos, e o banco confere tudo de novo na hora do pedido. Pedido cancelado devolve o uso.
+- **Avaliações:** depois da entrega, quem pediu dá de 1 a 5 estrelas na página do pedido, por até 30 dias. A média e os comentários ficam em Histórico, só para a loja.
+- **Comanda:** o ícone de impressora no pedido abre a impressão do aparelho, com letras grandes, para papel de 58 ou 80 mm.
 - **Entregadores fixos:** entram por convite e a loja escolhe, em cada pedido, se chama os dela ou todos da cidade.
 
 ## Cobrança das lojas
 
 Em `/admin`, na aba Cobrança, você define comissão, mensalidade ou as duas. Tudo começa em zero.
 
-- A comissão é sobre os produtos de pedidos do catálogo entregues. Taxa de entrega e pedidos registrados à mão não entram.
+- A comissão é sobre os produtos de pedidos do catálogo entregues ou retirados, já com o desconto do cupom. Taxa de entrega e pedidos registrados à mão não entram.
 - Loja nova tem um período grátis, contado da aprovação. A mensalidade começa no primeiro mês inteiro depois dele.
 - A fatura fecha sozinha na virada do mês. A loja paga por Pix na sua chave e toca em "Já paguei", e você confirma.
 - Passado o vencimento mais a tolerância, o catálogo da loja fecha até ela pagar.
@@ -94,6 +99,8 @@ Entregador só aparece para aprovar depois de completar o cadastro: CNH (moto e 
 ## Conta de cada pessoa
 
 O botão no canto do topo mostra quem entrou. Ali a pessoa muda nome, foto e senha, sai ou exclui a conta. O nome vale na equipe das lojas e no perfil de entregador. A foto fica no bucket público `pessoas`, com endereço aleatório, e só a própria pessoa troca ou apaga.
+
+Enquanto está com o pedido, a foto do entregador aparece para quem pediu. Em Histórico, ele vê os ganhos de hoje, dos últimos 7 dias e do mês.
 
 ## Quem esqueceu a senha
 

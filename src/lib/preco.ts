@@ -1,5 +1,5 @@
 import type { ItemSacola } from "./aparelho";
-import type { Cardapio, Produto } from "./tipos";
+import type { Cardapio, Cupom, Produto } from "./tipos";
 
 /** Preço de uma unidade com as opções escolhidas, ou null se algo saiu do cardápio. O banco refaz esta conta. */
 export function precoDoItem(
@@ -24,6 +24,14 @@ export function precoDoItem(
 export function taxaDoBairro(loja: Pick<Cardapio, "bairros" | "taxa_centavos">, bairro: string): number | null {
   if (!loja.bairros.length) return loja.taxa_centavos;
   return loja.bairros.find((b) => b.nome === bairro)?.preco_centavos ?? null;
+}
+
+export type CupomUsado = Pick<Cupom, "codigo" | "tipo" | "valor" | "minimo_centavos">;
+
+/** O desconto é só nos produtos, sem contar a entrega. Meio centavo fica para a loja, como no banco. */
+export function descontoDoCupom(cupom: CupomUsado | null, subtotal: number) {
+  if (!cupom || subtotal < cupom.minimo_centavos) return 0;
+  return cupom.tipo === "valor" ? cupom.valor : Math.floor((subtotal * cupom.valor) / 100);
 }
 
 export const descreverOpcoes = (item: Pick<ItemSacola, "tamanho" | "adicionais">) =>

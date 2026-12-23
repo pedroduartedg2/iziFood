@@ -30,8 +30,8 @@ export function ApagarDados() {
       {aberta && restam === null && (
         <Janela espacada titulo="Apagar meus dados" aoFechar={() => setAberta(false)}>
           <p>
-            Seu nome, celular, endereço e observações saem dos pedidos já encerrados que você fez neste aparelho. A loja
-            fica só com os itens e o valor.
+            Seu nome, celular, endereço, observações e comentários saem dos pedidos já encerrados que você fez neste aparelho. A loja
+            fica só com os itens, o valor e a nota.
           </p>
           <p>Você deixa de ver esses pedidos, e não dá para desfazer. Se ainda precisa resolver algo com a loja, faça isso antes.</p>
           {erro && <p className="erro" role="alert">{erro}</p>}

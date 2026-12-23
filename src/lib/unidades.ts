@@ -33,6 +33,7 @@ export async function copiarCatalogo(loja: Loja, produtos: Produto[], para: Perf
     taxa_centavos: loja.taxa_centavos,
     minimo_centavos: loja.minimo_centavos,
     horarios: loja.horarios,
+    retirada: loja.retirada,
     chave_pix: loja.chave_pix,
     logo: await copiarFoto(loja.logo, para.id),
   });
