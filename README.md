@@ -89,7 +89,7 @@ As regras ficam em `supabase/migrations`. O app nunca escreve direto em `pedidos
 5. Publique a pasta `dist` (gerada por `npm run build`) em qualquer hospedagem estática com HTTPS.
 6. No Supabase, em Authentication > URL Configuration, coloque em Site URL o endereço publicado com `/painel` no final e, em Redirect URLs, o mesmo endereço com `/**`.
 
-A hospedagem precisa devolver `index.html` para qualquer caminho. Para Vercel e Netlify isso já está configurado no repositório. O endereço oficial é `https://izifood.app`; o `vercel.json` leva quem abre `izifood.vercel.app` para a mesma página no novo. Ele precisa estar ligado na Vercel e liberado no Supabase (Authentication > URL Configuration) antes de este redirecionamento ir para produção.
+A hospedagem precisa devolver `index.html` para qualquer caminho. Para Vercel e Netlify isso já está configurado no repositório. O endereço oficial é `https://izifood.app`, ligado na Vercel e liberado no Supabase (Authentication > URL Configuration). `izifood.vercel.app` continua abrindo o mesmo app.
 
 O e-mail padrão do Supabase só chega para quem é da equipe do projeto. Para outras pessoas criarem conta, configure um SMTP próprio em Authentication ou, só para testar, desligue a confirmação de e-mail.
 

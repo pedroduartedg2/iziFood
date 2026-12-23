@@ -2,14 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "outputDirectory": "dist",
-  "redirects": [
-    {
-      "source": "/:caminho*",
-      "has": [{ "type": "host", "value": "izifood.vercel.app" }],
-      "destination": "https://izifood.app/:caminho*",
-      "permanent": false
-    }
-  ],
   "rewrites": [
     {
       "source": "/:slug([a-z0-9-]+)",
