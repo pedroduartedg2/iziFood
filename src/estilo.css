@@ -291,6 +291,8 @@ button.linha { width: 100%; text-align: left; align-items: center; }
 .cupom-gestao { display: grid; grid-template-columns: 1fr auto; align-items: center; }
 .cupom-gestao .atalhos { grid-column: 1 / -1; justify-content: space-between; }
 
+.localizacao { display: grid; gap: 4px; }
+.localizacao .botao { justify-self: start; width: auto; padding-inline: 4px; }
 .marcado { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--marca); }
 .marcado svg { width: 20px; flex: none; }
 .fidelidade { display: grid; gap: 8px; padding: 14px 16px; border-radius: 12px; background: var(--lilas); }

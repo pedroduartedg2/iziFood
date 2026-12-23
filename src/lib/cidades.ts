@@ -2,6 +2,31 @@
 export const chaveCidade = (cidade: string, uf: string) =>
   `${cidade.trim().normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${uf.trim().toLowerCase()}`;
 
+/** Latitude e longitude. */
+export type Ponto = [number, number];
+
+/** Mais longe que isso, é melhor a pessoa escolher. */
+const LONGE_KM = 100;
+
+const rad = (graus: number) => (graus * Math.PI) / 180;
+function distancia([lat1, lon1]: Ponto, [lat2, lon2]: Ponto) {
+  const a = Math.sin(rad(lat2 - lat1) / 2) ** 2
+    + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lon2 - lon1) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(a));
+}
+
+/** Das cidades dadas, a mais perto do ponto. null: nenhuma por perto. */
+export function maisPerto(aqui: Ponto, chaves: string[], coordenadas: Record<string, Ponto>) {
+  let menor = LONGE_KM;
+  let perto: string | null = null;
+  for (const chave of chaves) {
+    const ponto = coordenadas[chave];
+    const km = ponto ? distancia(aqui, ponto) : Infinity;
+    if (km < menor) [menor, perto] = [km, chave];
+  }
+  return perto;
+}
+
 export interface Local {
   cidade: string;
   uf: string;
@@ -17,4 +42,33 @@ export async function ondeEstou(cidades: string[] = []): Promise<Local | null> {
   } catch {
     return null; // sem isso, a pessoa escolhe na lista
   }
+}
+
+export const temLocalizacao = () => "geolocation" in navigator;
+
+/** "granted" usa sem perguntar, "prompt" abre a pergunta do navegador. */
+export async function permissaoDeLocalizacao(): Promise<PermissionState> {
+  if (!temLocalizacao()) return "denied";
+  try {
+    return (await navigator.permissions.query({ name: "geolocation" })).state;
+  } catch {
+    return "prompt"; // Safari antigo não responde
+  }
+}
+
+/**
+ * A cidade mais perto pela localização do aparelho, entre as dadas ou entre todas do Brasil.
+ * A conta é feita aqui mesmo: a localização não sai do aparelho.
+ */
+export async function cidadePeloAparelho(chaves?: string[]): Promise<string | null> {
+  const posicao = await new Promise<GeolocationPosition>((certo, errado) =>
+    navigator.geolocation.getCurrentPosition(certo, errado, { timeout: 15_000, maximumAge: 600_000 }),
+  ).catch((erro: GeolocationPositionError) => {
+    throw new Error(erro.code === 1
+      ? "A localização está bloqueada para este site. Escolha a cidade na lista."
+      : "Não conseguimos achar sua localização. Escolha a cidade na lista.");
+  });
+  const { COORDENADAS } = await import("./coordenadas");
+  const { latitude, longitude } = posicao.coords;
+  return maisPerto([latitude, longitude], chaves ?? Object.keys(COORDENADAS), COORDENADAS);
 }

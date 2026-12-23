@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { chaveCidade, ondeEstou } from "../lib/cidades";
 import { Campo } from "./Base";
+import { BotaoLocalizacao } from "./BotaoLocalizacao";
 
 const UFS = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
 
@@ -11,7 +12,8 @@ export function CampoCidade({ inicial }: { inicial?: { cidade?: string; uf?: str
   const [uf, setUf] = useState(inicial?.uf ?? "");
   const [cidade, setCidade] = useState(inicial?.cidade ?? "");
   const [lista, setLista] = useState<Lista | "falhou" | null>(null);
-  const [achada, setAchada] = useState(false);
+  /** De onde veio a cidade, quando não foi a pessoa que escolheu. */
+  const [origem, setOrigem] = useState<"acesso" | "aparelho" | null>(null);
   const mexeu = useRef(false);
 
   useEffect(() => {
@@ -26,7 +28,7 @@ export function CampoCidade({ inicial }: { inicial?: { cidade?: string; uf?: str
       if (mexeu.current) return; // quem já começou a escolher não perde a escolha
       setUf(local.uf);
       setCidade(local.cidade);
-      setAchada(true);
+      setOrigem("acesso");
     });
     return () => { vale = false; };
   }, [semInicio]);
@@ -44,7 +46,7 @@ export function CampoCidade({ inicial }: { inicial?: { cidade?: string; uf?: str
               mexeu.current = true;
               setUf(e.target.value);
               setCidade("");
-              setAchada(false);
+              setOrigem(null);
             }}>
               <option value="" disabled>UF</option>
               {UFS.map((u) => <option key={u}>{u}</option>)}
@@ -56,14 +58,27 @@ export function CampoCidade({ inicial }: { inicial?: { cidade?: string; uf?: str
             <input id={id} name="cidade" value={cidade} onChange={(e) => setCidade(e.target.value)} minLength={2} maxLength={80} required />
           ) : (
             <select id={id} name="cidade" value={escolhida} required disabled={!uf || !lista}
-              onChange={(e) => { setCidade(e.target.value); setAchada(false); }}>
+              onChange={(e) => {
+                mexeu.current = true;
+                setCidade(e.target.value);
+                setOrigem(null);
+              }}>
               <option value="" disabled>{uf ? "Escolha a cidade" : "Escolha o estado antes"}</option>
               {cidades.map((c) => <option key={c}>{c}</option>)}
             </select>
           )}
         </Campo>
       </div>
-      {achada && escolhida && <small>Preenchemos pelo local do seu acesso. Confira se está certo.</small>}
+      {origem && escolhida && <small>Preenchemos pela sua localização. Confira se está certo.</small>}
+      {semInicio && lista !== "falhou" && (origem === "acesso" || !escolhida) && (
+        <BotaoLocalizacao semNada="Não achamos sua cidade. Escolha na lista."
+          aoAchar={(chave) => {
+            mexeu.current = true;
+            setUf(chave.slice(-2).toUpperCase());
+            setCidade(chave.slice(0, -3));
+            setOrigem("aparelho");
+          }} />
+      )}
     </div>
   );
 }

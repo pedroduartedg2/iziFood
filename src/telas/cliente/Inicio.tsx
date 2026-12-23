@@ -1,11 +1,12 @@
 import { ChevronRight } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Campo, Carregando, LinksLegais, Marca, Vazio } from "../../componentes/Base";
+import { BotaoLocalizacao } from "../../componentes/BotaoLocalizacao";
 import { Foto } from "../../componentes/Foto";
 import { mensagem } from "../../lib/acompanhamento";
-import { gravarCidade, lerCidade, lerPedidos } from "../../lib/aparelho";
-import { ondeEstou } from "../../lib/cidades";
+import { gravarCidade, jaPediuLocal, lembrarQuePediu, lerCidade, lerPedidos } from "../../lib/aparelho";
+import { cidadePeloAparelho, ondeEstou, permissaoDeLocalizacao } from "../../lib/cidades";
 import { quando, reais } from "../../lib/formato";
 import { chamar } from "../../lib/supabase";
 import { type Acompanhamento, finalizado, type LojaResumo } from "../../lib/tipos";
@@ -23,8 +24,9 @@ export function Inicio() {
   const [erro, setErro] = useState("");
   const [busca, setBusca] = useState("");
   const [cidade, setCidade] = useState(lerCidade);
-  /** A cidade veio do local do acesso, e não de uma escolha. */
-  const [achada, setAchada] = useState(false);
+  /** De onde veio a cidade, quando não foi a pessoa que escolheu. */
+  const [origem, setOrigem] = useState<"acesso" | "aparelho" | null>(null);
+  const escolheu = useRef(false);
   const [pedidos] = useState(() => lerPedidos().slice(0, 3));
   const [situacoes, setSituacoes] = useState<Record<string, Acompanhamento | null>>({});
 
@@ -45,18 +47,32 @@ export function Inicio() {
     .sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
   const escolhida = cidades.some(([chave]) => chave === cidade) ? cidade! : "";
 
-  // Enquanto a pessoa não escolhe, a cidade é a do local do acesso.
-  const procurar = cidade === null || (cidade && !escolhida) ? cidades.map(([chave]) => chave).join(",") : "";
+  // Enquanto a pessoa não escolhe, a cidade vem do local do acesso, que é aproximado, e depois da
+  // localização do aparelho, se ela permitir. Com uma cidade só, não vale a pena perguntar.
+  const comLoja = cidades.map(([chave]) => chave).join(",");
   useEffect(() => {
-    if (!procurar) return;
+    const chaves = comLoja.split(",");
+    const salva = lerCidade();
+    if (!comLoja || salva === "" || (salva && chaves.includes(salva))) return;
     let vale = true;
-    void ondeEstou(procurar.split(",")).then((local) => {
-      if (!vale || !local?.perto) return;
+    let precisa = false;
+    void ondeEstou(chaves).then((local) => {
+      if (!vale || precisa || escolheu.current || !local?.perto) return;
       setCidade(local.perto);
-      setAchada(true);
+      setOrigem("acesso");
     });
+    void permissaoDeLocalizacao().then(async (permissao) => {
+      if (!vale || chaves.length < 2 || permissao === "denied" || (permissao === "prompt" && jaPediuLocal())) return;
+      lembrarQuePediu();
+      const chave = await cidadePeloAparelho(chaves);
+      precisa = true;
+      if (!vale || escolheu.current) return;
+      setCidade(chave);
+      setOrigem("aparelho");
+    }).catch(() => {}); // não permitiu: fica a aproximada
     return () => { vale = false; };
-  }, [procurar]);
+  }, [comLoja]);
+
   const visiveis = (lojas ?? []).filter(
     (l) =>
       (!escolhida || l.cidade_chave === escolhida) &&
@@ -92,19 +108,29 @@ export function Inicio() {
         <h1>O que vamos pedir hoje?</h1>
         <div className="busca">
           {cidades.length > 0 && (
-            <Campo rotulo="Sua cidade" dica={achada && escolhida ? "Escolhemos pelo local do seu acesso. Se não for a sua, troque aqui." : undefined}>
+            <Campo rotulo="Sua cidade" dica={origem && escolhida ? "Escolhemos pela sua localização. Se não for a sua, troque aqui." : undefined}>
               {(id) => (
                 <select id={id} value={escolhida}
                   onChange={(e) => {
                     setCidade(e.target.value);
                     gravarCidade(e.target.value);
-                    setAchada(false);
+                    setOrigem(null);
+                    escolheu.current = true;
                   }}>
                   <option value="">Todas as cidades</option>
                   {cidades.map(([chave, nome]) => <option key={chave} value={chave}>{nome}</option>)}
                 </select>
               )}
             </Campo>
+          )}
+          {cidades.length > 1 && (origem === "acesso" || !escolhida) && (
+            <BotaoLocalizacao cidades={cidades.map(([chave]) => chave)} semNada="Ainda não temos lojas perto de você."
+              aoAchar={(chave) => {
+                escolheu.current = true;
+                setCidade(chave);
+                gravarCidade(chave);
+                setOrigem("aparelho");
+              }} />
           )}
           <input type="search" placeholder="Buscar loja ou tipo de comida" aria-label="Buscar loja" value={busca}
             onChange={(e) => setBusca(e.target.value)} />

@@ -180,12 +180,12 @@ export function Privacidade() {
             <li><b>De quem cuida de uma loja:</b> e-mail, senha, nome, telefone e endereço da loja, cardápio, fotos, chave Pix e faturas.</li>
             <li><b>De quem entrega:</b> e-mail, senha, nome, celular, cidade, veículo, placa, CNH (número, categoria e validade), contato de emergência, se está online e as entregas feitas. Se quiser, também o CNPJ do MEI e o seguro.</li>
             <li><b>Se quiser:</b> sua foto, para aparecer na sua conta e, se você entrega, para quem pediu ver quem está levando.</li>
-            <li><b>Do aparelho:</b> endereço IP e tipo de navegador, nos registros de segurança dos servidores. Pelo endereço IP descobrimos a cidade aproximada, para já mostrar as lojas de perto. Ela não fica guardada. Se você ativar os avisos, também o código que permite enviar a notificação.</li>
+            <li><b>Do aparelho:</b> endereço IP e tipo de navegador, nos registros de segurança dos servidores. Pelo endereço IP descobrimos a cidade aproximada, para já mostrar as lojas de perto. Ela não fica guardada. Se você permitir, usamos também a localização do aparelho para acertar a cidade: a conta é feita nele, e a localização não é enviada para nós. Se você ativar os avisos, também o código que permite enviar a notificação.</li>
           </ul>
         )],
         ["O que não coletamos", (
           <p>
-            Não pedimos sua localização por GPS, não guardamos dados de cartão e não usamos rastreadores nem anúncios.
+            Não acompanhamos onde você está, não guardamos dados de cartão e não usamos rastreadores nem anúncios.
           </p>
         )],
         ["Para que usamos", (
@@ -242,7 +242,7 @@ export function Privacidade() {
             </ul>
             <p>
               Você também pode pedir para ver, corrigir, levar ou apagar seus dados, saber com quem foram compartilhados e retirar
-              uma permissão. As notificações você desliga nas configurações do aparelho. Respondemos em até 15 dias. Para
+              uma permissão. As notificações e a localização você desliga nas configurações do aparelho. Respondemos em até 15 dias. Para
               proteger você, podemos confirmar que o pedido é seu antes de atender.
             </p>
           </>

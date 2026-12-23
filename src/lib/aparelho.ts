@@ -70,6 +70,10 @@ export const gravarConvite = (token: string) => gravar("convite", token);
 export const lerAcesso = () => ler("acesso", "");
 export const gravarAcesso = (id: string) => gravar("acesso", id);
 
+/** O navegador só pergunta da localização sozinho uma vez. Depois, só no botão. */
+export const jaPediuLocal = () => ler("pediu-local", false);
+export const lembrarQuePediu = () => gravar("pediu-local", true);
+
 /** null: a pessoa ainda não escolheu. "": quer ver todas. */
 export const lerCidade = () => ler<string | null>("cidade", null);
 export const gravarCidade = (chave: string) => gravar("cidade", chave);
