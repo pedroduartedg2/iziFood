@@ -68,7 +68,7 @@ export function JanelaPlano(props: { plano: Plano; aoFechar: () => void; recarre
             : `Você paga ${descreverPrecos(plano)}.`}
         </p>
         {plano.comissao_bps > 0 && (
-          <small>A conta é só sobre os produtos entregues. Taxa de entrega e pedidos que você registra à mão não entram.</small>
+          <small>A conta é só sobre os produtos entregues. Taxa de entrega e pedidos que você registra à mão ou no balcão não entram.</small>
         )}
         {!plano.gratis_ate && plano.comissao_bps > 0 && (
           <dl className="contas">

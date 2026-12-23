@@ -18,6 +18,10 @@ function Contato({ nome, telefone }: { nome: string; telefone: string }) {
 
 export function cobranca(p: Pedido): { texto: string; cobrar: boolean } {
   const valor = p.cliente ? ` ${reais(p.cliente.valor_centavos)}` : "";
+  if (p.origem === "balcao") {
+    if (!p.pago_em) return { texto: `Falta receber${valor}`, cobrar: true };
+    return { texto: `Pago ${p.pagamento === "dinheiro" ? "em dinheiro" : p.pagamento === "pix" ? "com Pix" : "no cartão"}`, cobrar: false };
+  }
   if (p.pagamento === "cartao") return { texto: `Cobrar${valor} no cartão`, cobrar: true };
   if (p.pagamento === "dinheiro") {
     const troco = p.cliente?.troco_centavos ? p.cliente.troco_centavos - p.cliente.valor_centavos : 0;
@@ -65,7 +69,7 @@ export function CartaoLoja(props: { pedido: Pedido; online: Online | null; aoImp
         </div>
         <div className="taxa">
           <b>{reais(cliente.valor_centavos)}</b>
-          <small>{p.retirada ? "retirada" : `entrega ${reais(p.taxa_centavos)}`}</small>
+          <small>{p.origem === "balcao" ? "balcão" : p.retirada ? "retirada" : `entrega ${reais(p.taxa_centavos)}`}</small>
         </div>
         <button className="icone" aria-label={`Imprimir pedido nº ${p.numero}`} onClick={props.aoImprimir}><Printer /></button>
       </header>
@@ -75,13 +79,13 @@ export function CartaoLoja(props: { pedido: Pedido; online: Online | null; aoImp
       {cliente.desconto_centavos > 0 && (
         <p className="cobranca">Cupom {cliente.cupom}, {reais(cliente.desconto_centavos)} de desconto já no total</p>
       )}
-      {p.pagamento === "pix"
+      {p.pagamento === "pix" && p.origem !== "balcao"
         ? <p className={p.pix_informado_em && !p.pix_confirmado_em ? "cobranca cobrar" : "cobranca"}>{situacaoPix(p)}</p>
         : <Cobranca pedido={p} />}
       <div className="pessoa">
         <div>
           <b>{cliente.nome}</b>
-          <span>{p.retirada ? "Vai buscar no balcão" : cliente.endereco}{cliente.complemento && ` (${cliente.complemento})`}</span>
+          <span>{p.origem === "balcao" ? "Pediu no balcão" : p.retirada ? "Vai buscar no balcão" : cliente.endereco}{cliente.complemento && ` (${cliente.complemento})`}</span>
         </div>
         {cliente.telefone && <Contato nome={cliente.nome} telefone={cliente.telefone} />}
       </div>
@@ -168,7 +172,7 @@ export function LinhaHistorico({ pedido: p, papel }: { pedido: Pedido; papel: Pe
         <b>{empresa ? (p.cliente?.nome ?? p.destino_bairro) : `${p.loja_nome} → ${p.destino_bairro}`}</b>
         <small>
           nº {p.numero}, {quando(p.atualizado_em)}
-          {empresa && (p.retirada ? ", retirada" : p.entregador_nome && `, com ${p.entregador_nome}`)}
+          {empresa && (p.origem === "balcao" ? ", balcão" : p.retirada ? ", retirada" : p.entregador_nome && `, com ${p.entregador_nome}`)}
           {empresa && p.cliente?.nota && <span className="nota"> <Star aria-hidden /> {p.cliente.nota}<span className="so-leitor"> de 5</span></span>}
         </small>
       </div>

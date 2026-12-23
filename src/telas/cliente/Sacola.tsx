@@ -3,10 +3,10 @@ import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useStat
 import { useNavigate } from "react-router";
 import { Aceite, BotaoAcao, Campo, Janela } from "../../componentes/Base";
 import { CampoDinheiro, CampoTelefone, Escolha } from "../../componentes/Campos";
-import { Quantidade } from "../../componentes/Quantidade";
+import { ListaDeItens } from "../../componentes/ListaDeItens";
 import { gravarCliente, gravarPremio, type ItemSacola, lembrarPedido, lerCliente, lerPremio } from "../../lib/aparelho";
 import { formatarTelefone, marcado, paraCentavos, reais, telefoneValido } from "../../lib/formato";
-import { type CupomUsado, descontoDoCupom, descreverOpcoes, precoDoItem, taxaDoBairro } from "../../lib/preco";
+import { type CupomUsado, descontoDoCupom, precoDoItem, taxaDoBairro } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
 import type { Cardapio } from "../../lib/tipos";
 import { podePedir, textoFechada } from "./PaginaLoja";
@@ -290,28 +290,7 @@ export function ItensDaSacola(props: {
   const falta = loja.minimo_centavos - subtotal;
   return (
     <>
-      <ul className="itens-sacola">
-        {itens.map((item, indice) => {
-          const nome = produtos.get(item.produto_id)?.nome;
-          if (!nome) return null;
-          const detalhes = [descreverOpcoes(item), item.observacao].filter(Boolean).join(". ");
-          return (
-            <li key={`${item.produto_id}-${detalhes}`}>
-              <div>
-                <b>{nome}</b>
-                {detalhes && <small>{detalhes}</small>}
-                <span>{reais(preco(item) * item.quantidade)}</span>
-              </div>
-              <Quantidade valor={item.quantidade} minimo={0} nome={nome}
-                aoMudar={(n) =>
-                  props.mudarItens(
-                    n ? itens.map((x, i) => (i === indice ? { ...x, quantidade: n } : x)) : itens.filter((_, i) => i !== indice),
-                  )
-                } />
-            </li>
-          );
-        })}
-      </ul>
+      <ListaDeItens produtos={loja.produtos} itens={itens} mudarItens={props.mudarItens} />
       <dl className="contas"><div><dt>Subtotal</dt><dd>{reais(subtotal)}</dd></div></dl>
       <div className="acoes">
         {falta > 0 && <p className="faixa">Faltam {reais(falta)} para o pedido mínimo.</p>}

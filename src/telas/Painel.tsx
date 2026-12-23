@@ -1,16 +1,17 @@
-import { Bell, BellRing, Check, ClipboardList, History, Plus, Store, UserRound, Utensils } from "lucide-react";
+import { Bell, BellRing, Check, ClipboardList, HandCoins, History, Plus, Store, UserRound, Utensils } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { BotaoAcao, Carregando, Janela, Marca, Vazio, LinksLegais } from "../componentes/Base";
 import { Comanda, marcarImpressos, useImpressao, useImpressaoAutomatica } from "../componentes/Comanda";
 import { CartaoEntregador, CartaoLoja, cobranca, LinhaHistorico, type Online } from "../componentes/CartaoPedido";
-import { gravarImpressao, lerImpressao } from "../lib/aparelho";
+import { gravarImpressao, gravarNoBalcao, lerImpressao, lerNoBalcao } from "../lib/aparelho";
 import { ehHoje, quando, reais } from "../lib/formato";
 import { registrarAparelho, situacaoNotificacao, tocar } from "../lib/notificacoes";
 import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
 import { type Acesso, type Conta, type Fixo, finalizado, paraDepois, type Pedido, type Plano, ROTULO_PAPEL } from "../lib/tipos";
 import { useCatalogo } from "../lib/useCatalogo";
 import { useDados } from "../lib/useDados";
+import { Balcao, Receber } from "./Balcao";
 import { BotaoConta } from "./Conta";
 import { FormDocumentos, useDocumentos } from "./Documentos";
 import { FormPerfil } from "./FormPerfil";
@@ -21,7 +22,7 @@ import { Planilha } from "./Planilha";
 import { JanelaPlano } from "./Plano";
 import { Avaliacoes, Ganhos, Vendas } from "./Vendas";
 
-type Aba = "pedidos" | "catalogo" | "historico" | "perfil";
+type Aba = "pedidos" | "balcao" | "catalogo" | "historico" | "perfil";
 
 interface Confirmacao {
   titulo: string;
@@ -40,7 +41,8 @@ export function Painel(props: {
 }) {
   const { usuario, acesso, acessos, abrir, recarregar } = props;
   const { perfil, papel } = acesso;
-  const [aba, setAba] = useState<Aba>("pedidos");
+  const [aba, setAba] = useState<Aba>(() => (lerNoBalcao() ? "balcao" : "pedidos"));
+  const [recebendo, setRecebendo] = useState<Pedido | null>(null);
   const [avisosAbertos, setAvisosAbertos] = useState(false);
   const [criando, setCriando] = useState(false);
   const [confirmacao, setConfirmacao] = useState<Confirmacao | null>(null);
@@ -88,6 +90,8 @@ export function Painel(props: {
   });
   const empresa = perfil.tipo === "empresa";
   useImpressaoAutomatica(empresa && imprimeSozinha, pedidos, comanda, imprimir);
+  const temBalcao = empresa && perfil.situacao === "aprovado" && Boolean(catalogo.loja) && catalogo.produtos.length > 0;
+  const atual = aba === "balcao" && !temBalcao ? "pedidos" : aba;
   const naoLidos = avisos.filter((a) => !a.lido_em).length;
 
   useEffect(() => {
@@ -131,6 +135,7 @@ export function Painel(props: {
     .sort((a, b) => Number(Boolean(a.confirmado_em)) - Number(Boolean(b.confirmado_em)));
   const marcados = ativos.filter(paraDepois).sort((a, b) => a.agendado_para!.localeCompare(b.agendado_para!));
   const novos = Object.values(novosPorUnidade).reduce((soma, n) => soma + n, 0);
+  const aguardando = empresa ? (novosPorUnidade[perfil.id] ?? 0) : 0;
   const outrasComNovos = acessos.filter((a) => a.perfil.id !== perfil.id && novosPorUnidade[a.perfil.id]);
 
   // Um toque só passa batido na correria da cozinha: repete até a loja responder.
@@ -177,10 +182,12 @@ export function Painel(props: {
       );
     }
     if (p.status === "coletado") return null;
+    const balcao = p.origem === "balcao";
     const cancelamento = cancelar(
       "Cancelar pedido",
       `Cancelar o pedido nº ${p.numero}?`,
-      p.pix_confirmado_em
+      balcao ? (p.pago_em ? `Lembre de devolver ${valor}.` : "Ele sai da lista e não conta nas vendas.")
+        : p.pix_confirmado_em
         ? `Lembre de devolver o Pix de ${valor} para ${p.cliente?.nome}.`
         : p.entregador_nome ? `${p.entregador_nome} será avisado na hora.` : "O cliente é avisado na hora.",
     );
@@ -208,15 +215,16 @@ export function Painel(props: {
         )}
         {p.retirada && !faltaPix && !depois && (p.pronto ? (
           <button className="botao principal" onClick={() => {
+            if (balcao && !p.pago_em) return setRecebendo(p);
             const { texto, cobrar } = cobranca(p);
             setConfirmacao({
-              titulo: `Entregou para ${p.cliente?.nome}?`,
+              titulo: balcao ? `Entregou o pedido nº ${p.numero}?` : `Entregou para ${p.cliente?.nome}?`,
               texto: cobrar ? `${texto}. Só confirme depois de receber.` : "O pedido já está pago.",
               botao: "Sim, entreguei",
               acao: () => executar("entregar_no_balcao", id),
             });
           }}>
-            Cliente retirou
+            {balcao && !p.pago_em ? "Receber e entregar" : "Cliente retirou"}
           </button>
         ) : <BotaoAcao classe="principal" acao={() => executar("marcar_pronto", id)}>Pronto para retirar</BotaoAcao>)}
         {recebido && !faltaPix && !p.retirada && !depois && (
@@ -490,15 +498,18 @@ export function Painel(props: {
         <nav aria-label="Principal">
           {([
             ["pedidos", empresa ? "Pedidos" : "Entregas", ClipboardList],
+            ...(temBalcao ? ([["balcao", "Balcão", HandCoins]] as const) : []),
             ...(empresa ? ([["catalogo", "Catálogo", Utensils]] as const) : []),
             ["historico", "Histórico", History],
             ["perfil", empresa ? "Loja" : "Perfil", empresa ? Store : UserRound],
           ] as const).map(([valor, nome, Icone]) => (
-            <button key={valor} aria-current={aba === valor ? "page" : undefined} onClick={() => {
+            <button key={valor} aria-current={atual === valor ? "page" : undefined} onClick={() => {
               setAba(valor);
+              if (temBalcao && (valor === "balcao" || valor === "pedidos")) gravarNoBalcao(valor === "balcao");
               window.scrollTo(0, 0);
             }}>
               <Icone /> {nome}
+              {valor === "pedidos" && aguardando > 0 && <em>{aguardando}<span className="so-leitor"> esperando resposta</span></em>}
             </button>
           ))}
         </nav>
@@ -562,10 +573,13 @@ export function Painel(props: {
           <p className="faixa">Para receber avisos no iPhone, toque em Compartilhar e em Adicionar à Tela de Início.</p>
         )}
 
-        {aba === "pedidos" && telaPedidos()}
-        {aba === "catalogo" && <MeuCatalogo acesso={acesso} catalogo={catalogo} mostrar={mostrar} />}
-        {aba === "historico" && telaHistorico()}
-        {aba === "perfil" && (
+        {atual === "pedidos" && telaPedidos()}
+        {atual === "balcao" && (
+          <Balcao perfil={perfil} loja={catalogo.loja!} catalogo={catalogo} mostrar={mostrar} aoVender={atualizar} />
+        )}
+        {atual === "catalogo" && <MeuCatalogo acesso={acesso} catalogo={catalogo} mostrar={mostrar} />}
+        {atual === "historico" && telaHistorico()}
+        {atual === "perfil" && (
           <>
             {empresa ? (
               <MinhaLoja
@@ -653,6 +667,13 @@ export function Painel(props: {
             </ul>
           ) : <Vazio titulo="Nenhum aviso ainda" />}
         </Janela>
+      )}
+
+      {recebendo && (
+        <Receber pedido={recebendo} aoFechar={() => setRecebendo(null)} aoReceber={async (p_pagamento) => {
+          await executar("entregar_no_balcao", { p_id: recebendo.id, p_pagamento });
+          setRecebendo(null);
+        }} />
       )}
 
       {confirmacao && (

@@ -70,6 +70,10 @@ export const gravarConvite = (token: string) => gravar("convite", token);
 export const lerAcesso = () => ler("acesso", "");
 export const gravarAcesso = (id: string) => gravar("acesso", id);
 
+/** O tablet do balcão já abre no balcão. */
+export const lerNoBalcao = () => ler("no-balcao", false);
+export const gravarNoBalcao = (sim: boolean) => gravar("no-balcao", sim);
+
 /** O navegador só pergunta da localização sozinho uma vez. Depois, só no botão. */
 export const jaPediuLocal = () => ler("pediu-local", false);
 export const lembrarQuePediu = () => gravar("pediu-local", true);

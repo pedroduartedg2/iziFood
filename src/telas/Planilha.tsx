@@ -9,7 +9,7 @@ interface Linha {
   numero: number;
   /** "2026-12-24T19:00", no fuso da loja. */
   quando: string;
-  origem: "manual" | "catalogo";
+  origem: keyof typeof ORIGEM;
   retirada: boolean;
   pagamento: Pagamento;
   total: number;
@@ -18,6 +18,7 @@ interface Linha {
   comissao: number;
 }
 
+const ORIGEM = { catalogo: "Link da loja", balcao: "Balcão", manual: "Anotado" };
 const PAGAMENTO: Record<Pagamento, string> = { pago: "Pago antes", dinheiro: "Dinheiro", cartao: "Cartão", pix: "Pix" };
 const COLUNAS = [
   "Data", "Hora", "Pedido", "Origem", "Tipo", "Pagamento", "Produtos", "Desconto", "Taxa de entrega", "Total", "Comissão iziFood",
@@ -26,7 +27,7 @@ const COLUNAS = [
 /** Ponto e vírgula, vírgula decimal e a marca do início: é como o Excel em português abre certo. */
 function montar(linhas: Linha[]) {
   const corpo = linhas.map((l) => [
-    dataCompleta(l.quando), l.quando.slice(11), l.numero, l.origem === "catalogo" ? "Link da loja" : "Anotado",
+    dataCompleta(l.quando), l.quando.slice(11), l.numero, ORIGEM[l.origem],
     l.retirada ? "Retirada" : "Entrega", PAGAMENTO[l.pagamento],
     ...[l.total - l.taxa + l.desconto, l.desconto, l.taxa, l.total, l.comissao].map(editavel),
   ]);

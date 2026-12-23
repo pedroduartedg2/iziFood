@@ -118,7 +118,9 @@ export interface Plano extends Precos {
 
 export interface Pedido {
   id: string;
-  origem: "manual" | "catalogo";
+  origem: "manual" | "catalogo" | "balcao";
+  /** Só no balcão. null: vai pagar quando pegar. */
+  pago_em: string | null;
   /** null enquanto a loja não aceita um pedido do catálogo. */
   confirmado_em: string | null;
   pix_informado_em: string | null;

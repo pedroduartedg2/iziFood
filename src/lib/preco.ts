@@ -36,3 +36,15 @@ export function descontoDoCupom(cupom: CupomUsado | null, subtotal: number) {
 
 export const descreverOpcoes = (item: Pick<ItemSacola, "tamanho" | "adicionais">) =>
   [item.tamanho, ...item.adicionais].filter(Boolean).join(", ");
+
+const mesmoItem = (a: ItemSacola, b: ItemSacola) =>
+  a.produto_id === b.produto_id && a.observacao === b.observacao && a.tamanho === b.tamanho &&
+  a.adicionais.join() === b.adicionais.join();
+
+/** Item igual soma na mesma linha. */
+export function somarItem(itens: ItemSacola[], novo: ItemSacola) {
+  const igual = itens.find((i) => mesmoItem(i, novo));
+  return igual
+    ? itens.map((i) => (i === igual ? { ...i, quantidade: Math.min(50, i.quantidade + novo.quantidade) } : i))
+    : [...itens, novo];
+}

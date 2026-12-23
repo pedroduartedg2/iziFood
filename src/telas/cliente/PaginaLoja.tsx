@@ -1,23 +1,19 @@
 import { ArrowLeft, Gift, ShoppingBag } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
-import { Carregando, Janela, LinksLegais, Marca, TelaMarca, Vazio } from "../../componentes/Base";
+import { Carregando, LinksLegais, Marca, TelaMarca, Vazio } from "../../componentes/Base";
+import { EscolherProduto } from "../../componentes/EscolherProduto";
 import { Foto } from "../../componentes/Foto";
-import { Quantidade } from "../../componentes/Quantidade";
 import { gravarPremio, gravarSacola, type ItemSacola, lerPedidos, lerSacola } from "../../lib/aparelho";
 import { useTema } from "../../lib/cores";
 import { reais } from "../../lib/formato";
-import { precoDoItem } from "../../lib/preco";
+import { precoDoItem, somarItem } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
 import type { Acompanhamento, Cardapio } from "../../lib/tipos";
 import { useLargo } from "../../lib/useLargo";
 import { ItensDaSacola, Sacola } from "./Sacola";
 
 type ProdutoDaLoja = Cardapio["produtos"][number];
-
-export const mesmoItem = (a: ItemSacola, b: ItemSacola) =>
-  a.produto_id === b.produto_id && a.observacao === b.observacao && a.tamanho === b.tamanho &&
-  a.adicionais.join() === b.adicionais.join();
 
 /** Fechada, mas com hora marcada, ainda dá para pedir. */
 export const podePedir = (loja: Cardapio) => loja.aberta || loja.agenda;
@@ -115,12 +111,7 @@ function Conteudo({ slug }: { slug: string }) {
   const secoes = [...new Set(loja.produtos.map((p) => p.categoria))];
 
   function adicionar(novo: ItemSacola) {
-    const igual = itens.find((i) => mesmoItem(i, novo));
-    mudarItens(
-      igual
-        ? itens.map((i) => (i === igual ? { ...i, quantidade: Math.min(50, i.quantidade + novo.quantidade) } : i))
-        : [...itens, novo],
-    );
+    mudarItens(somarItem(itens, novo));
     setEscolhido(null);
   }
 
@@ -195,72 +186,12 @@ function Conteudo({ slug }: { slug: string }) {
         </div>
       )}
       {escolhido && (
-        <EscolherProduto produto={escolhido} loja={loja} aoFechar={() => setEscolhido(null)} aoAdicionar={adicionar} />
+        <EscolherProduto produto={escolhido} aviso={loja.aberta ? undefined : textoFechada(loja)} bloqueado={!podePedir(loja)}
+          aoFechar={() => setEscolhido(null)} aoAdicionar={adicionar} />
       )}
       {sacolaAberta && (
         <Sacola loja={loja} itens={itens} mudarItens={mudarItens} recarregar={carregar} direto={largo} aoFechar={() => setSacolaAberta(false)} />
       )}
     </div>
-  );
-}
-
-function EscolherProduto(props: {
-  produto: ProdutoDaLoja;
-  loja: Cardapio;
-  aoFechar: () => void;
-  aoAdicionar: (i: ItemSacola) => void;
-}) {
-  const { produto, loja } = props;
-  const [quantidade, setQuantidade] = useState(1);
-  const [observacao, setObservacao] = useState("");
-  // Com um tamanho só não há o que escolher.
-  const [tamanho, setTamanho] = useState(produto.tamanhos.length === 1 ? produto.tamanhos[0]!.nome : null);
-  const [marcados, setMarcados] = useState<string[]>([]);
-  // Na ordem do cardápio, para "Bacon, Borda" e "Borda, Bacon" serem o mesmo item.
-  const adicionais = produto.adicionais.map((a) => a.nome).filter((n) => marcados.includes(n));
-  const preco = precoDoItem(produto, { tamanho, adicionais });
-
-  return (
-    <Janela titulo={produto.nome} aoFechar={props.aoFechar}>
-      <div className="escolher">
-        {produto.foto && <Foto caminho={produto.foto} />}
-        {produto.descricao && <p>{produto.descricao}</p>}
-        {produto.tamanhos.length > 1 && (
-          <fieldset className="opcoes">
-            <legend>Escolha o tamanho</legend>
-            {produto.tamanhos.map((t) => (
-              <label key={t.nome}>
-                <input type="radio" name="tamanho" checked={tamanho === t.nome} onChange={() => setTamanho(t.nome)} />
-                <span>{t.nome}</span><b>{reais(t.preco_centavos)}</b>
-              </label>
-            ))}
-          </fieldset>
-        )}
-        {produto.adicionais.length > 0 && (
-          <fieldset className="opcoes">
-            <legend>Quer adicionar algo?</legend>
-            {produto.adicionais.map((a) => (
-              <label key={a.nome}>
-                <input type="checkbox" checked={marcados.includes(a.nome)}
-                  onChange={(e) => setMarcados(e.target.checked ? [...marcados, a.nome] : marcados.filter((n) => n !== a.nome))} />
-                <span>{a.nome}</span><b>{a.preco_centavos ? `+ ${reais(a.preco_centavos)}` : "Grátis"}</b>
-              </label>
-            ))}
-          </fieldset>
-        )}
-        <label className="campo">
-          <span>Alguma observação?</span>
-          <input value={observacao} maxLength={140} placeholder="Ex.: sem cebola" onChange={(e) => setObservacao(e.target.value)} />
-        </label>
-        {!loja.aberta && <p className="faixa">{textoFechada(loja)}</p>}
-      </div>
-      <div className="adicionar">
-        <Quantidade valor={quantidade} minimo={1} nome={produto.nome} aoMudar={setQuantidade} />
-        <button className="botao principal" disabled={!podePedir(loja) || preco === null}
-          onClick={() => props.aoAdicionar({ produto_id: produto.id, quantidade, observacao: observacao.trim(), tamanho, adicionais })}>
-          {!podePedir(loja) ? "Loja fechada" : preco === null ? "Escolha o tamanho" : <>Adicionar <b>{reais(preco * quantidade)}</b></>}
-        </button>
-      </div>
-    </Janela>
   );
 }

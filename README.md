@@ -15,7 +15,7 @@ O cliente pede pelo catálogo da loja, a loja aceita e chama um entregador, e o 
 
 | Etapa | Quem faz | Quem é avisado |
 | --- | --- | --- |
-| `recebido` | cliente pede pelo catálogo, ou loja registra à mão | loja, se veio do catálogo |
+| `recebido` | cliente pede pelo catálogo, ou loja registra à mão ou no balcão | loja, se veio do catálogo; o resto da equipe, se veio do balcão |
 | `buscando` | loja chama entregador | entregadores online da cidade |
 | `aceito` | entregador aceita | loja |
 | `na_loja` | entregador chega para coletar | loja |
@@ -49,6 +49,7 @@ Antes de aceitar, o entregador vê só a loja, o bairro, a taxa e a forma de pag
 - **Hora marcada:** com o horário automático ligado, o cliente pode escolher um horário nos próximos 7 dias, mesmo com a loja fechada. O banco lembra a loja 50 minutos antes (`pg_cron`, a cada 5 minutos).
 - **Celular e computador:** as telas mudam de forma a partir de 960 px. No computador, a sacola fica ao lado do cardápio, os pedidos da loja viram três colunas (novos, em preparo, prontos e a caminho) e o QR Code do Pix já aparece aberto.
 - **Cartão fidelidade:** a cada tantos pedidos entregues com o mesmo celular, o cliente ganha um cupom de uso único, que entra sozinho na próxima sacola.
+- **Balcão:** para quem atende na loja. A pessoa toca nos produtos, escolhe o pagamento e o pedido vai direto para o preparo, com comanda e tudo, mesmo com o catálogo fechado. Dá para deixar para receber na hora de entregar, e o Pix mostra o QR Code com o valor. O aparelho que ficou no Balcão abre direto nele. Entra em Vendas, sem comissão nem cartão fidelidade.
 - **Planilha:** em Histórico, dono e gerente baixam os pedidos entregues de um mês em CSV, sem dados de quem pediu.
 - **Entregadores fixos:** entram por convite e a loja escolhe, em cada pedido, se chama os dela ou todos da cidade.
 
@@ -56,7 +57,7 @@ Antes de aceitar, o entregador vê só a loja, o bairro, a taxa e a forma de pag
 
 Em `/admin`, na aba Cobrança, você define comissão, mensalidade ou as duas. Tudo começa em zero.
 
-- A comissão é sobre os produtos de pedidos do catálogo entregues ou retirados, já com o desconto do cupom. Taxa de entrega e pedidos registrados à mão não entram.
+- A comissão é sobre os produtos de pedidos do catálogo entregues ou retirados, já com o desconto do cupom. Taxa de entrega e pedidos registrados à mão ou no balcão não entram.
 - Loja nova tem um período grátis, contado da aprovação. A mensalidade começa no primeiro mês inteiro depois dele.
 - A fatura fecha sozinha na virada do mês. A loja paga por Pix na sua chave e toca em "Já paguei", e você confirma.
 - Passado o vencimento mais a tolerância, o catálogo da loja fecha até ela pagar.
