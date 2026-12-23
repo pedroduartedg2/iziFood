@@ -1,10 +1,11 @@
 import { ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Carregando, LinksLegais, Marca, Vazio } from "../../componentes/Base";
+import { Campo, Carregando, LinksLegais, Marca, Vazio } from "../../componentes/Base";
 import { Foto } from "../../componentes/Foto";
 import { mensagem } from "../../lib/acompanhamento";
 import { gravarCidade, lerCidade, lerPedidos } from "../../lib/aparelho";
+import { ondeEstou } from "../../lib/cidades";
 import { quando, reais } from "../../lib/formato";
 import { chamar } from "../../lib/supabase";
 import { type Acompanhamento, finalizado, type LojaResumo } from "../../lib/tipos";
@@ -22,6 +23,8 @@ export function Inicio() {
   const [erro, setErro] = useState("");
   const [busca, setBusca] = useState("");
   const [cidade, setCidade] = useState(lerCidade);
+  /** A cidade veio do local do acesso, e não de uma escolha. */
+  const [achada, setAchada] = useState(false);
   const [pedidos] = useState(() => lerPedidos().slice(0, 3));
   const [situacoes, setSituacoes] = useState<Record<string, Acompanhamento | null>>({});
 
@@ -37,8 +40,23 @@ export function Inicio() {
     }
   }, [pedidos]);
 
-  const cidades = new Map((lojas ?? []).map((l) => [l.cidade_chave, `${l.cidade} - ${l.uf}`]));
-  const escolhida = cidades.has(cidade) ? cidade : "";
+  // Só entram as cidades que já têm loja.
+  const cidades = [...new Map((lojas ?? []).map((l) => [l.cidade_chave, `${l.cidade} - ${l.uf}`]))]
+    .sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
+  const escolhida = cidades.some(([chave]) => chave === cidade) ? cidade! : "";
+
+  // Enquanto a pessoa não escolhe, a cidade é a do local do acesso.
+  const procurar = cidade === null || (cidade && !escolhida) ? cidades.map(([chave]) => chave).join(",") : "";
+  useEffect(() => {
+    if (!procurar) return;
+    let vale = true;
+    void ondeEstou(procurar.split(",")).then((local) => {
+      if (!vale || !local?.perto) return;
+      setCidade(local.perto);
+      setAchada(true);
+    });
+    return () => { vale = false; };
+  }, [procurar]);
   const visiveis = (lojas ?? []).filter(
     (l) =>
       (!escolhida || l.cidade_chave === escolhida) &&
@@ -73,15 +91,20 @@ export function Inicio() {
 
         <h1>O que vamos pedir hoje?</h1>
         <div className="busca">
-          {cidades.size > 1 && (
-            <select aria-label="Cidade" value={escolhida}
-              onChange={(e) => {
-                setCidade(e.target.value);
-                gravarCidade(e.target.value);
-              }}>
-              <option value="">Todas as cidades</option>
-              {[...cidades].map(([chave, nome]) => <option key={chave} value={chave}>{nome}</option>)}
-            </select>
+          {cidades.length > 0 && (
+            <Campo rotulo="Sua cidade" dica={achada && escolhida ? "Escolhemos pelo local do seu acesso. Se não for a sua, troque aqui." : undefined}>
+              {(id) => (
+                <select id={id} value={escolhida}
+                  onChange={(e) => {
+                    setCidade(e.target.value);
+                    gravarCidade(e.target.value);
+                    setAchada(false);
+                  }}>
+                  <option value="">Todas as cidades</option>
+                  {cidades.map(([chave, nome]) => <option key={chave} value={chave}>{nome}</option>)}
+                </select>
+              )}
+            </Campo>
           )}
           <input type="search" placeholder="Buscar loja ou tipo de comida" aria-label="Buscar loja" value={busca}
             onChange={(e) => setBusca(e.target.value)} />
@@ -101,7 +124,7 @@ export function Inicio() {
                   <Foto caminho={l.foto} />
                   <div>
                     <b>{l.nome}</b>
-                    <span>{l.categoria}{cidades.size > 1 && !escolhida && `, ${l.cidade}`}</span>
+                    <span>{l.categoria}{cidades.length > 1 && !escolhida && `, ${l.cidade}`}</span>
                     <small>{entrega(l)}</small>
                   </div>
                   <ChevronRight />

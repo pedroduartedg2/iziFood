@@ -70,5 +70,6 @@ export const gravarConvite = (token: string) => gravar("convite", token);
 export const lerAcesso = () => ler("acesso", "");
 export const gravarAcesso = (id: string) => gravar("acesso", id);
 
-export const lerCidade = () => ler("cidade", "");
+/** null: a pessoa ainda não escolheu. "": quer ver todas. */
+export const lerCidade = () => ler<string | null>("cidade", null);
 export const gravarCidade = (chave: string) => gravar("cidade", chave);

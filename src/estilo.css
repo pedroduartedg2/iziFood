@@ -59,7 +59,7 @@ textarea { resize: vertical; }
 input::placeholder { color: #7d6a8f; }
 .lado-a-lado { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
 .lado-a-lado.junto { grid-template-columns: 1fr 1fr; }
-.lado-a-lado.cidade { grid-template-columns: 1fr 92px; }
+.lado-a-lado.cidade { grid-template-columns: 92px 1fr; }
 .erro { color: var(--erro); font-weight: 600; }
 .recado { color: var(--verde); font-weight: 600; }
 .acoes { display: grid; gap: 6px; }

@@ -180,7 +180,7 @@ export function Privacidade() {
             <li><b>De quem cuida de uma loja:</b> e-mail, senha, nome, telefone e endereço da loja, cardápio, fotos, chave Pix e faturas.</li>
             <li><b>De quem entrega:</b> e-mail, senha, nome, celular, cidade, veículo, placa, CNH (número, categoria e validade), contato de emergência, se está online e as entregas feitas. Se quiser, também o CNPJ do MEI e o seguro.</li>
             <li><b>Se quiser:</b> sua foto, para aparecer na sua conta e, se você entrega, para quem pediu ver quem está levando.</li>
-            <li><b>Do aparelho:</b> endereço IP e tipo de navegador, nos registros de segurança dos servidores. Se você ativar os avisos, também o código que permite enviar a notificação.</li>
+            <li><b>Do aparelho:</b> endereço IP e tipo de navegador, nos registros de segurança dos servidores. Pelo endereço IP descobrimos a cidade aproximada, para já mostrar as lojas de perto. Ela não fica guardada. Se você ativar os avisos, também o código que permite enviar a notificação.</li>
           </ul>
         )],
         ["O que não coletamos", (
@@ -212,7 +212,7 @@ export function Privacidade() {
             <p>Não vendemos dados. Usamos estes serviços:</p>
             <ul>
               <li><b>Supabase:</b> banco de dados, login e fotos, com servidores em São Paulo.</li>
-              <li><b>Vercel:</b> hospedagem do app.</li>
+              <li><b>Vercel:</b> hospedagem do app e cidade aproximada do acesso.</li>
               <li><b>Apple, Google, Mozilla e Microsoft:</b> entrega das notificações, conforme o seu navegador. O conteúdo vai criptografado.</li>
               <li><b>Google Maps e WhatsApp:</b> só quando alguém toca para abrir a rota ou a conversa.</li>
             </ul>

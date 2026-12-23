@@ -1,13 +1,12 @@
 import { Bike, Store } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { Campo } from "../componentes/Base";
+import { CampoCidade } from "../componentes/CampoCidade";
 import { CampoTelefone } from "../componentes/Campos";
 import { telefoneValido } from "../lib/formato";
 import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
 import { type Perfil, type Precos as TabelaPrecos, ROTULO_VEICULO } from "../lib/tipos";
 import { descreverPrecos } from "./Plano";
-
-const UFS = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
 
 interface Props {
   usuario: string;
@@ -108,19 +107,7 @@ export function FormPerfil(props: Props) {
               </Campo>
             </div>
           )}
-          <div className="lado-a-lado cidade">
-            <Campo rotulo="Cidade">
-              {(id) => <input id={id} name="cidade" defaultValue={inicial?.cidade} minLength={2} maxLength={80} required />}
-            </Campo>
-            <Campo rotulo="Estado">
-              {(id) => (
-                <select id={id} name="uf" defaultValue={inicial?.uf ?? ""} required>
-                  <option value="" disabled>UF</option>
-                  {UFS.map((uf) => <option key={uf}>{uf}</option>)}
-                </select>
-              )}
-            </Campo>
-          </div>
+          <CampoCidade inicial={inicial} />
           {props.children}
           {empresa && !perfil && <Precos />}
           {erro && <p className="erro" role="alert">{erro}</p>}
