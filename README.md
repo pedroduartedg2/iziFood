@@ -31,7 +31,7 @@ Quem pediu pode ligar os avisos na página do pedido, sem conta, e recebe o anda
 
 No Pix, o cliente recebe o código com o valor pronto quando a loja aceita, e o dinheiro cai direto na chave da loja. A loja confere no banco dela e toca em "Recebi o Pix". Só depois disso pode chamar o entregador.
 
-A loja também pode marcar o pedido como pronto (avisa o entregador), e o entregador pode desistir até a coleta (avisa a loja e chama outros).
+A entrega só aparece para os entregadores quando a loja toca em "Pronto, chamar entregador". Assim ninguém fica esperando na porta. O entregador pode desistir até a coleta (avisa a loja e chama outros).
 
 Antes de aceitar, o entregador vê só a loja, o bairro, a taxa e a forma de pagamento. Nome, telefone e endereço do cliente aparecem no aceite e somem quando a entrega termina.
 

@@ -195,7 +195,9 @@ export function Painel(props: {
     const faltaPix = p.pagamento === "pix" && !p.pix_confirmado_em;
     const depois = marcados.includes(p);
     const todosDaCidade = (
-      <BotaoAcao classe="secundario" acao={() => executar("chamar_entregador", id)}>Chamar todos da cidade</BotaoAcao>
+      <BotaoAcao classe="secundario" acao={() => executar("chamar_entregador", id)}>
+        {p.pronto ? "Chamar todos da cidade" : "Pronto, chamar todos da cidade"}
+      </BotaoAcao>
     );
     return (
       <>
@@ -231,14 +233,11 @@ export function Painel(props: {
           fixos.length ? (
             <>
               <BotaoAcao classe="principal" acao={() => executar("chamar_entregador", { ...id, p_so_fixos: true })}>
-                Chamar meus entregadores
+                Pronto, chamar meus entregadores
               </BotaoAcao>
               {todosDaCidade}
             </>
-          ) : <BotaoAcao classe="principal" acao={() => executar("chamar_entregador", id)}>Chamar entregador</BotaoAcao>
-        )}
-        {!recebido && !p.pronto && (
-          <BotaoAcao classe="principal" acao={() => executar("marcar_pronto", id)}>Pedido está pronto</BotaoAcao>
+          ) : <BotaoAcao classe="principal" acao={() => executar("chamar_entregador", id)}>Pronto, chamar entregador</BotaoAcao>
         )}
         {p.status === "buscando" && p.so_fixos && todosDaCidade}
         {cancelamento}

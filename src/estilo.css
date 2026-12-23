@@ -140,7 +140,6 @@ section.cartao { width: 100%; max-width: 480px; margin: auto; }
 .trajeto li > svg { z-index: 1; width: 34px; height: 34px; padding: 8px; border-radius: 50%; background: var(--lilas); color: var(--cinza); }
 .trajeto li > div { flex: 1; display: grid; min-width: 0; padding-top: 5px; }
 .trajeto span { font-size: .88rem; color: var(--cinza); }
-.trajeto em { font-style: normal; font-size: .85rem; font-weight: 600; color: var(--verde); }
 .trajeto li:first-child::before { content: ""; position: absolute; left: 16px; top: 34px; bottom: -18px; width: 2px; background: var(--linha); }
 .trajeto .feita::before { background: var(--marca) !important; }
 .trajeto .feita > svg { background: var(--marca); color: #fff; }

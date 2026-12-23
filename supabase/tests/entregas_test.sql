@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(37);
+select plan(41);
 
 -- Pessoas: uma loja, três entregadores (um em outra cidade) e uma segunda loja.
 insert into auth.users (id, email) values
@@ -69,6 +69,7 @@ select entrar('0a');
 insert into t select criar_pedido('00000000-0000-0000-0000-00000000000a', 'Maria', '11988887777', 'Rua das Flores, 10', 'Pinheiros',
   '2x X-Burger', 5000, 850, 'dinheiro', 'Apto 12', 10000, 'Sem cebola');
 select is((select status::text from pedidos), 'buscando', 'pedido já nasce chamando entregador');
+select ok((select pronto from pedidos), 'e pronto');
 select is((select troco_centavos from pedidos_cliente), 10000, 'empresa vê os dados do cliente');
 select throws_ok($$ update pedidos set status = 'entregue' $$, '42501', null, 'ninguém escreve direto em pedidos');
 select throws_ok($$ select aceitar_pedido((select pedido from t)) $$, '42501', null, 'empresa não aceita entrega');
@@ -95,12 +96,11 @@ select throws_ok($$ select aceitar_pedido((select pedido from t)) $$, 'P0001',
 select is((select count(*)::int from pedidos), 0, 'e deixa de ver o pedido');
 select throws_ok($$ select avancar_entrega((select pedido from t), 'na_loja') $$, 'P0001', null, 'Beto não avança a entrega da Ana');
 
--- Pronto, desistência e nova oferta
+-- Desistência e nova oferta
 select entrar('0a');
 select is((select titulo from avisos order by id desc limit 1), 'Ana aceitou a entrega', 'loja avisada do aceite');
-select marcar_pronto((select pedido from t));
+select throws_ok($$ select marcar_pronto((select pedido from t)) $$, 'P0001', null, 'na entrega, chamar já é dizer que está pronto');
 select entrar('01');
-select is((select tipo from avisos order by id desc limit 1), 'pronto', 'entregador avisado do pedido pronto');
 select throws_ok($$ select avancar_entrega((select pedido from t), 'entregue') $$, 'P0001', null, 'não pula etapas');
 select desistir_entrega((select pedido from t));
 select is((select count(*)::int from avisos where tipo = 'nova_entrega'), 1, 'quem desistiu não é chamado de novo');
@@ -134,7 +134,9 @@ insert into t select criar_pedido('00000000-0000-0000-0000-00000000000a', 'João
 select entrar('01');
 select is((select count(*)::int from pedidos where id = (select pedido from t)), 0, 'pedido não chamado fica invisível');
 select entrar('0a');
+select ok(not (select pronto from pedidos where id = (select pedido from t)), 'e ainda não está pronto');
 select chamar_entregador((select pedido from t));
+select ok((select pronto from pedidos where id = (select pedido from t)), 'chamar marca como pronto');
 select entrar('01');
 select aceitar_pedido((select pedido from t));
 select entrar('0a');
@@ -143,6 +145,10 @@ select entrar('01');
 select is((select tipo from avisos order by id desc limit 1), 'cancelado', 'entregador avisado do cancelamento');
 
 -- Aparelhos
+reset role;
+select throws_ok($$ update pedidos set status = 'buscando', pronto = false where id = (select pedido from t) $$, '23514', null,
+  'o banco não deixa chamar sem estar pronto');
+select entrar('01');
 select throws_ok($$ select registrar_dispositivo('https://interno.exemplo/x', 'a', 'b') $$, '23514', null,
   'só aceita serviços de push conhecidos');
 

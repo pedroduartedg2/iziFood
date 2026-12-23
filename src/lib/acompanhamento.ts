@@ -21,7 +21,7 @@ export function mensagem(p: Acompanhamento): { titulo: string; texto: string } {
         ? { titulo: "Pedido em preparo", texto: `${p.loja_nome} está preparando.` }
         : { titulo: "Esperando a loja", texto: `${p.loja_nome} vai responder em instantes.` };
     case "buscando":
-      return { titulo: p.pronto ? "Pedido pronto" : "Pedido em preparo", texto: "A loja já está chamando um entregador." };
+      return { titulo: "Pedido pronto", texto: "A loja já está chamando um entregador." };
     case "aceito":
       return { titulo: "Entregador a caminho da loja", texto: `${entregador} vai buscar seu pedido.` };
     case "na_loja":

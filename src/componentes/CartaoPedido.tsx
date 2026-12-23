@@ -127,7 +127,6 @@ export function CartaoEntregador({ pedido: p, children }: { pedido: Pedido; chil
           <div>
             <b>{p.loja_nome}</b>
             {!indoAoCliente && <span>{p.loja_endereco}</span>}
-            {p.pronto && !indoAoCliente && <em>Já está pronto</em>}
           </div>
           {naColeta && <Contato nome={p.loja_nome} telefone={p.loja_telefone} />}
         </li>

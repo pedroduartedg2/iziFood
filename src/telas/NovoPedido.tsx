@@ -109,8 +109,8 @@ export function NovoPedido(props: { empresa: string; loja: Loja | null; temFixos
         <div className="acoes fixas">
           {retirada ? <button className="botao principal" disabled={ocupado}>Salvar pedido</button> : (
             <>
-              <button className="botao principal" value="agora" disabled={ocupado}>Chamar entregador</button>
-              <button className="botao texto" value="depois" disabled={ocupado}>Salvar e chamar depois</button>
+              <button className="botao principal" value="agora" disabled={ocupado}>Está pronto, chamar entregador</button>
+              <button className="botao texto" value="depois" disabled={ocupado}>Ainda não está pronto, só salvar</button>
             </>
           )}
         </div>
