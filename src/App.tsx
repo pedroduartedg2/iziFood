@@ -86,7 +86,7 @@ export default function App({ admin = false }: { admin?: boolean }) {
   if (sessao === undefined || convite === undefined) return <Carregando />;
   if (recuperando && sessao) return <NovaSenha aoTerminar={() => setRecuperando(false)} />;
   if (!sessao) return <Entrar aviso={convite ? textoDoConvite(convite) : undefined} />;
-  if (admin) return <Admin />;
+  if (admin) return <Admin usuario={sessao.user.id} />;
   if (!acessos) return <Carregando texto={falhou ? "Sem conexão. Tentando de novo..." : undefined} />;
 
   const soltarConvite = async (id: string | null) => {
@@ -126,7 +126,7 @@ export default function App({ admin = false }: { admin?: boolean }) {
         <button className="botao texto" onClick={() => supabase.auth.signOut()}>
           Entrar com outra conta
         </button>
-        <ExcluirConta />
+        <ExcluirConta usuario={sessao.user.id} />
       </TelaMarca>
     );
   }

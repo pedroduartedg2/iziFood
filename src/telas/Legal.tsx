@@ -174,6 +174,7 @@ export function Privacidade() {
             <li><b>De quem pede:</b> nome, celular, endereço, itens, observações, valor e forma de pagamento.</li>
             <li><b>De quem cuida de uma loja:</b> e-mail, senha, nome, telefone e endereço da loja, cardápio, fotos, chave Pix e faturas.</li>
             <li><b>De quem entrega:</b> e-mail, senha, nome, celular, cidade, veículo, placa, CNH (número, categoria e validade), contato de emergência, se está online e as entregas feitas. Se quiser, também o CNPJ do MEI e o seguro.</li>
+            <li><b>Se quiser:</b> sua foto, para aparecer na sua conta.</li>
             <li><b>Do aparelho:</b> endereço IP e tipo de navegador, nos registros de segurança dos servidores. Se você ativar os avisos, também o código que permite enviar a notificação.</li>
           </ul>
         )],
@@ -193,6 +194,7 @@ export function Privacidade() {
         ["Quem vê o quê", (
           <ul>
             <li><b>A loja</b> vê os dados do pedido que você fez nela, e o nome, celular, veículo e placa de quem entrega.</li>
+            <li><b>Sua equipe</b> vê seu nome e sua foto. Quem é entregador fixo de uma loja aparece para a equipe dela. A foto abre para quem tiver o endereço dela, e você pode tirar quando quiser.</li>
             <li><b>Só quem opera o iziFood</b> vê a CNH, o contato de emergência, o MEI e o seguro de quem entrega. As lojas não veem.</li>
             <li><b>O entregador</b> vê só o bairro antes de aceitar. Depois de aceitar, vê seu nome, celular, endereço e os detalhes do pedido. Quando a entrega termina, o app deixa de mostrar esses dados a ele.</li>
             <li><b>O cliente</b> vê o telefone da loja e o primeiro nome e o veículo de quem entrega.</li>

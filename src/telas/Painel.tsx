@@ -4,13 +4,13 @@ import { Link } from "react-router";
 import { BotaoAcao, Carregando, Janela, Marca, Vazio, LinksLegais } from "../componentes/Base";
 import { CartaoEntregador, CartaoLoja, cobranca, LinhaHistorico, type Online } from "../componentes/CartaoPedido";
 import { ehHoje, quando, reais } from "../lib/formato";
-import { desligarAparelho, registrarAparelho, situacaoNotificacao, tocar } from "../lib/notificacoes";
+import { registrarAparelho, situacaoNotificacao, tocar } from "../lib/notificacoes";
 import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
-import { type Acesso, type Fixo, finalizado, type Pedido, type Plano } from "../lib/tipos";
+import { type Acesso, type Fixo, finalizado, type Pedido, type Plano, ROTULO_PAPEL } from "../lib/tipos";
 import { useCatalogo } from "../lib/useCatalogo";
 import { useDados } from "../lib/useDados";
+import { BotaoConta } from "./Conta";
 import { FormDocumentos, useDocumentos } from "./Documentos";
-import { ExcluirConta } from "./ExcluirConta";
 import { FormPerfil } from "./FormPerfil";
 import { Compartilhar, MeuCatalogo } from "./MeuCatalogo";
 import { MinhaLoja } from "./MinhaLoja";
@@ -116,15 +116,6 @@ export function Painel(props: {
     }
     await recarregar();
     await atualizar();
-  }
-
-  async function sair() {
-    // Offline, o entregador para de ser chamado depois de sair.
-    if (acessos.some((a) => a.perfil.online)) {
-      await supabase.from("perfis").update({ online: false }).eq("id", usuario);
-    }
-    await desligarAparelho().catch((e) => console.error("push", e));
-    await supabase.auth.signOut();
   }
 
   const ativos = (pedidos ?? [])
@@ -437,14 +428,24 @@ export function Painel(props: {
             </button>
           ))}
         </nav>
-        <button
-          className="icone sino"
-          aria-label={naoLidos ? `Avisos, ${naoLidos} não lidos` : "Avisos"}
-          onClick={() => setAvisosAbertos(true)}
-        >
-          <Bell />
-          {naoLidos > 0 && <span>{naoLidos > 9 ? "9+" : naoLidos}</span>}
-        </button>
+        <div className="cantos">
+          <button
+            className="icone sino"
+            aria-label={naoLidos ? `Avisos, ${naoLidos} não lidos` : "Avisos"}
+            onClick={() => setAvisosAbertos(true)}
+          >
+            <Bell />
+            {naoLidos > 0 && <span>{naoLidos > 9 ? "9+" : naoLidos}</span>}
+          </button>
+          <BotaoConta
+            usuario={usuario}
+            papeis={acessos.map((a) => a.papel === "entregador" ? "Entregador" : `${ROTULO_PAPEL[a.papel]}, ${a.perfil.nome}`)}
+            versao={perfil.tipo === "entregador" ? perfil.nome : ""}
+            aoMudar={recarregar}
+          >
+            {administra && <Link className="botao secundario" to="/admin">Administrar o iziFood</Link>}
+          </BotaoConta>
+        </div>
       </header>
 
       <main>
@@ -514,12 +515,7 @@ export function Painel(props: {
                 )}
               </section>
             )}
-            <div className="rodape">
-              {administra && <Link className="botao secundario" to="/admin">Administrar o iziFood</Link>}
-              <BotaoAcao classe="texto" acao={sair}>Sair da conta</BotaoAcao>
-              <ExcluirConta />
-              <LinksLegais />
-            </div>
+            <LinksLegais />
           </>
         )}
       </main>

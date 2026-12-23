@@ -2,10 +2,11 @@ import { MessageCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { BotaoAcao, Carregando, Janela } from "../componentes/Base";
 import { Escolha } from "../componentes/Campos";
+import { Avatar, useRostos } from "../componentes/Avatar";
 import { type Convite, convidar, textoDoConvite } from "../lib/convite";
 import { linkWhatsApp } from "../lib/formato";
 import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
-import { type Fixo, type Papel, type Perfil, ROTULO_VEICULO } from "../lib/tipos";
+import { type Fixo, type Papel, type Perfil, ROTULO_PAPEL, ROTULO_VEICULO } from "../lib/tipos";
 
 /** Gera o link na hora e deixa pronto para mandar. Cada link serve para uma pessoa. */
 function Convidar({ empresa, convite, rotulo }: { empresa: string; convite: Convite; rotulo: string }) {
@@ -53,13 +54,15 @@ export function JanelaFixos(props: {
 }) {
   const { perfil, fixos } = props;
   const [saindo, setSaindo] = useState("");
+  const rostos = useRostos(fixos.map((f) => f.id));
   return (
     <Janela espacada titulo="Meus entregadores" aoFechar={props.aoFechar}>
       <p>Tem alguém que já entrega para você? Convide, e você escolhe em cada pedido se chama só os seus ou todos da cidade.</p>
       {fixos.length > 0 && (
         <ul className="linhas">
           {fixos.map((f) => (
-            <li key={f.id} className="linha">
+            <li key={f.id} className="linha com-rosto">
+              <Avatar nome={f.nome} foto={rostos[f.id]} />
               <div>
                 <b>{f.nome}</b>
                 <small>
@@ -124,6 +127,7 @@ export function JanelaEquipe({ perfil, usuario, aoFechar }: { perfil: Perfil; us
     await carregar();
   };
   const outros = (equipe ?? []).filter((m) => m.usuario_id !== usuario);
+  const rostos = useRostos(outros.map((m) => m.usuario_id));
 
   return (
     <Janela espacada titulo="Equipe" aoFechar={aoFechar}>
@@ -133,9 +137,10 @@ export function JanelaEquipe({ perfil, usuario, aoFechar }: { perfil: Perfil; us
         <ul className="linhas">
           {outros.map((m) => (
             <li key={m.usuario_id}>
-              <button className="linha" aria-expanded={mudando === m.usuario_id}
+              <button className="linha com-rosto" aria-expanded={mudando === m.usuario_id}
                 onClick={() => setMudando(mudando === m.usuario_id ? "" : m.usuario_id)}>
-                <div><b>{m.nome}</b><small>{{ dono: "Dono", gerente: "Gerente", atendente: "Atendente", entregador: "" }[m.papel]}</small></div>
+                <Avatar nome={m.nome} foto={rostos[m.usuario_id]} />
+                <div><b>{m.nome}</b><small>{ROTULO_PAPEL[m.papel]}</small></div>
                 <span>Mudar</span>
               </button>
               {mudando === m.usuario_id && (

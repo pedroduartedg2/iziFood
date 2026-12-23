@@ -91,6 +91,10 @@ insert into privado.administradores select id from auth.users where email = 'SEU
 
 Entregador só aparece para aprovar depois de completar o cadastro: CNH (moto e carro), contato de emergência e o aceite de que trabalha por conta própria. MEI e seguro são opcionais. Com CNH vencida, ele não fica online nem aceita entrega. O app confere formato e validade, não consulta o Detran.
 
+## Conta de cada pessoa
+
+O botão no canto do topo mostra quem entrou. Ali a pessoa muda nome, foto e senha, sai ou exclui a conta. O nome vale na equipe das lojas e no perfil de entregador. A foto fica no bucket público `pessoas`, com endereço aleatório, e só a própria pessoa troca ou apaga.
+
 ## Quem esqueceu a senha
 
 Em `/admin`, o botão Nova senha gera um link para mandar pelo WhatsApp. Serve uma vez e vale 1 hora. Funciona sem e-mail configurado (função `link-senha`).

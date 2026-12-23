@@ -42,6 +42,23 @@ export interface Acesso {
   papel: Papel;
 }
 
+/** Quem está logado. */
+export interface Conta {
+  id: string;
+  email: string;
+  /** null: ainda não disse. */
+  nome: string | null;
+  /** Caminho no balde "pessoas". */
+  foto: string | null;
+}
+
+export const ROTULO_PAPEL: Record<Papel, string> = {
+  dono: "Dono",
+  gerente: "Gerente",
+  atendente: "Atendente",
+  entregador: "Entregador",
+};
+
 export interface Documentos {
   cnh_numero: string | null;
   cnh_categoria: string | null;

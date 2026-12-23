@@ -13,7 +13,11 @@ export async function chamar<T = void>(funcao: string, parametros: Record<string
   return data as T;
 }
 
-export const urlDaFoto = (caminho: string) => supabase.storage.from("produtos").getPublicUrl(caminho).data.publicUrl;
+/** produtos: fotos e logos das lojas. pessoas: a foto de cada conta. */
+export type Balde = "produtos" | "pessoas";
+
+export const urlDaFoto = (caminho: string, balde: Balde = "produtos") =>
+  supabase.storage.from(balde).getPublicUrl(caminho).data.publicUrl;
 
 export function mensagemDeErro(erro: { message: string; code?: string }) {
   if (/fetch|network/i.test(erro.message)) return "Sem conexão. Confira sua internet e tente de novo.";

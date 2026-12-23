@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { BotaoAcao, Campo, Carregando, Janela } from "../componentes/Base";
 import { gravarAcesso } from "../lib/aparelho";
-import { apagarFotosDaLoja } from "../lib/foto";
+import { apagarFotosDe } from "../lib/foto";
 import { desligarAparelho } from "../lib/notificacoes";
 import { chamar, supabase } from "../lib/supabase";
 
@@ -16,17 +16,17 @@ interface Resumo {
 
 const PALAVRA = "EXCLUIR";
 
-export function ExcluirConta() {
+export function ExcluirConta({ usuario }: { usuario: string }) {
   const [aberta, setAberta] = useState(false);
   return (
     <>
       <button type="button" className="botao texto" onClick={() => setAberta(true)}>Excluir minha conta</button>
-      {aberta && <JanelaExcluir aoFechar={() => setAberta(false)} />}
+      {aberta && <JanelaExcluir usuario={usuario} aoFechar={() => setAberta(false)} />}
     </>
   );
 }
 
-function JanelaExcluir({ aoFechar }: { aoFechar: () => void }) {
+function JanelaExcluir({ usuario, aoFechar }: { usuario: string; aoFechar: () => void }) {
   const [resumo, setResumo] = useState<Resumo | null>(null);
   const [digitado, setDigitado] = useState("");
   const [excluida, setExcluida] = useState(false);
@@ -45,7 +45,8 @@ function JanelaExcluir({ aoFechar }: { aoFechar: () => void }) {
       setResumo(agora);
       if (agora.impede) return;
       // As fotos saem antes, porque depois a pessoa perde o acesso a elas.
-      for (const loja of agora.fecham) await apagarFotosDaLoja(loja.id);
+      for (const loja of agora.fecham) await apagarFotosDe(loja.id, "produtos");
+      await apagarFotosDe(usuario, "pessoas");
       await desligarAparelho().catch((e) => console.error("push", e));
       await chamar("excluir_minha_conta");
       gravarAcesso("");
@@ -79,7 +80,7 @@ function JanelaExcluir({ aoFechar }: { aoFechar: () => void }) {
         <>
           <p>Isso apaga sua conta de vez e não dá para desfazer.</p>
           <ul className="consequencias">
-            <li>Seu e-mail e seu acesso são apagados.</li>
+            <li>Seu e-mail, seu nome, sua foto e seu acesso são apagados.</li>
             {resumo.fecham.map((l) => (
               <li key={l.id}>
                 A loja <b>{l.nome}</b> sai do ar, com cardápio, fotos e pedidos.

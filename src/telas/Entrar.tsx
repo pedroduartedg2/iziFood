@@ -16,7 +16,7 @@ const ERROS: Record<string, string> = {
   over_email_send_rate_limit: "Muitas tentativas. Espere alguns minutos.",
   over_request_rate_limit: "Muitas tentativas. Espere alguns minutos.",
 };
-const traduzir = (codigo?: string) => ERROS[codigo ?? ""] ?? "Não deu certo agora. Confira sua internet e tente de novo.";
+export const traduzir = (codigo?: string) => ERROS[codigo ?? ""] ?? "Não deu certo agora. Confira sua internet e tente de novo.";
 
 const TEXTOS: Record<Modo, { titulo: string; botao: string }> = {
   entrar: { titulo: "Entrar", botao: "Entrar" },

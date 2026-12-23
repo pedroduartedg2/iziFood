@@ -86,6 +86,8 @@ export function Janela(props: { titulo: string; espacada?: boolean; aoFechar: ()
       className={props.espacada ? "espacada" : undefined}
       aria-labelledby={id}
       onCancel={(e) => {
+        // Chega aqui também o de uma janela aberta por cima e o de quem desistiu de escolher uma foto.
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
         props.aoFechar();
       }}

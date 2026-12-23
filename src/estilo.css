@@ -321,11 +321,35 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
 .qr { display: block; width: min(240px, 100%); height: auto; margin: 0 auto; }
 .painel .vazio .botao { margin-top: 12px; }
 
+/* ---------- quem está logado ---------- */
+.avatar {
+  display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; overflow: hidden;
+  background: var(--marca-escura); color: #fff; font-size: .82rem; font-weight: 700; letter-spacing: .02em;
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar.grande { width: 84px; height: 84px; font-size: 1.7rem; }
+.avatar.grande svg { width: 40px; height: 40px; }
+.conta { display: flex; align-items: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 4px; border-radius: 999px; font-size: .9rem; }
+.conta:hover { background: var(--lilas); }
+.conta b { max-width: 110px; padding-right: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cantos { display: flex; align-items: center; gap: 4px; }
+.quem { display: flex; align-items: center; gap: 16px; }
+.quem > div { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.quem b { font-size: 1.15rem; }
+.quem div > span { color: var(--cinza); }
+.arquivo { position: relative; cursor: pointer; }
+.arquivo input { position: absolute; inset: 0; min-height: 0; opacity: 0; cursor: pointer; }
+.arquivo:focus-within { outline: 3px solid var(--marca); }
+.com-botao { display: flex; gap: 8px; }
+.com-botao input { min-width: 0; }
+.com-botao .botao { min-height: 48px; }
+.linha.com-rosto { align-items: center; }
+.linha.com-rosto > div { flex: 1; }
+
 /* ---------- loja, equipe e cobrança ---------- */
 .unidade { font-weight: 700; background: #fff; }
 .link-loja { display: grid; justify-items: stretch; }
 .endereco-link { padding: 12px 14px; border-radius: 10px; background: var(--lilas); overflow-wrap: anywhere; }
-.rodape { display: grid; gap: 4px; justify-items: center; }
 .marcar { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 500; }
 .convite { display: grid; gap: 10px; padding: 14px; border-radius: 12px; background: var(--lilas); }
 .condicoes { display: grid; gap: 10px; padding: 14px; border-radius: 12px; background: var(--lilas); font-size: .92rem; }
@@ -367,6 +391,7 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
     position: fixed; inset: auto 0 0; z-index: 2; justify-content: space-around; background: #fff;
     border-top: 1px solid var(--linha); padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
   }
+  .conta b { display: none; }
   .topo nav button { flex: 1; flex-direction: column; gap: 2px; padding: 8px; font-size: .76rem; }
   dialog { margin-bottom: 0; border-radius: 20px 20px 0 0; }
 }

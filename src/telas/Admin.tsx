@@ -3,9 +3,10 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { BotaoAcao, Carregando, Marca, Vazio } from "../componentes/Base";
 import { formatarTelefone, linkWhatsApp, quando } from "../lib/formato";
-import { chamar, supabase } from "../lib/supabase";
+import { chamar } from "../lib/supabase";
 import { type Perfil, type Precos, ROTULO_VEICULO } from "../lib/tipos";
 import { Cobranca, JanelaPreco } from "./AdminCobranca";
+import { BotaoConta } from "./Conta";
 import { JanelaDocumentos } from "./Documentos";
 import { JanelaLinkSenha } from "./LinkSenha";
 import { descreverPrecos } from "./Plano";
@@ -22,7 +23,7 @@ type Cadastro = Perfil & Precos & {
 const ROTULO = { pendente: "Esperando aprovação", aprovado: "Aprovado", bloqueado: "Bloqueado" };
 
 /** Quem opera o iziFood aprova ou bloqueia lojas e entregadores. */
-export function Admin() {
+export function Admin({ usuario }: { usuario: string }) {
   const [lista, setLista] = useState<Cadastro[] | null>(null);
   const [erro, setErro] = useState("");
   const [busca, setBusca] = useState("");
@@ -120,7 +121,9 @@ export function Admin() {
             ))}
           </nav>
         )}
-        <button className="botao texto" onClick={() => supabase.auth.signOut()}>Sair</button>
+        <BotaoConta usuario={usuario} papeis={lista ? ["Administra o iziFood"] : []}>
+          <Link className="botao secundario" to="/painel">Ir para o meu painel</Link>
+        </BotaoConta>
       </header>
       <main>
         {erro && <p className="faixa" role="status">{erro}</p>}
