@@ -4,6 +4,7 @@ import { encode } from "uqr";
 import { BotaoAcao } from "../../componentes/Base";
 import { reais } from "../../lib/formato";
 import { codigoPix } from "../../lib/pix";
+import { useLargo } from "../../lib/useLargo";
 
 export function QrCode({ texto }: { texto: string }) {
   const { data, size } = encode(texto, { border: 2 });
@@ -32,6 +33,7 @@ export function PagarPix(props: Props) {
 }
 
 function Codigo({ pix, centavos, referencia, informado, aoInformar }: Props) {
+  const largo = useLargo();
   const [copiado, setCopiado] = useState(false);
   const [bloqueado, setBloqueado] = useState(false);
   const codigo = codigoPix({ chave: pix.chave, nome: pix.nome ?? "", cidade: pix.cidade ?? "", centavos, referencia });
@@ -51,7 +53,8 @@ function Codigo({ pix, centavos, referencia, informado, aoInformar }: Props) {
       </BotaoAcao>
       {bloqueado && <textarea readOnly rows={4} value={codigo} aria-label="Código Pix" onFocus={(e) => e.target.select()} />}
       <p>Abra o app do seu banco, escolha <b>Pix copia e cola</b> e cole o código. O valor já vem preenchido.</p>
-      <details>
+      {/* No computador, quem paga aponta o celular para a tela. */}
+      <details open={largo || undefined}>
         <summary>Pagar com QR Code</summary>
         <QrCode texto={codigo} />
       </details>

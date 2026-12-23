@@ -1,7 +1,7 @@
 import { ArrowLeft, Gift, ShoppingBag } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
-import { Carregando, Janela, LinksLegais, Marca, Vazio } from "../../componentes/Base";
+import { Carregando, Janela, LinksLegais, Marca, TelaMarca, Vazio } from "../../componentes/Base";
 import { Foto } from "../../componentes/Foto";
 import { Quantidade } from "../../componentes/Quantidade";
 import { gravarPremio, gravarSacola, type ItemSacola, lerPedidos, lerSacola } from "../../lib/aparelho";
@@ -10,7 +10,8 @@ import { reais } from "../../lib/formato";
 import { precoDoItem } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
 import type { Acompanhamento, Cardapio } from "../../lib/tipos";
-import { Sacola } from "./Sacola";
+import { useLargo } from "../../lib/useLargo";
+import { ItensDaSacola, Sacola } from "./Sacola";
 
 type ProdutoDaLoja = Cardapio["produtos"][number];
 
@@ -51,6 +52,7 @@ function Conteudo({ slug }: { slug: string }) {
   const [itens, setItens] = useState<ItemSacola[]>(() => lerSacola(slug));
   const [escolhido, setEscolhido] = useState<ProdutoDaLoja | null>(null);
   const [sacolaAberta, setSacolaAberta] = useState(false);
+  const largo = useLargo();
 
   const mudarItens = useCallback((novos: ItemSacola[]) => {
     setItens(novos);
@@ -93,11 +95,17 @@ function Conteudo({ slug }: { slug: string }) {
 
   if (loja === undefined) {
     return erro
-      ? <Vazio titulo={erro}><button className="botao secundario" onClick={carregar}>Tentar de novo</button></Vazio>
+      ? <TelaMarca><Vazio titulo={erro}><button className="botao secundario" onClick={carregar}>Tentar de novo</button></Vazio></TelaMarca>
       : <Carregando />;
   }
   if (loja === null) {
-    return <Vazio titulo="Loja não encontrada"><Link className="botao secundario" to="/">Ver todas as lojas</Link></Vazio>;
+    return (
+      <TelaMarca>
+        <h1>Loja não encontrada</h1>
+        <p>O link pode ter mudado. Confira com a loja ou procure por ela na lista.</p>
+        <Link className="botao principal" to="/">Ver todas as lojas</Link>
+      </TelaMarca>
+    );
   }
 
   const produtos = new Map(loja.produtos.map((p) => [p.id, p]));
@@ -134,42 +142,52 @@ function Conteudo({ slug }: { slug: string }) {
           {secoes.map((c, i) => <a key={c} href={`#secao-${i}`}>{c}</a>)}
         </nav>
       )}
-      <main className="estreito">
-        {!loja.aberta && <p className="faixa">{textoFechada(loja)}</p>}
-        {doCartao ? <p className="faixa"><Gift aria-hidden /> <span>{doCartao}</span></p> : loja.fidelidade && (
-          <p className="faixa"><Gift aria-hidden /> <span>A cada {loja.fidelidade.pedidos} pedidos, você ganha {loja.fidelidade.porcento}% de desconto no próximo.</span></p>
+      <main className="cardapio">
+        <div className="grupo">
+          {!loja.aberta && <p className="faixa">{textoFechada(loja)}</p>}
+          {doCartao ? <p className="faixa"><Gift aria-hidden /> <span>{doCartao}</span></p> : loja.fidelidade && (
+            <p className="faixa"><Gift aria-hidden /> <span>A cada {loja.fidelidade.pedidos} pedidos, você ganha {loja.fidelidade.porcento}% de desconto no próximo.</span></p>
+          )}
+          {!loja.produtos.length && <Vazio titulo="Cardápio em preparo">Volte daqui a pouco.</Vazio>}
+          {secoes.map((c, i) => (
+            <section key={c} id={`secao-${i}`} className="grupo">
+              <h2>{c}</h2>
+              <ul className="linhas grade">
+                {loja.produtos.filter((p) => p.categoria === c).map((p) => {
+                  const naSacola = itens.filter((x) => x.produto_id === p.id).reduce((n, x) => n + x.quantidade, 0);
+                  return (
+                    <li key={p.id}>
+                      <button className="linha produto" onClick={() => setEscolhido(p)}>
+                        <div>
+                          <b>{p.nome}</b>
+                          {p.descricao && <span>{p.descricao}</span>}
+                          <strong>
+                            {p.tamanhos.length > 1 && <small>a partir de </small>}{reais(p.preco_centavos)}
+                            {naSacola > 0 && <em>{naSacola} na sacola</em>}
+                          </strong>
+                        </div>
+                        {p.foto && <Foto caminho={p.foto} />}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+          <p className="assinatura">Pedidos pelo <Marca tamanho="mini" /></p>
+          <LinksLegais />
+        </div>
+        {largo && (
+          <aside className="cartao" aria-label="Sua sacola">
+            <h2>Sua sacola</h2>
+            {quantidade > 0
+              ? <ItensDaSacola loja={loja} itens={itens} mudarItens={mudarItens} aoContinuar={() => setSacolaAberta(true)} />
+              : <div className="vazio"><ShoppingBag aria-hidden /><p>Escolha um produto para começar.</p></div>}
+          </aside>
         )}
-        {!loja.produtos.length && <Vazio titulo="Cardápio em preparo">Volte daqui a pouco.</Vazio>}
-        {secoes.map((c, i) => (
-          <section key={c} id={`secao-${i}`} className="grupo">
-            <h2>{c}</h2>
-            <ul className="linhas">
-              {loja.produtos.filter((p) => p.categoria === c).map((p) => {
-                const naSacola = itens.filter((x) => x.produto_id === p.id).reduce((n, x) => n + x.quantidade, 0);
-                return (
-                  <li key={p.id}>
-                    <button className="linha produto" onClick={() => setEscolhido(p)}>
-                      <div>
-                        <b>{p.nome}</b>
-                        {p.descricao && <span>{p.descricao}</span>}
-                        <strong>
-                          {p.tamanhos.length > 1 && <small>a partir de </small>}{reais(p.preco_centavos)}
-                          {naSacola > 0 && <em>{naSacola} na sacola</em>}
-                        </strong>
-                      </div>
-                      {p.foto && <Foto caminho={p.foto} />}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
-        <p className="assinatura">Pedidos pelo <Marca tamanho="mini" /></p>
-        <LinksLegais />
       </main>
 
-      {quantidade > 0 && (
+      {!largo && quantidade > 0 && (
         <div className="barra-sacola">
           <button className="botao principal" onClick={() => setSacolaAberta(true)}>
             <ShoppingBag /> Ver sacola ({quantidade}) <b>{reais(subtotal)}</b>
@@ -180,7 +198,7 @@ function Conteudo({ slug }: { slug: string }) {
         <EscolherProduto produto={escolhido} loja={loja} aoFechar={() => setEscolhido(null)} aoAdicionar={adicionar} />
       )}
       {sacolaAberta && (
-        <Sacola loja={loja} itens={itens} mudarItens={mudarItens} recarregar={carregar} aoFechar={() => setSacolaAberta(false)} />
+        <Sacola loja={loja} itens={itens} mudarItens={mudarItens} recarregar={carregar} direto={largo} aoFechar={() => setSacolaAberta(false)} />
       )}
     </div>
   );

@@ -289,6 +289,26 @@ export function Painel(props: {
     }
   }
 
+  /** No computador cada etapa é uma coluna. No celular viram uma lista só, na mesma ordem. */
+  function quadro(itens: Pedido[]) {
+    const novo = (p: Pedido) => !p.confirmado_em || (p.pagamento === "pix" && !p.pix_confirmado_em);
+    const saindo = (p: Pedido) => p.pronto || p.status === "coletado";
+    return (
+      <div className="quadro">
+        {([
+          ["Novos", itens.filter(novo)],
+          ["Em preparo", itens.filter((p) => !novo(p) && !saindo(p))],
+          ["Prontos e a caminho", itens.filter((p) => !novo(p) && saindo(p))],
+        ] as const).map(([nome, grupo]) => (
+          <section key={nome} aria-label={nome}>
+            <h2>{nome} <span>{grupo.length}</span></h2>
+            {cartoes(grupo)}
+          </section>
+        ))}
+      </div>
+    );
+  }
+
   const cartoes = (itens: Pedido[]) => (
     <div className="cartoes">
       {itens.map((p) =>
@@ -342,25 +362,27 @@ export function Painel(props: {
       if (!ativos.length && (!montada || (!loja.aberta && !historico.length))) return primeirosPassos();
       return (
         <>
-          {loja && (
-            <button className="chave" role="switch" aria-checked={loja.aberta} onClick={alternarLoja}>
-              <span>
-                <b>{!loja.aberta || plano?.em_atraso ? "Loja fechada" : agora && !agora.aberta ? "Fora do horário" : "Loja aberta"}</b>
-                <small>
-                  {!loja.aberta ? "Toque para receber pedidos"
-                    : plano?.em_atraso ? "Volta assim que a fatura for paga"
-                    : agora && !agora.aberta ? (agora.abre ? `Abre sozinha ${agora.abre}` : (papel === "dono" ? "Confira o horário em Loja" : "Fale com quem é dono da loja"))
-                    : loja.horarios ? "Fecha sozinha no fim do horário" : "Recebendo pedidos pelo catálogo"}
-                </small>
-              </span>
-              <i />
-            </button>
-          )}
-          <div className="titulo-acao">
-            <h1>Pedidos</h1>
-            <button className="botao secundario pequeno" onClick={() => setCriando(true)}><Plus /> Novo pedido</button>
+          <div className="comando">
+            {loja && (
+              <button className="chave" role="switch" aria-checked={loja.aberta} onClick={alternarLoja}>
+                <span>
+                  <b>{!loja.aberta || plano?.em_atraso ? "Loja fechada" : agora && !agora.aberta ? "Fora do horário" : "Loja aberta"}</b>
+                  <small>
+                    {!loja.aberta ? "Toque para receber pedidos"
+                      : plano?.em_atraso ? "Volta assim que a fatura for paga"
+                      : agora && !agora.aberta ? (agora.abre ? `Abre sozinha ${agora.abre}` : (papel === "dono" ? "Confira o horário em Loja" : "Fale com quem é dono da loja"))
+                      : loja.horarios ? "Fecha sozinha no fim do horário" : "Recebendo pedidos pelo catálogo"}
+                  </small>
+                </span>
+                <i />
+              </button>
+            )}
+            <div className="titulo-acao">
+              <h1>Pedidos</h1>
+              <button className="botao secundario pequeno" onClick={() => setCriando(true)}><Plus /> Novo pedido</button>
+            </div>
           </div>
-          {ativos.length > marcados.length ? cartoes(ativos.filter((p) => !marcados.includes(p))) : !marcados.length && (
+          {ativos.length > marcados.length ? quadro(ativos.filter((p) => !marcados.includes(p))) : !marcados.length && (
             <div className="vazio">
               <h2>Nenhum pedido agora</h2>
               <p>Quando chegar, o app toca e o pedido aparece aqui.</p>
@@ -437,19 +459,27 @@ export function Painel(props: {
     const total = hoje.reduce((soma, p) => soma + (p.cliente?.valor_centavos ?? 0), 0);
     if (!historico.length) return <Vazio titulo="Nada por aqui ainda">Os pedidos encerrados aparecem nesta tela.</Vazio>;
     const ultimo = historico.reduce((m, p) => (p.atualizado_em > m ? p.atualizado_em : m), "");
+    const gere = papel === "dono" || papel === "gerente";
     return (
-      <>
-        {papel === "dono" || papel === "gerente" ? (
-          <><Vendas empresa={perfil.id} versao={ultimo} /><Avaliacoes empresa={perfil.id} versao={ultimo} /><Planilha empresa={perfil.id} /><h2>Pedidos encerrados</h2></>
-        ) : !empresa ? <><Ganhos versao={ultimo} /><h2>Entregas encerradas</h2></> : <div className="resumo">
+      <div className={gere ? "duas" : "grupo"}>
+        {gere ? (
+          <div className="grupo">
+            <Vendas empresa={perfil.id} versao={ultimo} />
+            <Avaliacoes empresa={perfil.id} versao={ultimo} />
+            <Planilha empresa={perfil.id} />
+          </div>
+        ) : !empresa ? <Ganhos versao={ultimo} /> : <div className="resumo">
           <span>Vendas de hoje</span>
           <b>{reais(total)}</b>
           <small>{hoje.length === 1 ? "1 pedido entregue" : `${hoje.length} pedidos entregues`}, já com a taxa de entrega</small>
         </div>}
-        <ul className="linhas">
-          {historico.map((p) => <LinhaHistorico key={p.id} pedido={p} papel={perfil.tipo} />)}
-        </ul>
-      </>
+        <section className="grupo">
+          <h2>{empresa ? "Pedidos encerrados" : "Entregas encerradas"}</h2>
+          <ul className="linhas">
+            {historico.map((p) => <LinhaHistorico key={p.id} pedido={p} papel={perfil.tipo} />)}
+          </ul>
+        </section>
+      </div>
     );
   }
 
@@ -495,7 +525,7 @@ export function Painel(props: {
         </div>
       </header>
 
-      <main>
+      <main className={empresa ? undefined : "estreito"}>
         {acessos.length > 1 && (
           <select className="unidade" aria-label="Unidade" value={perfil.id} onChange={(e) => abrir(e.target.value)}>
             {acessos.map((a) => (

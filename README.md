@@ -47,6 +47,7 @@ Antes de aceitar, o entregador vê só a loja, o bairro, a taxa e a forma de pag
 - **Cor da loja:** cada loja escolhe a cor da página dela e da página do pedido, ou usa a cor que o app acha no logo. O tema inteiro sai dessa cor, sempre com contraste para ler (`src/lib/cores.ts`).
 - **Comanda:** o ícone de impressora no pedido abre a impressão do aparelho, com letras grandes, para papel de 58 ou 80 mm. Em Loja > Impressão da comanda, o computador da cozinha pode imprimir sozinho cada pedido que entra em preparo. Para não abrir a janela de confirmação, o Chrome precisa ser aberto com `--kiosk-printing`.
 - **Hora marcada:** com o horário automático ligado, o cliente pode escolher um horário nos próximos 7 dias, mesmo com a loja fechada. O banco lembra a loja 50 minutos antes (`pg_cron`, a cada 5 minutos).
+- **Celular e computador:** as telas mudam de forma a partir de 960 px. No computador, a sacola fica ao lado do cardápio, os pedidos da loja viram três colunas (novos, em preparo, prontos e a caminho) e o QR Code do Pix já aparece aberto.
 - **Cartão fidelidade:** a cada tantos pedidos entregues com o mesmo celular, o cliente ganha um cupom de uso único, que entra sozinho na próxima sacola.
 - **Planilha:** em Histórico, dono e gerente baixam os pedidos entregues de um mês em CSV, sem dados de quem pediu.
 - **Entregadores fixos:** entram por convite e a loja escolhe, em cada pedido, se chama os dela ou todos da cidade.

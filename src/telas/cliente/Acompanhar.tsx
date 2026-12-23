@@ -125,7 +125,7 @@ export function Acompanhar() {
         <Link className="logo" to="/"><Marca /></Link>
         <small>nº {pedido.numero}, {quando(pedido.criado_em)}</small>
       </header>
-      <main className="estreito">
+      <main className="acompanhar">
         {erro && <p className="faixa" role="status">{erro}</p>}
         {!encerrado && <AvisosDoPedido token={token} />}
         <section className="cartao largo">

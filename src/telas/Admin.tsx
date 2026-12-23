@@ -1,7 +1,7 @@
-import { Bike, KeyRound, Receipt, Store } from "lucide-react";
+import { Bike, ChevronRight, KeyRound, Receipt, Store } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { BotaoAcao, Carregando, Marca, Vazio } from "../componentes/Base";
+import { BotaoAcao, Carregando, Janela, Marca, Vazio } from "../componentes/Base";
 import { formatarTelefone, linkWhatsApp, quando } from "../lib/formato";
 import { chamar } from "../lib/supabase";
 import { simples } from "../lib/texto";
@@ -33,6 +33,7 @@ export function Admin({ usuario }: { usuario: string }) {
   const [preco, setPreco] = useState<Cadastro | null>(null);
   const [documentos, setDocumentos] = useState<Cadastro | null>(null);
   const [senha, setSenha] = useState(false);
+  const [aberto, setAberto] = useState("");
 
   const carregar = useCallback(async () => {
     try {
@@ -58,16 +59,25 @@ export function Admin({ usuario }: { usuario: string }) {
     }
   };
 
-  function cadastro(c: Cadastro) {
+  /** Quem já foi conferido fica numa linha. O resto abre no toque. */
+  const linha = (c: Cadastro) => (
+    <li key={c.id}>
+      <button className="linha" onClick={() => setAberto(c.id)}>
+        <div>
+          <b>{c.nome}</b>
+          <span>{c.cidade} - {c.uf}</span>
+          {(c.situacao !== "aprovado" || c.pendencia) && (
+            <small className={c.situacao === "bloqueado" ? "erro" : undefined}>{c.pendencia && c.situacao !== "bloqueado" ? "Cadastro incompleto" : ROTULO[c.situacao]}</small>
+          )}
+        </div>
+        <ChevronRight />
+      </button>
+    </li>
+  );
+
+  function detalhes(c: Cadastro) {
     return (
-      <article key={c.id} className="cartao">
-        <header>
-          <div>
-            <strong>{c.nome}</strong>
-            <small>Cadastro: {quando(c.criado_em)}</small>
-          </div>
-          <small>{ROTULO[c.situacao]}</small>
-        </header>
+      <>
         <p>
           {c.tipo === "empresa"
             ? `${c.endereco}, ${c.cidade} - ${c.uf}`
@@ -101,9 +111,11 @@ export function Admin({ usuario }: { usuario: string }) {
           {c.situacao !== "aprovado" && !c.pendencia && <BotaoAcao classe="principal" acao={decidir(c, "aprovado")}>Aprovar</BotaoAcao>}
           {c.situacao !== "bloqueado" && <BotaoAcao classe="texto" acao={decidir(c, "bloqueado")}>{c.situacao === "pendente" ? "Recusar" : "Bloquear"}</BotaoAcao>}
         </div>
-      </article>
+      </>
     );
   }
+
+  const visto = lista?.find((c) => c.id === aberto);
 
   const paraAprovar = (lista ?? []).filter((c) => c.situacao === "pendente" && !c.pendencia);
   const pendentes = paraAprovar.filter((c) => c.tipo === aba);
@@ -137,7 +149,21 @@ export function Admin({ usuario }: { usuario: string }) {
           <>
             <h1>Para aprovar</h1>
             {pendentes.length
-              ? <div className="cartoes">{pendentes.map(cadastro)}</div>
+              ? (
+                <div className="cartoes">
+                  {pendentes.map((c) => (
+                    <article key={c.id} className="cartao">
+                      <header>
+                        <div>
+                          <strong>{c.nome}</strong>
+                          <small>Cadastro: {quando(c.criado_em)}</small>
+                        </div>
+                      </header>
+                      {detalhes(c)}
+                    </article>
+                  ))}
+                </div>
+              )
               : <p className="faixa">Tudo em dia. {lojas ? "Lojas novas" : "Entregadores novos"} aparecem aqui.</p>}
             <div className="titulo-acao">
               <h2>{lojas ? "Lojas" : "Entregadores"} ({todos.length})</h2>
@@ -146,9 +172,16 @@ export function Admin({ usuario }: { usuario: string }) {
             <input type="search" aria-label={lojas ? "Buscar loja" : "Buscar entregador"} placeholder="Buscar por nome, cidade ou telefone" value={busca}
               onChange={(e) => setBusca(e.target.value)} />
             {achados.length
-              ? <div className="cartoes">{achados.map(cadastro)}</div>
+              ? <ul className="linhas grade">{achados.map(linha)}</ul>
               : <Vazio titulo={busca ? "Nada encontrado" : lojas ? "Nenhuma loja aprovada ainda" : "Nenhum entregador aprovado ainda"} />}
           </>
+        )}
+        {visto && (
+          <Janela espacada titulo={visto.nome} aoFechar={() => setAberto("")}>
+            <small>{ROTULO[visto.situacao]}. Cadastro: {quando(visto.criado_em)}</small>
+            {erro && <p className="erro" role="alert">{erro}</p>}
+            {detalhes(visto)}
+          </Janela>
         )}
         {documentos && <JanelaDocumentos id={documentos.id} nome={documentos.nome} aoFechar={() => setDocumentos(null)} />}
         {senha && <JanelaLinkSenha aoFechar={() => setSenha(false)} />}

@@ -106,7 +106,7 @@ export function NovoPedido(props: { empresa: string; loja: Loja | null; temFixos
             opcoes={[["fixos", "Meus entregadores"], ["todos", "Todos da cidade"]]} />
         )}
         {erro && <p className="erro" role="alert">{erro}</p>}
-        <div className="acoes">
+        <div className="acoes fixas">
           {retirada ? <button className="botao principal" disabled={ocupado}>Salvar pedido</button> : (
             <>
               <button className="botao principal" value="agora" disabled={ocupado}>Chamar entregador</button>

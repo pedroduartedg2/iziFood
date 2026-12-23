@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Aceite, BotaoAcao, Campo, Janela } from "../../componentes/Base";
 import { CampoDinheiro, CampoTelefone, Escolha } from "../../componentes/Campos";
@@ -24,12 +24,14 @@ export function Sacola(props: {
   itens: ItemSacola[];
   mudarItens: (itens: ItemSacola[]) => void;
   recarregar: () => Promise<void>;
+  /** Os itens já estão à vista, ao lado do cardápio. */
+  direto: boolean;
   aoFechar: () => void;
 }) {
   const { loja, itens, aoFechar } = props;
   const navegar = useNavigate();
   const [cliente] = useState(lerCliente);
-  const [finalizando, setFinalizando] = useState(false);
+  const [finalizando, setFinalizando] = useState(props.direto);
   const [pagamento, setPagamento] = useState<Pagar>(loja.aceita_pix ? "pix" : "cartao");
   const [retirada, setRetirada] = useState(false);
   const [cupom, setCupom] = useState<CupomUsado | null>(null);
@@ -136,37 +138,9 @@ export function Sacola(props: {
   if (!finalizando) {
     return (
       <Janela titulo="Sua sacola" aoFechar={aoFechar}>
-        <ul className="itens-sacola">
-          {itens.map((item, indice) => {
-            const nome = produtos.get(item.produto_id)?.nome;
-            if (!nome) return null;
-            const detalhes = [descreverOpcoes(item), item.observacao].filter(Boolean).join(". ");
-            return (
-              <li key={`${item.produto_id}-${detalhes}`}>
-                <div>
-                  <b>{nome}</b>
-                  {detalhes && <small>{detalhes}</small>}
-                  <span>{reais(preco(item) * item.quantidade)}</span>
-                </div>
-                <Quantidade valor={item.quantidade} minimo={0} nome={nome}
-                  aoMudar={(n) =>
-                    props.mudarItens(
-                      n ? itens.map((x, i) => (i === indice ? { ...x, quantidade: n } : x)) : itens.filter((_, i) => i !== indice),
-                    )
-                  } />
-              </li>
-            );
-          })}
-        </ul>
-        <dl className="contas"><div><dt>Subtotal</dt><dd>{reais(subtotal)}</dd></div></dl>
-        <div className="acoes">
-          {falta > 0 && <p className="faixa">Faltam {reais(falta)} para o pedido mínimo.</p>}
-          {!loja.aberta && <p className="faixa">{textoFechada(loja)}</p>}
-          <button className="botao principal" disabled={falta > 0 || !podePedir(loja)} onClick={() => setFinalizando(true)}>
-            Continuar
-          </button>
+        <ItensDaSacola loja={loja} itens={itens} mudarItens={props.mudarItens} aoContinuar={() => setFinalizando(true)}>
           <button className="botao texto" onClick={aoFechar}>Adicionar mais itens</button>
-        </div>
+        </ItensDaSacola>
       </Janela>
     );
   }
@@ -292,10 +266,62 @@ export function Sacola(props: {
             {ocupado ? "Enviando..." : "Fazer pedido"} {!ocupado && taxa !== null && <b>{reais(total)}</b>}
           </button>
           <Aceite ao="Ao pedir" />
-          <button type="button" className="botao texto" onClick={() => setFinalizando(false)}>Voltar para a sacola</button>
+          <button type="button" className="botao texto" onClick={() => (props.direto ? aoFechar() : setFinalizando(false))}>
+            {props.direto ? "Voltar para o cardápio" : "Voltar para a sacola"}
+          </button>
         </div>
       </form>
     </Janela>
+  );
+}
+
+/** O que já foi escolhido. Vai na janela do celular e ao lado do cardápio no computador. */
+export function ItensDaSacola(props: {
+  loja: Cardapio;
+  itens: ItemSacola[];
+  mudarItens: (itens: ItemSacola[]) => void;
+  aoContinuar: () => void;
+  children?: ReactNode;
+}) {
+  const { loja, itens } = props;
+  const produtos = new Map(loja.produtos.map((p) => [p.id, p]));
+  const preco = (i: ItemSacola) => precoDoItem(produtos.get(i.produto_id), i) ?? 0;
+  const subtotal = itens.reduce((soma, i) => soma + preco(i) * i.quantidade, 0);
+  const falta = loja.minimo_centavos - subtotal;
+  return (
+    <>
+      <ul className="itens-sacola">
+        {itens.map((item, indice) => {
+          const nome = produtos.get(item.produto_id)?.nome;
+          if (!nome) return null;
+          const detalhes = [descreverOpcoes(item), item.observacao].filter(Boolean).join(". ");
+          return (
+            <li key={`${item.produto_id}-${detalhes}`}>
+              <div>
+                <b>{nome}</b>
+                {detalhes && <small>{detalhes}</small>}
+                <span>{reais(preco(item) * item.quantidade)}</span>
+              </div>
+              <Quantidade valor={item.quantidade} minimo={0} nome={nome}
+                aoMudar={(n) =>
+                  props.mudarItens(
+                    n ? itens.map((x, i) => (i === indice ? { ...x, quantidade: n } : x)) : itens.filter((_, i) => i !== indice),
+                  )
+                } />
+            </li>
+          );
+        })}
+      </ul>
+      <dl className="contas"><div><dt>Subtotal</dt><dd>{reais(subtotal)}</dd></div></dl>
+      <div className="acoes">
+        {falta > 0 && <p className="faixa">Faltam {reais(falta)} para o pedido mínimo.</p>}
+        {!loja.aberta && <p className="faixa">{textoFechada(loja)}</p>}
+        <button className="botao principal" disabled={falta > 0 || !podePedir(loja)} onClick={props.aoContinuar}>
+          Continuar
+        </button>
+        {props.children}
+      </div>
+    </>
   );
 }
 

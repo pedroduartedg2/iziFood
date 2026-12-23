@@ -68,7 +68,7 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
         {secoes.map((secao) => (
           <div key={secao} className="grupo">
             {secoes.length > 1 && <h3>{secao}</h3>}
-            <ul className="linhas">
+            <ul className="linhas grade">
               {produtos.filter((p) => p.categoria === secao).map((p) => (
                 <li key={p.id} className="linha produto-gestao">
                   <button disabled={!podeEditar} onClick={() => setEditando(p)} aria-label={`Editar ${p.nome}`}>

@@ -59,48 +59,50 @@ export function MinhaLoja(props: {
 
   return (
     <>
-      {loja && (
-        <section className="cartao largo link-loja">
-          <div>
-            <h2>Link da sua loja</h2>
-            <p>Coloque no Instagram, no WhatsApp e no Google. Quem abre vê só a sua loja.</p>
-          </div>
-          <b className="endereco-link">{linkDaLoja(loja).replace(/^https?:\/\//, "")}</b>
-          <Compartilhar loja={loja} nome={perfil.nome} mostrar={mostrar} />
-          <div className="lado-a-lado junto">
-            <button className="botao texto" onClick={() => setAberta("qr")}><IconeQr /> QR Code</button>
-            <a className="botao texto" href={linkDaLoja(loja)} target="_blank" rel="noreferrer">Ver loja <ExternalLink /></a>
-          </div>
-        </section>
-      )}
+      <div className={gerente ? "duas ajustes" : "grupo"}>
+        {loja && (
+          <section className="cartao largo link-loja">
+            <div>
+              <h2>Link da sua loja</h2>
+              <p>Coloque no Instagram, no WhatsApp e no Google. Quem abre vê só a sua loja.</p>
+            </div>
+            <b className="endereco-link">{linkDaLoja(loja).replace(/^https?:\/\//, "")}</b>
+            <Compartilhar loja={loja} nome={perfil.nome} mostrar={mostrar} />
+            <div className="lado-a-lado junto">
+              <button className="botao texto" onClick={() => setAberta("qr")}><IconeQr /> QR Code</button>
+              <a className="botao texto" href={linkDaLoja(loja)} target="_blank" rel="noreferrer">Ver loja <ExternalLink /></a>
+            </div>
+          </section>
+        )}
 
-      {gerente && (
+        {gerente && (
+          <section className="grupo">
+            <h2>Ajustes</h2>
+            <ul className="linhas">
+              {loja && resumoAjustes(loja)
+                .filter(([qual]) => dono || qual !== "pix")
+                .map(([qual, titulo, resumo]) => linha(qual, titulo, resumo))}
+              {loja && linha("cupons", "Cupons de desconto", "Crie um código para divulgar")}
+              {loja && linha("fidelidade", "Cartão fidelidade", resumoFidelidade(loja))}
+              {linha("perfil", "Nome, telefone e endereço", perfil.endereco ?? "")}
+              {dono && cobra ? linha("plano", "Plano e faturas", faturaAberta
+                ? `${reais(faturaAberta.total_centavos)}. ${situacaoFatura(faturaAberta)}`
+                : plano.gratis_ate ? "No período grátis" : "Tudo em dia") : null}
+            </ul>
+          </section>
+        )}
+
         <section className="grupo">
-          <h2>Ajustes</h2>
+          <h2>Se precisar</h2>
           <ul className="linhas">
-            {loja && resumoAjustes(loja)
-              .filter(([qual]) => dono || qual !== "pix")
-              .map(([qual, titulo, resumo]) => linha(qual, titulo, resumo))}
-            {loja && linha("cupons", "Cupons de desconto", "Crie um código para divulgar")}
-            {loja && linha("fidelidade", "Cartão fidelidade", resumoFidelidade(loja))}
-            {linha("perfil", "Nome, telefone e endereço", perfil.endereco ?? "")}
-            {dono && cobra ? linha("plano", "Plano e faturas", faturaAberta
-              ? `${reais(faturaAberta.total_centavos)}. ${situacaoFatura(faturaAberta)}`
-              : plano.gratis_ate ? "No período grátis" : "Tudo em dia") : null}
+            {linha("impressao", "Impressão da comanda", props.imprimeSozinha ? "Sai sozinha neste aparelho" : "Você toca na impressora de cada pedido")}
+            {linha("fixos", "Meus entregadores", fixos.length ? fixos.map((f) => f.nome.split(" ")[0]).join(", ") : "Convide quem já entrega para você")}
+            {dono && linha("equipe", "Equipe", "Dê acesso a quem atende com você")}
+            {dono && linha("unidade", "Outra unidade", "Abra uma filial com o mesmo cardápio")}
+            {!dono && linha("sair", "Sair desta loja", "Você perde o acesso aos pedidos")}
           </ul>
         </section>
-      )}
-
-      <section className="grupo">
-        <h2>Se precisar</h2>
-        <ul className="linhas">
-          {linha("impressao", "Impressão da comanda", props.imprimeSozinha ? "Sai sozinha neste aparelho" : "Você toca na impressora de cada pedido")}
-          {linha("fixos", "Meus entregadores", fixos.length ? fixos.map((f) => f.nome.split(" ")[0]).join(", ") : "Convide quem já entrega para você")}
-          {dono && linha("equipe", "Equipe", "Dê acesso a quem atende com você")}
-          {dono && linha("unidade", "Outra unidade", "Abra uma filial com o mesmo cardápio")}
-          {!dono && linha("sair", "Sair desta loja", "Você perde o acesso aos pedidos")}
-        </ul>
-      </section>
+      </div>
 
       {loja && aberta && ["entrega", "horario", "pix", "dados"].includes(aberta) && (
         <JanelaAjuste qual={aberta as Ajuste} loja={loja} aoFechar={fechar} aoSalvar={(nova) => {

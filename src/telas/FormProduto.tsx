@@ -114,7 +114,7 @@ export function FormProduto(props: {
           <EditorOpcoes linhas={adicionais} aoMudar={setAdicionais} exemplo="Ex.: Bacon" botao="Adicional" />
         </details>
         {erro && <p className="erro" role="alert">{erro}</p>}
-        <div className="acoes">
+        <div className="acoes fixas">
           <button className="botao principal" disabled={ocupado}>{ocupado ? "Salvando..." : "Salvar produto"}</button>
           {produto && !excluindo && (
             <button type="button" className="botao texto" onClick={() => setExcluindo(true)}>Excluir produto</button>

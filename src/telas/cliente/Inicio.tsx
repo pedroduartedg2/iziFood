@@ -85,11 +85,11 @@ export function Inicio() {
         <Marca />
         <Link className="botao texto" to="/painel">Loja ou entregador</Link>
       </header>
-      <main className="estreito">
+      <main className="inicio">
         {pedidos.length > 0 && !busca && (
           <section className="grupo">
             <h2>Seus pedidos</h2>
-            <ul className="linhas">
+            <ul className="linhas grade">
               {pedidos.map((p) => {
                 const atual = situacoes[p.token];
                 return (
@@ -130,8 +130,12 @@ export function Inicio() {
                 setOrigem("aparelho");
               }} />
           )}
-          <input type="search" placeholder="Buscar loja ou tipo de comida" aria-label="Buscar loja" value={busca}
-            onChange={(e) => setBusca(e.target.value)} />
+          <Campo rotulo="Buscar loja">
+            {(id) => (
+              <input id={id} type="search" placeholder="Nome da loja ou tipo de comida" value={busca}
+                onChange={(e) => setBusca(e.target.value)} />
+            )}
+          </Campo>
         </div>
 
         {erro ? (
@@ -141,7 +145,7 @@ export function Inicio() {
             {lojas.length ? "Tente outro nome ou outra cidade." : "As primeiras lojas aparecem aqui em breve."}
           </Vazio>
         ) : (
-          <ul className="linhas">
+          <ul className="linhas grade">
             {visiveis.map((l) => (
               <li key={l.slug}>
                 <Link className={l.aberta ? "linha loja" : "linha loja fechada"} to={`/${l.slug}`}>
