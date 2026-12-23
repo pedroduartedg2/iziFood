@@ -4,7 +4,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const MERCADO_PAGO = "https://api.mercadopago.com";
-const SITE = "https://izifood.vercel.app";
+const SITE = "https://izifood.app";
 
 const env = (nome: string) => {
   const valor = Deno.env.get(nome);
