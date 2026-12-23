@@ -1,4 +1,4 @@
-import { Receipt, UserRound } from "lucide-react";
+import { KeyRound, Receipt, UserRound } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { BotaoAcao, Carregando, Marca, Vazio } from "../componentes/Base";
@@ -6,6 +6,8 @@ import { formatarTelefone, linkWhatsApp, quando } from "../lib/formato";
 import { chamar, supabase } from "../lib/supabase";
 import { type Perfil, type Precos, ROTULO_VEICULO } from "../lib/tipos";
 import { Cobranca, JanelaPreco } from "./AdminCobranca";
+import { JanelaDocumentos } from "./Documentos";
+import { JanelaLinkSenha } from "./LinkSenha";
 import { descreverPrecos } from "./Plano";
 
 type Cadastro = Perfil & Precos & {
@@ -13,6 +15,8 @@ type Cadastro = Perfil & Precos & {
   loja_slug: string | null;
   vinculos: string[];
   preco_proprio: boolean;
+  /** O que falta para o entregador poder trabalhar. */
+  pendencia: string | null;
 };
 
 const ROTULO = { pendente: "Esperando aprovação", aprovado: "Aprovado", bloqueado: "Bloqueado" };
@@ -24,6 +28,8 @@ export function Admin() {
   const [busca, setBusca] = useState("");
   const [aba, setAba] = useState<"cadastros" | "cobranca">("cadastros");
   const [preco, setPreco] = useState<Cadastro | null>(null);
+  const [documentos, setDocumentos] = useState<Cadastro | null>(null);
+  const [senha, setSenha] = useState(false);
 
   const carregar = useCallback(async () => {
     try {
@@ -73,10 +79,14 @@ export function Admin() {
             {c.preco_proprio && ", preço combinado"}.
           </p>
         )}
+        {c.pendencia && <p className="observacao">Cadastro incompleto. A pessoa vê no app o que falta.</p>}
         <div className="atalhos">
           <a className="botao secundario pequeno" href={linkWhatsApp(c.telefone)} target="_blank" rel="noreferrer">
             WhatsApp {formatarTelefone(c.telefone)}
           </a>
+          {c.tipo === "entregador" && !c.pendencia && (
+            <button className="botao secundario pequeno" onClick={() => setDocumentos(c)}>Ver documentos</button>
+          )}
           {c.loja_slug && (
             <Link className="botao secundario pequeno" to={`/${c.loja_slug}`} target="_blank">Ver catálogo</Link>
           )}
@@ -85,16 +95,16 @@ export function Admin() {
           {c.tipo === "empresa" && c.situacao === "aprovado" && (
             <button className="botao secundario" onClick={() => setPreco(c)}>Mudar preço</button>
           )}
-          {c.situacao !== "aprovado" && <BotaoAcao classe="principal" acao={decidir(c, "aprovado")}>Aprovar</BotaoAcao>}
+          {c.situacao !== "aprovado" && !c.pendencia && <BotaoAcao classe="principal" acao={decidir(c, "aprovado")}>Aprovar</BotaoAcao>}
           {c.situacao !== "bloqueado" && <BotaoAcao classe="texto" acao={decidir(c, "bloqueado")}>{c.situacao === "pendente" ? "Recusar" : "Bloquear"}</BotaoAcao>}
         </div>
       </article>
     );
   }
 
-  const pendentes = (lista ?? []).filter((c) => c.situacao === "pendente");
+  const pendentes = (lista ?? []).filter((c) => c.situacao === "pendente" && !c.pendencia);
   const outros = (lista ?? []).filter(
-    (c) => c.situacao !== "pendente" && `${c.nome} ${c.cidade} ${c.telefone}`.toLowerCase().includes(busca.trim().toLowerCase()),
+    (c) => (c.situacao !== "pendente" || c.pendencia) && `${c.nome} ${c.cidade} ${c.telefone}`.toLowerCase().includes(busca.trim().toLowerCase()),
   );
 
   return (
@@ -118,12 +128,17 @@ export function Admin() {
           <>
             <h1>Para aprovar</h1>
             {pendentes.length ? <div className="cartoes">{pendentes.map(cadastro)}</div> : <Vazio titulo="Tudo em dia">Novos cadastros aparecem aqui.</Vazio>}
-            <h2>Todos os cadastros</h2>
+            <div className="titulo-acao">
+              <h2>Todos os cadastros</h2>
+              <button className="botao secundario pequeno" onClick={() => setSenha(true)}><KeyRound /> Nova senha</button>
+            </div>
             <input type="search" aria-label="Buscar cadastro" placeholder="Buscar por nome, cidade ou telefone" value={busca}
               onChange={(e) => setBusca(e.target.value)} />
             <div className="cartoes">{outros.map(cadastro)}</div>
           </>
         )}
+        {documentos && <JanelaDocumentos id={documentos.id} nome={documentos.nome} aoFechar={() => setDocumentos(null)} />}
+        {senha && <JanelaLinkSenha aoFechar={() => setSenha(false)} />}
         {preco && (
           <JanelaPreco loja={preco} aoFechar={() => setPreco(null)} aoSalvar={async () => {
             setPreco(null);

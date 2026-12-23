@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Aceite, Campo, TelaMarca } from "../componentes/Base";
 import { VERSAO_TERMOS } from "../lib/legal";
 import { supabase } from "../lib/supabase";
@@ -12,6 +12,7 @@ const ERROS: Record<string, string> = {
   email_exists: "Este e-mail já tem conta. Use a opção Entrar.",
   email_not_confirmed: "Confirme seu e-mail pelo link que enviamos e tente de novo.",
   weak_password: "Escolha uma senha mais forte.",
+  same_password: "Essa já é a sua senha. Escolha outra ou entre com ela.",
   over_email_send_rate_limit: "Muitas tentativas. Espere alguns minutos.",
   over_request_rate_limit: "Muitas tentativas. Espere alguns minutos.",
 };
@@ -58,7 +59,7 @@ export function Entrar({ aviso }: { aviso?: string }) {
     } else {
       const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: voltarPara });
       if (error) setErro(traduzir(error.code));
-      else setRecado("Se este e-mail tiver conta, o link para trocar a senha chega em instantes.");
+      else setRecado("Se este e-mail tiver conta, o link chega em alguns minutos. Se não chegar, peça um link novo para a equipe do iziFood.");
     }
     setOcupado(false);
   }
@@ -103,16 +104,43 @@ export function Entrar({ aviso }: { aviso?: string }) {
   );
 }
 
-export function NovaSenha({ aoTerminar }: { aoTerminar: () => void }) {
+/** Link gerado por quem opera o iziFood. O código só é gasto quando a pessoa envia a senha nova. */
+export function NovaSenhaPorLink() {
+  const [codigo] = useState(() => window.location.hash.slice(1));
+  const [entrou, setEntrou] = useState(false);
+  const navegar = useNavigate();
+  return (
+    <NovaSenha
+      antes={async () => {
+        if (entrou) return "";
+        const { error } = await supabase.auth.verifyOtp({ token_hash: codigo, type: "recovery" });
+        if (error?.name === "AuthRetryableFetchError") return traduzir();
+        if (error) return "Este link já foi usado ou venceu. Peça outro para a equipe do iziFood.";
+        setEntrou(true);
+        return "";
+      }}
+      aoTerminar={() => void navegar("/painel", { replace: true })}
+    />
+  );
+}
+
+/** antes: prepara a sessão e devolve a mensagem de erro, se houver. */
+export function NovaSenha({ antes, aoTerminar }: { antes?: () => Promise<string>; aoTerminar: () => void }) {
   const [erro, setErro] = useState("");
+  const [ocupado, setOcupado] = useState(false);
   return (
     <TelaMarca>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
           const password = String(new FormData(e.currentTarget).get("senha"));
-          const { error } = await supabase.auth.updateUser({ password });
-          if (error) setErro(traduzir(error.code));
+          setErro("");
+          setOcupado(true);
+          const falha = await antes?.();
+          const { error } = falha ? { error: null } : await supabase.auth.updateUser({ password });
+          setOcupado(false);
+          if (falha) setErro(falha);
+          else if (error) setErro(traduzir(error.code));
           else aoTerminar();
         }}
       >
@@ -121,7 +149,7 @@ export function NovaSenha({ aoTerminar }: { aoTerminar: () => void }) {
           {(id) => <input id={id} name="senha" type="password" autoComplete="new-password" minLength={8} required />}
         </Campo>
         {erro && <p className="erro" role="alert">{erro}</p>}
-        <button className="botao principal">Salvar senha</button>
+        <button className="botao principal" disabled={ocupado}>Salvar senha</button>
       </form>
     </TelaMarca>
   );

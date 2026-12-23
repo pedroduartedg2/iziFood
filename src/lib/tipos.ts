@@ -42,6 +42,25 @@ export interface Acesso {
   papel: Papel;
 }
 
+export interface Documentos {
+  cnh_numero: string | null;
+  cnh_categoria: string | null;
+  cnh_validade: string | null;
+  mei_cnpj: string | null;
+  seguro: string | null;
+  seguro_validade: string | null;
+  contato_nome: string;
+  contato_telefone: string;
+  aceite_versao: string;
+  aceite_em: string;
+}
+
+export interface SituacaoDocumentos {
+  /** O que impede a pessoa de entregar, em português. null: está em dia. */
+  pendencia: string | null;
+  documentos: Documentos | null;
+}
+
 export interface Fixo {
   id: string;
   nome: string;

@@ -37,6 +37,7 @@ set local role authenticated;
 select entrar('01');
 insert into perfis (id, tipo, nome, telefone, cidade, uf, veiculo) values
   (auth.uid(), 'entregador', 'Ana Souza', '11999990001', 'São Paulo', 'SP', 'moto');
+select salvar_documentos('Mãe', '11955554444', 'v1', '12345678901', 'AB', '2099-01-01');
 update perfis set online = true where id = auth.uid();
 select throws_ok($$ insert into lojas (id, slug, categoria, taxa_centavos) values (auth.uid(), 'loja-da-ana', 'Lanches', 0) $$,
   '42501', null, 'entregador não abre loja');

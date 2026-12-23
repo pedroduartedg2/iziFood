@@ -37,14 +37,17 @@ select empresa('Outra Loja', '11999990009', 'São Paulo', 'SP', 'Rua B, 200');
 select entrar('01');
 insert into perfis (id, tipo, nome, telefone, cidade, uf, veiculo) values
   (auth.uid(), 'entregador', 'Ana', '11999990001', 'sao paulo ', 'SP', 'moto');
+select salvar_documentos('Mãe', '11955554444', 'v1', '12345678901', 'AB', '2099-01-01');
 update perfis set online = true where id = auth.uid();
 select entrar('02');
 insert into perfis (id, tipo, nome, telefone, cidade, uf, veiculo) values
   (auth.uid(), 'entregador', 'Beto', '11999990002', 'São Paulo', 'SP', 'bicicleta');
+select salvar_documentos('Mãe', '11955554444', 'v1', '12345678901', 'AB', '2099-01-01');
 update perfis set online = true where id = auth.uid();
 select entrar('03');
 insert into perfis (id, tipo, nome, telefone, cidade, uf, veiculo) values
   (auth.uid(), 'entregador', 'Caio', '21999990003', 'Rio de Janeiro', 'RJ', 'moto');
+select salvar_documentos('Mãe', '11955554444', 'v1', '12345678901', 'AB', '2099-01-01');
 update perfis set online = true where id = auth.uid();
 
 reset role;

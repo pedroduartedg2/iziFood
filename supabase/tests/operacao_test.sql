@@ -44,6 +44,7 @@ update lojas set aberta = true;
 select entrar('01');
 insert into perfis (id, tipo, nome, telefone, cidade, uf, veiculo) values
   (auth.uid(), 'entregador', 'Ana', '11999990001', 'São Paulo', 'SP', 'moto');
+select salvar_documentos('Mãe', '11955554444', 'v1', '12345678901', 'AB', '2099-01-01');
 update perfis set online = true;
 
 -- Aprovação

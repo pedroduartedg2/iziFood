@@ -33,6 +33,7 @@ set local role authenticated;
 select entrar('01');
 insert into perfis (id, tipo, nome, telefone, cidade, uf, veiculo) values
   (auth.uid(), 'entregador', 'Ana', '11999990001', 'São Paulo', 'SP', 'moto');
+select salvar_documentos('Mãe', '11955554444', 'v1', '12345678901', 'AB', '2099-01-01');
 select entrar('0a');
 insert into u select id from criar_empresa('Pizza Boa', '11999990000', 'Rua Augusta, 100', 'São Paulo', 'SP');
 insert into lojas (id, slug, categoria, taxa_centavos) select id, 'pizza-boa', 'Pizza', 700 from u;

@@ -26,10 +26,12 @@ select is((select count(*)::int from equipe where papel = 'dono'), 2, 'e é dono
 select entrar('01');
 insert into perfis (id, tipo, nome, telefone, cidade, uf, veiculo) values
   (auth.uid(), 'entregador', 'Ana', '11999990001', 'Osasco', 'SP', 'moto');
+select salvar_documentos('Mãe', '11955554444', 'v1', '12345678901', 'AB', '2099-01-01');
 update perfis set online = true where id = auth.uid();
 select entrar('02');
 insert into perfis (id, tipo, nome, telefone, cidade, uf, veiculo) values
   (auth.uid(), 'entregador', 'Beto', '11999990002', 'São Paulo', 'SP', 'moto');
+select salvar_documentos('Mãe', '11955554444', 'v1', '12345678901', 'AB', '2099-01-01');
 update perfis set online = true where id = auth.uid();
 select throws_ok($$ insert into perfis (id, tipo, nome, telefone, cidade, uf, endereco)
   values (gen_random_uuid(), 'empresa', 'Falsa', '11999990000', 'São Paulo', 'SP', 'Rua X, 10') $$,

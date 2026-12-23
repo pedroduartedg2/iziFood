@@ -453,6 +453,10 @@
     // Chamada pelo próprio banco, protegida pelo cabeçalho x-segredo.
     "enviar-push": {
       "verify_jwt": false
+    },
+    // A própria função confere se quem chamou administra o iziFood.
+    "link-senha": {
+      "verify_jwt": false
     }
   },
 

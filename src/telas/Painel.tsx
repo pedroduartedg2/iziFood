@@ -9,6 +9,7 @@ import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
 import { type Acesso, type Fixo, finalizado, type Pedido, type Plano } from "../lib/tipos";
 import { useCatalogo } from "../lib/useCatalogo";
 import { useDados } from "../lib/useDados";
+import { FormDocumentos, useDocumentos } from "./Documentos";
 import { ExcluirConta } from "./ExcluirConta";
 import { FormPerfil } from "./FormPerfil";
 import { Compartilhar, MeuCatalogo } from "./MeuCatalogo";
@@ -56,6 +57,8 @@ export function Painel(props: {
   const [fixos, setFixos] = useState<Fixo[]>([]);
   const [plano, setPlano] = useState<Plano | null>(null);
   const [planoAberto, setPlanoAberto] = useState(false);
+  const { situacao: documentos, recarregar: recarregarDocumentos } = useDocumentos(papel === "entregador");
+  const [editandoDocumentos, setEditandoDocumentos] = useState(false);
 
   const recarregarFixos = useCallback(async () => {
     if (papel === "entregador") return;
@@ -107,7 +110,10 @@ export function Painel(props: {
 
   async function alternarOnline() {
     const { error } = await supabase.from("perfis").update({ online: !perfil.online }).eq("id", perfil.id);
-    if (error) return mostrar({ titulo: mensagemDeErro(error), erro: true });
+    if (error) {
+      mostrar({ titulo: mensagemDeErro(error), erro: true });
+      return recarregarDocumentos(); // a CNH pode ter vencido com o app aberto
+    }
     await recarregar();
     await atualizar();
   }
@@ -348,6 +354,25 @@ export function Painel(props: {
     }
     const minhas = ativos.filter((p) => p.entregador_id === perfil.id);
     const abertas = ativos.filter((p) => p.status === "buscando");
+    if (!documentos) return <>{cartoes(minhas)}<Carregando /></>;
+    if (documentos.pendencia) {
+      return (
+        <>
+          {cartoes(minhas)}
+          <section className="cartao">
+            <h1>{documentos.documentos ? "Atualize seu cadastro" : "Complete seu cadastro"}</h1>
+            <p>{documentos.documentos ? documentos.pendencia : "Falta só isto para você poder fazer entregas."}</p>
+            {(perfil.veiculo === "moto" || perfil.veiculo === "carro") && (
+              <button className="botao secundario pequeno" onClick={() => setAba("perfil")}>Entrego de bicicleta ou a pé</button>
+            )}
+            <FormDocumentos veiculo={perfil.veiculo} atual={documentos.documentos} aoSalvar={async () => {
+              await recarregarDocumentos();
+              window.scrollTo(0, 0);
+            }} />
+          </section>
+        </>
+      );
+    }
     if (perfil.situacao === "pendente") {
       return (
         <Vazio titulo="Cadastro em análise">
@@ -481,9 +506,12 @@ export function Painel(props: {
             ) : (
               <section className="cartao">
                 <FormPerfil usuario={usuario} perfil={perfil} aoSalvar={async () => {
-                  await recarregar();
+                  await Promise.all([recarregar(), recarregarDocumentos()]);
                   mostrar({ titulo: "Perfil salvo" });
                 }} />
+                {documentos?.documentos && (
+                  <button className="botao secundario" onClick={() => setEditandoDocumentos(true)}>CNH, contato e seguro</button>
+                )}
               </section>
             )}
             <div className="rodape">
@@ -495,6 +523,16 @@ export function Painel(props: {
           </>
         )}
       </main>
+
+      {editandoDocumentos && documentos && (
+        <Janela titulo="CNH, contato e seguro" aoFechar={() => setEditandoDocumentos(false)}>
+          <FormDocumentos veiculo={perfil.veiculo} atual={documentos.documentos} aoSalvar={async () => {
+            await recarregarDocumentos();
+            setEditandoDocumentos(false);
+            mostrar({ titulo: "Dados salvos" });
+          }} />
+        </Janela>
+      )}
 
       {criando && (
         <NovoPedido

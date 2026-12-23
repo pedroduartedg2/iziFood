@@ -52,7 +52,7 @@ export function Termos() {
         ["O papel de cada um", (
           <ul>
             <li><b>A loja</b> vende, prepara e responde pelos produtos, preços, prazos e pela nota fiscal.</li>
-            <li><b>O entregador</b> busca o pedido na loja e leva até o cliente. Ele é autônomo, escolhe quando fica online e quais entregas aceita.</li>
+            <li><b>O entregador</b> busca o pedido na loja e leva até o cliente. Ele trabalha por conta própria, escolhe quando fica online e quais entregas aceita.</li>
             <li><b>O iziFood</b> oferece o catálogo, os pedidos e os avisos. Não prepara, não vende e não transporta os produtos.</li>
           </ul>
         )],
@@ -79,15 +79,26 @@ export function Termos() {
             <li>Siga as regras sanitárias, fiscais e de defesa do consumidor. Bebida alcoólica só para maiores de 18 anos.</li>
             <li>O valor da entrega é pago pela loja ao entregador, do jeito que os dois combinarem.</li>
             <li>Quem é dono da loja responde pelas pessoas que convida para a equipe.</li>
+            <li>Se você combinar horário fixo, escala ou exclusividade com um entregador, isso pode virar vínculo de emprego entre vocês.</li>
             <li>Use os dados dos clientes só para atender os pedidos.</li>
           </ul>
         )],
         ["Para entregadores", (
           <ul>
             <li>É preciso ter 18 anos ou mais e, para carro ou moto, habilitação e documentos em dia.</li>
+            <li>Você trabalha por conta própria: não tem horário, escala nem exclusividade, e pode recusar entregas sem punição.</li>
             <li>O valor da entrega aparece antes de você aceitar. Quem paga é a loja.</li>
-            <li>Siga as leis de trânsito e cuide do pedido até a entrega.</li>
+            <li>Siga as leis de trânsito e as regras da sua cidade para entregas, use os equipamentos de segurança e cuide do pedido até a entrega.</li>
+            <li>Hoje o iziFood não oferece seguro de acidentes. Recomendamos ter um e manter a contribuição ao INSS em dia, como MEI ou autônomo.</li>
             <li>Use o endereço e o telefone do cliente só para fazer aquela entrega.</li>
+          </ul>
+        )],
+        ["Acidentes durante a entrega", (
+          <ul>
+            <li>Primeiro, peça socorro: SAMU 192 ou Bombeiros 193.</li>
+            <li>Depois, avise a loja, para ela falar com o cliente, e a nossa equipe. Podemos avisar o contato de emergência do seu cadastro.</li>
+            <li>Guarde o boletim de ocorrência e os documentos médicos. Eles são pedidos pelo INSS e pela seguradora.</li>
+            <li>Nada nestes termos tira direitos que a lei garante a quem se acidenta.</li>
           </ul>
         )],
         ["Planos e cobrança das lojas", (
@@ -162,7 +173,7 @@ export function Privacidade() {
           <ul>
             <li><b>De quem pede:</b> nome, celular, endereço, itens, observações, valor e forma de pagamento.</li>
             <li><b>De quem cuida de uma loja:</b> e-mail, senha, nome, telefone e endereço da loja, cardápio, fotos, chave Pix e faturas.</li>
-            <li><b>De quem entrega:</b> e-mail, senha, nome, celular, cidade, veículo, placa, se está online e as entregas feitas.</li>
+            <li><b>De quem entrega:</b> e-mail, senha, nome, celular, cidade, veículo, placa, CNH (número, categoria e validade), contato de emergência, se está online e as entregas feitas. Se quiser, também o CNPJ do MEI e o seguro.</li>
             <li><b>Do aparelho:</b> endereço IP e tipo de navegador, nos registros de segurança dos servidores. Se você ativar os avisos, também o código que permite enviar a notificação.</li>
           </ul>
         )],
@@ -174,7 +185,7 @@ export function Privacidade() {
         ["Para que usamos", (
           <ul>
             <li>Fazer o pedido chegar e avisar cada pessoa do andamento, para cumprir o que foi contratado.</li>
-            <li>Conferir cadastros, evitar pedidos falsos e proteger o app, por legítimo interesse.</li>
+            <li>Conferir cadastros e habilitação, avisar o contato de emergência se for preciso, evitar pedidos falsos e proteger o app, por legítimo interesse.</li>
             <li>Cobrar as lojas e cumprir obrigações da lei.</li>
             <li>Enviar notificações no aparelho, só com a sua permissão.</li>
           </ul>
@@ -182,6 +193,7 @@ export function Privacidade() {
         ["Quem vê o quê", (
           <ul>
             <li><b>A loja</b> vê os dados do pedido que você fez nela, e o nome, celular, veículo e placa de quem entrega.</li>
+            <li><b>Só quem opera o iziFood</b> vê a CNH, o contato de emergência, o MEI e o seguro de quem entrega. As lojas não veem.</li>
             <li><b>O entregador</b> vê só o bairro antes de aceitar. Depois de aceitar, vê seu nome, celular, endereço e os detalhes do pedido. Quando a entrega termina, o app deixa de mostrar esses dados a ele.</li>
             <li><b>O cliente</b> vê o telefone da loja e o primeiro nome e o veículo de quem entrega.</li>
             <li><b>Qualquer pessoa</b> vê o catálogo: nome, cidade, cardápio e fotos das lojas.</li>

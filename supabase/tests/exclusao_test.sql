@@ -28,9 +28,11 @@ insert into produtos (loja_id, nome, categoria, preco_centavos) select id, 'Cala
 select entrar('01');
 insert into perfis (id, tipo, nome, telefone, cidade, uf, veiculo, placa) values
   (auth.uid(), 'entregador', 'Ana Souza', '11999990001', 'São Paulo', 'SP', 'moto', 'ABC1D23');
+select salvar_documentos('Mãe', '11955554444', 'v1', '12345678901', 'AB', '2099-01-01');
 select entrar('02');
 insert into perfis (id, tipo, nome, telefone, cidade, uf, veiculo) values
   (auth.uid(), 'entregador', 'Beto Lima', '11999990002', 'São Paulo', 'SP', 'moto');
+select salvar_documentos('Mãe', '11955554444', 'v1', '12345678901', 'AB', '2099-01-01');
 reset role;
 update perfis set situacao = 'aprovado';
 insert into equipe values ((select id from u where n = 1), conta('0b'), 'atendente', 'Bia');

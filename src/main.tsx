@@ -11,6 +11,7 @@ import { PaginaLoja } from "./telas/cliente/PaginaLoja";
 
 // O cliente que só quer pedir não baixa o painel da loja.
 const App = lazy(() => import("./App"));
+const NovaSenhaPorLink = lazy(() => import("./telas/Entrar").then((m) => ({ default: m.NovaSenhaPorLink })));
 const Termos = lazy(() => import("./telas/Legal").then((m) => ({ default: m.Termos })));
 const Privacidade = lazy(() => import("./telas/Legal").then((m) => ({ default: m.Privacidade })));
 
@@ -28,6 +29,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/termos" element={<Termos />} />
           <Route path="/privacidade" element={<Privacidade />} />
           <Route path="/painel" element={<App />} />
+          <Route path="/entrar/nova-senha" element={<NovaSenhaPorLink />} />
           <Route path="/convite/:token" element={<App />} />
           <Route path="/admin" element={<App admin />} />
           <Route path="*" element={<Navigate to="/" replace />} />

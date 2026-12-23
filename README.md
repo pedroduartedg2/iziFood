@@ -69,7 +69,7 @@ As regras ficam em `supabase/migrations`. O app nunca escreve direto em `pedidos
    npx supabase login
    npx supabase link
    npx supabase db push
-   npx supabase functions deploy enviar-push
+   npx supabase functions deploy enviar-push link-senha
    ```
 
 3. Coloque a URL e a chave pública do projeto em `src/projeto.ts`. Para usar outro projeto só no seu computador, copie `.env.example` para `.env.local`.
@@ -88,6 +88,12 @@ Loja só aparece no catálogo, e entregador só recebe entrega, depois de aprova
 ```sql
 insert into privado.administradores select id from auth.users where email = 'SEU_EMAIL';
 ```
+
+Entregador só aparece para aprovar depois de completar o cadastro: CNH (moto e carro), contato de emergência e o aceite de que trabalha por conta própria. MEI e seguro são opcionais. Com CNH vencida, ele não fica online nem aceita entrega. O app confere formato e validade, não consulta o Detran.
+
+## Quem esqueceu a senha
+
+Em `/admin`, o botão Nova senha gera um link para mandar pelo WhatsApp. Serve uma vez e vale 1 hora. Funciona sem e-mail configurado (função `link-senha`).
 
 ## Ligar o push
 

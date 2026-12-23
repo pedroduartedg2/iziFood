@@ -328,6 +328,12 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
 .rodape { display: grid; gap: 4px; justify-items: center; }
 .marcar { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 500; }
 .convite { display: grid; gap: 10px; padding: 14px; border-radius: 12px; background: var(--lilas); }
+.condicoes { display: grid; gap: 10px; padding: 14px; border-radius: 12px; background: var(--lilas); font-size: .92rem; }
+.condicoes .marcar { font-size: 1rem; font-weight: 600; }
+.ficha { display: grid; gap: 10px; margin: 0; }
+.ficha div { display: grid; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid var(--linha); }
+.ficha dt { font-size: .85rem; color: var(--cinza); }
+.ficha dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .linha-aberta { padding: 4px 16px 16px; }
 .nome-loja { display: flex; align-items: center; gap: 14px; padding: 8px 0 4px; }
 .marca { display: inline-flex; align-items: center; gap: .32em; font: 800 1.55rem/1 "Cairo Variable", system-ui, sans-serif; letter-spacing: -.02em; color: var(--marca-escura); }

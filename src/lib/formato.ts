@@ -44,6 +44,7 @@ export const porcento = (bps: number) => `${(bps / 100).toLocaleString("pt-BR", 
 
 /** Datas sem hora, "2026-12-10": o fuso do aparelho não pode mudar o dia. */
 export const dia = (data: string) => data.slice(0, 10).split("-").reverse().slice(0, 2).join("/");
+export const dataCompleta = (data: string) => data.slice(0, 10).split("-").reverse().join("/");
 export const nomeDoMes = (data: string) =>
   new Date(`${data.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 
