@@ -1,10 +1,11 @@
 import type { Session } from "@supabase/supabase-js";
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { Carregando, TelaMarca } from "./componentes/Base";
-import { gravarAcesso, gravarConvite, lerAcesso, lerConvite } from "./lib/aparelho";
+import { gravarAbreNoPainel, gravarAcesso, gravarConvite, lerAcesso, lerConvite } from "./lib/aparelho";
 import { type Convite, textoDoConvite } from "./lib/convite";
 import { paraCentavos } from "./lib/formato";
+import { EH_IOS } from "./lib/instalar";
 import { chamar, supabase } from "./lib/supabase";
 import type { Acesso, Papel, Perfil } from "./lib/tipos";
 import { criarLoja } from "./lib/unidades";
@@ -79,6 +80,20 @@ export default function App({ admin = false }: { admin?: boolean }) {
     };
   }, [carregar]);
 
+  // O app instalado abre no painel para quem trabalha com o iziFood.
+  const trabalha = Boolean(acessos?.length);
+  useEffect(() => {
+    if (trabalha) gravarAbreNoPainel(true);
+  }, [trabalha]);
+  // No iPhone, o app instalado não enxerga o que está guardado aqui: o começo dele precisa vir do manifesto.
+  useEffect(() => {
+    const manifesto = document.querySelector<HTMLLinkElement>("link[rel=manifest]");
+    if (!EH_IOS || !manifesto) return;
+    const antes = manifesto.href;
+    manifesto.href = "/painel.webmanifest";
+    return () => void (manifesto.href = antes);
+  }, []);
+
   const abrir = useCallback((id: string) => {
     gravarAcesso(id);
     setEscolhido(id);
@@ -133,6 +148,7 @@ export default function App({ admin = false }: { admin?: boolean }) {
           await carregar();
         }} />
         <div className="alternativas">
+          <Link className="botao texto" to="/">Só quero fazer pedidos</Link>
           <button className="botao texto" onClick={() => supabase.auth.signOut()}>Entrar com outra conta</button>
           <ExcluirConta usuario={sessao.user.id} />
         </div>

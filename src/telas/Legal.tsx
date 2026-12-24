@@ -60,7 +60,7 @@ export function Termos() {
         )],
         ["Para quem faz um pedido", (
           <ul>
-            <li>Não precisa criar conta. Informe nome, celular e endereço corretos, para o pedido chegar. Se a loja aceitar retirada, você pode buscar no balcão, sem taxa.</li>
+            <li>Não precisa criar conta. Se quiser, com ela seus pedidos e seu endereço aparecem em qualquer aparelho. Informe nome, celular e endereço corretos, para o pedido chegar. Se a loja aceitar retirada, você pode buscar no balcão, sem taxa.</li>
             <li>O pedido vale depois que a loja aceita. Até lá, você pode cancelar pelo app.</li>
             <li>Depois que a loja aceita, combine o cancelamento direto com ela. O telefone está na página do pedido.</li>
             <li>Se a loja aceitar hora marcada, o horário que você escolhe é uma previsão. Quem cumpre é a loja.</li>
@@ -128,7 +128,7 @@ export function Termos() {
           <ul>
             <li>As informações do cadastro devem ser verdadeiras e atuais.</li>
             <li>Não compartilhe sua senha. Se desconfiar de acesso indevido, troque a senha e avise a gente.</li>
-            <li>Você pode excluir a conta quando quiser, no painel, em Loja ou Perfil. Antes, termine os pedidos em andamento. Se a loja não tiver outro dono, ela fecha junto. Faturas em aberto continuam valendo.</li>
+            <li>Você pode excluir a conta quando quiser: toque na sua foto, no alto do painel, ou abra Perfil, na área de quem pede. Antes, termine os pedidos em andamento. Se a loja não tiver outro dono, ela fecha junto. Faturas em aberto continuam valendo.</li>
           </ul>
         )],
         ["O que não pode", (
@@ -185,7 +185,7 @@ export function Privacidade() {
         )],
         ["Quais dados usamos", (
           <ul>
-            <li><b>De quem pede:</b> nome, celular, endereço, itens, observações, valor, forma de pagamento, cupom usado e, se quiser, as notas da loja e da entrega e o comentário. Se a loja tiver cartão fidelidade, contamos seus pedidos nela pelo celular.</li>
+            <li><b>De quem pede:</b> nome, celular, endereço, itens, observações, valor, forma de pagamento, cupom usado e, se quiser, as notas da loja e da entrega e o comentário. Se a loja tiver cartão fidelidade, contamos seus pedidos nela pelo celular. Se você criar uma conta, também o e-mail, a senha e quais pedidos são dela.</li>
             <li><b>De quem cuida de uma loja:</b> e-mail, senha, nome, telefone e endereço da loja, cardápio, fotos, chave Pix, faturas e, se ligar o Mercado Pago, o número da conta e a autorização de acesso.</li>
             <li><b>De quem entrega:</b> e-mail, senha, nome, celular, cidade, veículo, placa, CNH digital (o arquivo, com os dados e a foto que estão nela), categoria e validade, contato de emergência, se está online, as entregas feitas, as notas recebidas e os acertos em dinheiro com as lojas. Se quiser, também o CNPJ do MEI e o seguro.</li>
             <li><b>Se quiser:</b> sua foto, para aparecer na sua conta e, se você entrega, para quem pediu ver quem está levando.</li>
@@ -231,7 +231,7 @@ export function Privacidade() {
         )],
         ["O que fica no seu aparelho", (
           <p>
-            A sacola, seu endereço, os últimos 10 pedidos, o prêmio do cartão fidelidade, a cidade escolhida e o login ficam guardados no seu navegador,
+            A sacola, seu nome, celular e endereço, os últimos 10 pedidos, o prêmio do cartão fidelidade, a cidade escolhida e o login ficam guardados no seu navegador,
             para você não digitar tudo de novo. Para apagar, limpe os dados do site no navegador.
           </p>
         )],
@@ -248,8 +248,8 @@ export function Privacidade() {
         ["Seus direitos", (
           <>
             <ul>
-              <li><b>Fez um pedido:</b> abra esta página no aparelho em que pediu e toque em Apagar meus dados, logo abaixo.</li>
-              <li><b>Tem conta:</b> no painel, em Loja ou Perfil, toque em Excluir minha conta.</li>
+              <li><b>Fez um pedido:</b> abra esta página no aparelho em que pediu e toque em Apagar meus dados, logo abaixo. Se você entrou na conta, saem também os dados dos pedidos dela e o endereço guardado.</li>
+              <li><b>Tem conta:</b> toque na sua foto, no alto da tela. No painel ou em Perfil, abra os dados da conta e toque em Excluir minha conta.</li>
             </ul>
             {lerPedidos().length > 0 && <ApagarDados />}
             <p>

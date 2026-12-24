@@ -122,9 +122,9 @@ input::placeholder { color: #7d6a8f; }
   padding: calc(8px + env(safe-area-inset-top)) max(16px, calc(50vw - 540px)) 8px;
 }
 .topo nav { display: flex; }
-.topo nav button { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 999px; color: var(--cinza); font-weight: 600; }
+.topo nav :is(button, a) { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 999px; color: var(--cinza); font-weight: 600; }
 .topo nav [aria-current] { color: var(--marca); }
-.sino, .topo nav button { position: relative; }
+.sino, .topo nav :is(button, a) { position: relative; }
 .sino span, .topo nav em {
   position: absolute; top: 3px; right: 1px; min-width: 19px; padding: 0 5px; border-radius: 10px;
   background: var(--limao); color: var(--tinta); font-size: .7rem; font-weight: 700; line-height: 19px;
@@ -221,7 +221,7 @@ main > *, .cartoes > *, .capa > div, .caixa { animation: surgir .32s var(--calma
 .pesquisavel ul { animation: abrir-lista .18s var(--calma); }
 /* O dedo sente que tocou. */
 .botao, .icone, .filtros button, .teclas button, .escolha button, .topo nav button, .linha, .chave { transition: background .15s, border-color .15s, color .15s, scale .15s var(--calma); }
-:is(.botao, .icone, .filtros button, .teclas button, .escolha button, .topo nav button):active:not(:disabled) { scale: .96; }
+:is(.botao, .icone, .filtros button, .teclas button, .escolha button, .topo nav :is(button, a)):active:not(:disabled) { scale: .96; }
 :is(a.linha, button.linha):active { background: var(--lilas); }
 /* O que abre na própria página desce, em vez de pular. */
 @supports (interpolate-size: allow-keywords) {
@@ -279,7 +279,6 @@ section.cartao.largo { max-width: none; }
 .escolher-foto span { overflow-wrap: anywhere; min-width: 0; }
 .escolher-foto:focus-within { outline: 3px solid var(--marca); }
 
-.busca { display: grid; gap: 10px; }
 a.linha { text-decoration: none; align-items: center; }
 a.linha:hover, button.linha:hover { background: var(--fundo); }
 .linhas > li + li { border-top: 1px solid var(--linha); }
@@ -557,6 +556,71 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
 .numeros b { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
 .numeros span { font-size: .85rem; color: var(--cinza); }
 
+/* ---------- quem pede: início, busca, pedidos e perfil ---------- */
+.topo nav a { text-decoration: none; }
+.topo .logo { text-decoration: none; }
+.topo .cantos { min-width: 0; }
+.onde { display: flex; align-items: center; gap: 5px; min-width: 0; min-height: 44px; padding: 4px 10px; border-radius: 999px; font-size: .9rem; }
+.onde:hover { background: var(--lilas); }
+.onde b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.onde svg { width: 17px; height: 17px; color: var(--marca); }
+.topo .entrar { flex: none; padding-inline: 12px; font-weight: 700; color: var(--marca); }
+.topo a.conta { flex: none; text-decoration: none; }
+.procurar { position: relative; }
+.procurar > svg { position: absolute; left: 16px; top: 17px; color: var(--marca); pointer-events: none; }
+.procurar input { min-height: 54px; padding: 12px 52px 12px 46px; border-radius: 999px; }
+.procurar input::-webkit-search-cancel-button { display: none; }
+.procurar .icone { position: absolute; right: 5px; top: 5px; }
+.esperando { height: 132px; border-radius: var(--raio); background: var(--lilas); animation: pulsar 1.2s ease-in-out infinite alternate; }
+@keyframes pulsar { to { opacity: .5; } }
+/* Rola de lado e encosta nas bordas da tela. */
+.faixa-rola { display: flex; gap: 12px; margin: 0 -16px; padding: 2px 16px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 16px; scrollbar-width: none; }
+.faixa-rola::-webkit-scrollbar { display: none; }
+.faixa-rola > * { flex: none; scroll-snap-align: start; }
+.faixa-rola .feito { width: min(286px, 82%); }
+.feitos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.feito { display: grid; grid-template-rows: auto 1fr auto; gap: 10px; padding: 14px; border: 1px solid var(--linha); border-radius: var(--raio); background: #fff; }
+.feito > a { display: flex; align-items: center; gap: 10px; text-decoration: none; min-width: 0; }
+.feito > a > div { display: grid; min-width: 0; }
+.feito > a b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feito .foto, .andando .foto { width: 44px; height: 44px; }
+.feito > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: .9rem; color: var(--cinza); }
+.feito footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.feito footer b { font-variant-numeric: tabular-nums; }
+.feito footer .botao { color: var(--marca-escura); }
+.feito footer svg { width: 16px; height: 16px; }
+.lojinhas a { display: grid; justify-items: center; gap: 6px; width: 78px; font-size: .8rem; text-align: center; text-decoration: none; }
+.lojinhas .foto { border-radius: 50%; border: 1px solid var(--linha); }
+.lojinhas a > span:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.andando { display: grid; gap: 10px; }
+.andando a { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1.5px solid var(--marca); border-radius: var(--raio); background: var(--lilas); text-decoration: none; }
+.andando a > div { flex: 1; display: grid; min-width: 0; }
+.andando .andamento { margin-top: 8px; }
+.andando .andamento i { background: #fff; }
+.menu .linha { align-items: center; }
+.menu .linha > svg:first-child { color: var(--marca); }
+.entrar-cliente { display: grid; gap: 14px; }
+
+/* ---------- instalar o app ---------- */
+.convite-instalar {
+  position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 2; display: flex; align-items: center;
+  border-radius: 999px; background: var(--tinta); color: #fff; box-shadow: 0 6px 22px rgb(31 10 51 / .28); animation: surgir .35s var(--calma);
+}
+.convite-instalar button { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 6px 0 18px; border-radius: 999px; font-weight: 650; font-size: .92rem; }
+.convite-instalar button + button { justify-content: center; width: 44px; padding: 0; opacity: .75; }
+.convite-instalar svg { width: 18px; height: 18px; }
+.cartao-instalar { grid-template-columns: auto 1fr; align-items: center; }
+.cartao-instalar > span { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--lilas); color: var(--marca); }
+.cartao-instalar h2 { font-size: 1.05rem; }
+.cartao-instalar p { font-size: .9rem; color: var(--cinza); }
+.cartao-instalar > .botao { grid-column: 1 / -1; }
+.passos-instalar { display: grid; gap: 14px; }
+.passos-instalar li { display: flex; gap: 14px; align-items: flex-start; }
+.passos-instalar li > span { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 13px; background: var(--lilas); color: var(--marca); }
+.passos-instalar li > span svg { width: 24px; height: 24px; }
+.passos-instalar li > div { display: grid; gap: 1px; }
+.passos-instalar small { font-size: .88rem; }
+
 @media (min-width: 641px) {
   .recados { top: 76px; justify-items: end; }
 }
@@ -566,7 +630,9 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
     position: fixed; inset: auto 0 0; z-index: 2; justify-content: space-around; background: #fff;
     border-top: 1px solid var(--linha); padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
   }
-  .topo nav button { flex: 1; }
+  .topo nav :is(button, a) { flex: 1; }
+  /* Acima da barra de navegação, onde ela existe. */
+  .painel:has(> .topo nav) .convite-instalar { bottom: calc(78px + env(safe-area-inset-bottom)); }
   .balcao { padding-bottom: 76px; }
   .balcao .barra-sacola { bottom: calc(65px + env(safe-area-inset-bottom)); padding-bottom: 12px; }
   dialog { margin-bottom: 0; border-radius: 20px 20px 0 0; }
@@ -575,7 +641,7 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
 }
 @media (max-width: 959px) {
   .conta b { display: none; }
-  .topo nav button { flex-direction: column; gap: 2px; padding: 8px; min-width: 66px; font-size: .76rem; }
+  .topo nav :is(button, a) { flex-direction: column; gap: 2px; padding: 8px; min-width: 66px; font-size: .76rem; }
   .topo nav em { position: absolute; top: 3px; right: calc(50% - 26px); }
 }
 /* ---------- blocos que mudam de forma no computador ---------- */
@@ -616,8 +682,6 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
   .grade > li > .linha { height: 100%; }
 }
 @media (min-width: 960px) {
-  .inicio .busca { grid-template-columns: 320px 1fr; align-items: start; column-gap: 16px; }
-  .inicio .localizacao { grid-column: 1; grid-row: 2; }
   .inicio > * { min-width: 0; }
 
   .cardapio { grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; align-items: start; }

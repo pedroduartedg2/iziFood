@@ -1,4 +1,4 @@
-// O cliente não tem conta: sacola, endereço e pedidos ficam só neste aparelho.
+// Quem pede não precisa de conta: sacola, endereço e pedidos ficam neste aparelho. Com conta, também vão para ela.
 
 export interface ItemSacola {
   produto_id: string;
@@ -62,6 +62,9 @@ export const lerPedidos = () => ler<PedidoFeito[]>("pedidos", []);
 export const lembrarPedido = (pedido: PedidoFeito) =>
   gravar("pedidos", [pedido, ...lerPedidos().filter((p) => p.token !== pedido.token)].slice(0, 10));
 
+/** Os pedidos da conta, para este aparelho também saber deles. */
+export const gravarPedidos = (pedidos: PedidoFeito[]) => gravar("pedidos", pedidos.slice(0, 10));
+
 export const esquecerPedidos = (tokens: string[]) => gravar("pedidos", lerPedidos().filter((p) => !tokens.includes(p.token)));
 export const esquecerCliente = () => gravar("cliente", {});
 
@@ -71,6 +74,14 @@ export const gravarConvite = (token: string) => gravar("convite", token);
 /** Última unidade aberta, para quem cuida de mais de uma. */
 export const lerAcesso = () => ler("acesso", "");
 export const gravarAcesso = (id: string) => gravar("acesso", id);
+
+/** Por onde o app instalado começa: no painel, para quem trabalha com o iziFood. */
+export const abreNoPainel = () => ler("abre-no-painel", false);
+export const gravarAbreNoPainel = (sim: boolean) => gravar("abre-no-painel", sim);
+
+/** Quando a pessoa fechou o convite para instalar o app. */
+export const lerFechouInstalar = () => ler("fechou-instalar", 0);
+export const gravarFechouInstalar = () => gravar("fechou-instalar", Date.now());
 
 /** O tablet do balcão já abre no balcão. */
 export const lerNoBalcao = () => ler("no-balcao", false);

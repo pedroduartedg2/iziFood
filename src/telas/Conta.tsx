@@ -1,8 +1,8 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
 import { Avatar } from "../componentes/Avatar";
 import { BotaoAcao, Campo, Janela } from "../componentes/Base";
+import { sairDaConta } from "../lib/conta";
 import { apagarFoto, enviarFoto } from "../lib/foto";
-import { desligarAparelho } from "../lib/notificacoes";
 import { chamar, supabase } from "../lib/supabase";
 import type { Conta } from "../lib/tipos";
 import { traduzir } from "./Entrar";
@@ -51,7 +51,7 @@ export function BotaoConta(props: {
   );
 }
 
-function JanelaConta(props: {
+export function JanelaConta(props: {
   usuario: string;
   conta: Conta | null;
   papeis: string[];
@@ -105,13 +105,6 @@ function JanelaConta(props: {
       setMudandoSenha(false);
       return "Senha trocada";
     });
-  }
-
-  async function sair() {
-    // Offline, o entregador para de ser chamado depois de sair.
-    await supabase.from("perfis").update({ online: false }).eq("id", usuario).eq("online", true);
-    await desligarAparelho().catch((e) => console.error("push", e));
-    await supabase.auth.signOut();
   }
 
   return (
@@ -168,7 +161,7 @@ function JanelaConta(props: {
       <div className="acoes">
         {props.children}
         {!mudandoSenha && <button className="botao secundario" onClick={() => setMudandoSenha(true)}>Mudar senha</button>}
-        <BotaoAcao classe="secundario" acao={sair}>Sair da conta</BotaoAcao>
+        <BotaoAcao classe="secundario" acao={() => sairDaConta(usuario)}>Sair da conta</BotaoAcao>
         <ExcluirConta usuario={usuario} />
       </div>
     </Janela>

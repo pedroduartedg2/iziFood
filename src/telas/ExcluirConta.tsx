@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { BotaoAcao, Campo, Carregando, Janela } from "../componentes/Base";
-import { gravarAcesso } from "../lib/aparelho";
+import { esquecerCliente, esquecerPedidos, gravarAbreNoPainel, gravarAcesso, lerPedidos } from "../lib/aparelho";
 import { apagarFotosDe } from "../lib/foto";
 import { desligarAparelho } from "../lib/notificacoes";
 import { chamar, supabase } from "../lib/supabase";
@@ -51,6 +51,12 @@ function JanelaExcluir({ usuario, aoFechar }: { usuario: string; aoFechar: () =>
       await desligarAparelho().catch((e) => console.error("push", e));
       await chamar("excluir_minha_conta");
       gravarAcesso("");
+      gravarAbreNoPainel(false);
+      // Os pedidos da conta foram apagados. Os que ainda abrem são de outra pessoa que usa este aparelho.
+      const tokens = lerPedidos().map((p) => p.token);
+      const abrem = await chamar<{ token: string }[]>("meus_pedidos", { p_tokens: tokens }).catch(() => []);
+      esquecerPedidos(tokens.filter((t) => !abrem.some((p) => p.token === t)));
+      esquecerCliente();
       setExcluida(true);
     } catch (e) {
       setErro((e as Error).message);
@@ -82,6 +88,7 @@ function JanelaExcluir({ usuario, aoFechar }: { usuario: string; aoFechar: () =>
           <p>Isso apaga sua conta de vez e não dá para desfazer.</p>
           <ul className="consequencias">
             <li>Seu e-mail, seu nome, sua foto e seu acesso são apagados.</li>
+            <li>Seu nome, celular e endereço saem dos pedidos que você fez com a conta, e você deixa de ver esses pedidos.</li>
             {resumo.fecham.map((l) => (
               <li key={l.id}>
                 A loja <b>{l.nome}</b> sai do ar, com cardápio, fotos e pedidos.

@@ -1,17 +1,21 @@
 import { ArrowLeft, Gift, ShoppingBag } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { Link, useLocation, useParams } from "react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { Carregando, LinksLegais, Marca, TelaMarca, Vazio } from "../../componentes/Base";
 import { EscolherProduto } from "../../componentes/EscolherProduto";
 import { Media } from "../../componentes/Estrelas";
 import { Foto } from "../../componentes/Foto";
-import { gravarPremio, gravarSacola, type ItemSacola, lerPedidos, lerSacola } from "../../lib/aparelho";
+import { ConviteInstalar } from "../../componentes/Instalar";
+import { gravarPremio, gravarSacola, type ItemSacola, lerSacola } from "../../lib/aparelho";
+import { useSessao } from "../../lib/conta";
 import { useTema } from "../../lib/cores";
 import { reais } from "../../lib/formato";
 import { ondeEntrega, precoDoItem, somarItem, taxasDe } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
-import type { Acompanhamento, Cardapio } from "../../lib/tipos";
+import { type Acompanhamento, type Cardapio, finalizado, type MeuPedido } from "../../lib/tipos";
 import { useLargo } from "../../lib/useLargo";
+import { usePedidos } from "../../lib/usePedidos";
+import { CartaoFeito, EmAndamento, paraRepetir } from "./PedidosFeitos";
 import { ItensDaSacola, Sacola } from "./Sacola";
 
 type ProdutoDaLoja = Cardapio["produtos"][number];
@@ -44,6 +48,12 @@ function textoCidades(loja: Cardapio) {
     : `Entrega em ${new Intl.ListFormat("pt-BR").format(nomes)}`;
 }
 
+const SAIU = "Alguns itens saíram do cardápio ou mudaram. Confira sua sacola.";
+const aindaTem = (loja: Cardapio, itens: ItemSacola[]) => {
+  const produtos = new Map(loja.produtos.map((p) => [p.id, p]));
+  return itens.filter((i) => precoDoItem(produtos.get(i.produto_id), i) !== null);
+};
+
 export function PaginaLoja() {
   const { slug = "" } = useParams();
   return <Conteudo key={slug} slug={slug} />;
@@ -51,7 +61,15 @@ export function PaginaLoja() {
 
 function Conteudo({ slug }: { slug: string }) {
   // Quem chega pelo link da loja vê só a loja. O caminho para as outras é de quem veio da lista.
-  const [veioDaLista] = useState(useLocation().key !== "default");
+  const lugar = useLocation();
+  const navegar = useNavigate();
+  const [veioDaLista] = useState(lugar.key !== "default");
+  /** Veio da busca de um item, ou de "Pedir de novo". */
+  const [chegada] = useState({
+    produto: new URLSearchParams(lugar.search).get("produto"),
+    sacola: Boolean((lugar.state as { sacola?: boolean } | null)?.sacola),
+  });
+  const [aviso, setAviso] = useState("");
   const [loja, setLoja] = useState<Cardapio | null | undefined>();
   const [erro, setErro] = useState("");
   const [itens, setItens] = useState<ItemSacola[]>(() => lerSacola(slug));
@@ -71,8 +89,10 @@ function Conteudo({ slug }: { slug: string }) {
       setLoja(nova);
       if (nova) {
         // Tira da sacola o que saiu do cardápio desde a última visita.
-        const produtos = new Map(nova.produtos.map((p) => [p.id, p]));
-        mudarItens(lerSacola(slug).filter((i) => precoDoItem(produtos.get(i.produto_id), i) !== null));
+        const antes = lerSacola(slug);
+        const agora = aindaTem(nova, antes);
+        mudarItens(agora);
+        if (agora.length < antes.length) setAviso(SAIU);
       }
     } catch (e) {
       setErro((e as Error).message);
@@ -80,16 +100,28 @@ function Conteudo({ slug }: { slug: string }) {
   }, [slug, mudarItens]);
   useEffect(() => void carregar(), [carregar]);
 
-  // O cartão fidelidade vem do pedido mais recente deste aparelho que já contou.
-  const [cartao, setCartao] = useState<Acompanhamento["fidelidade"]>(null);
+  // Abre direto no item achado ou na sacola refeita, só na chegada.
+  const abriu = useRef(false);
   useEffect(() => {
-    const recentes = lerPedidos().filter((p) => p.slug === slug).slice(0, 3);
-    Promise.all(recentes.map((p) => chamar<Acompanhamento | null>("acompanhar", { p_token: p.token }))).then((pedidos) => {
-      const ultimo = pedidos.find((p) => p?.fidelidade)?.fidelidade ?? null;
-      setCartao(ultimo);
-      if (ultimo?.premio) gravarPremio(slug, ultimo.premio.codigo);
-    }, () => {});
-  }, [slug]);
+    if (!loja || abriu.current) return;
+    abriu.current = true;
+    if (!chegada.produto && !chegada.sacola) return;
+    setEscolhido(loja.produtos.find((p) => p.id === chegada.produto) ?? null);
+    if (chegada.sacola && !largo && lerSacola(slug).length) setSacolaAberta(true);
+    void navegar(lugar.pathname, { replace: true });
+  }, [loja, chegada, largo, slug, navegar, lugar.pathname]);
+
+  const { usuario } = useSessao();
+  const { pedidos } = usePedidos(usuario);
+  const daqui = pedidos?.filter((p) => p.loja_slug === slug) ?? [];
+  const andando = daqui.filter((p) => !finalizado(p.status));
+  const feitos = paraRepetir(daqui);
+  // O cartão fidelidade vem do pedido mais recente que já contou.
+  const cartao = daqui.find((p) => p.fidelidade)?.fidelidade ?? null;
+  const premio = cartao?.premio?.codigo;
+  useEffect(() => {
+    if (premio) gravarPremio(slug, premio);
+  }, [slug, premio]);
   useEffect(() => {
     if (!loja) return;
     document.title = `${loja.nome} | iziFood`;
@@ -124,6 +156,14 @@ function Conteudo({ slug }: { slug: string }) {
     setEscolhido(null);
   }
 
+  function repetir({ sacola }: MeuPedido) {
+    const ainda = aindaTem(loja!, sacola ?? []);
+    setAviso(ainda.length < (sacola?.length ?? 0) || !sacola ? SAIU : "");
+    if (!ainda.length) return;
+    mudarItens(ainda.reduce(somarItem, itens));
+    if (!largo) setSacolaAberta(true);
+  }
+
   return (
     <div className="painel">
       <header className="capa">
@@ -147,6 +187,14 @@ function Conteudo({ slug }: { slug: string }) {
       <main className="cardapio">
         <div className="grupo">
           {!loja.aberta && <p className="faixa">{textoFechada(loja)}</p>}
+          {aviso && <p className="faixa" role="status">{aviso}</p>}
+          {andando.length > 0 && <EmAndamento pedidos={andando} />}
+          {feitos.length > 0 && (
+            <section className="grupo">
+              <h2>Seus últimos pedidos aqui</h2>
+              <div className="faixa-rola">{feitos.map((p) => <CartaoFeito key={p.token} semLoja pedido={p} aoRepetir={repetir} />)}</div>
+            </section>
+          )}
           {doCartao ? <p className="faixa"><Gift aria-hidden /> <span>{doCartao}</span></p> : loja.fidelidade && (
             <p className="faixa"><Gift aria-hidden /> <span>A cada {loja.fidelidade.pedidos} pedidos, você ganha {loja.fidelidade.porcento}% de desconto no próximo.</span></p>
           )}
@@ -196,6 +244,7 @@ function Conteudo({ slug }: { slug: string }) {
           </button>
         </div>
       )}
+      {veioDaLista && !quantidade && <ConviteInstalar para="cliente" />}
       {escolhido && (
         <EscolherProduto produto={escolhido} aviso={loja.aberta ? undefined : textoFechada(loja)} bloqueado={!podePedir(loja)}
           aoFechar={() => setEscolhido(null)} aoAdicionar={adicionar} />

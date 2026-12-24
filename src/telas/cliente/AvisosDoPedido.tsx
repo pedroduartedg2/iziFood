@@ -1,6 +1,7 @@
 import { BellRing } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BotaoAcao } from "../../componentes/Base";
+import { InstalarParaAvisos } from "../../componentes/Instalar";
 import { acompanharPedido, situacaoNotificacao } from "../../lib/notificacoes";
 
 /** Oferece o aviso no celular. Quem já deixou uma vez não precisa tocar de novo nos próximos pedidos. */
@@ -30,6 +31,7 @@ export function AvisosDoPedido({ token }: { token: string }) {
       </div>
     );
   }
+  if (situacao === "instalar") return <InstalarParaAvisos para="cliente" />;
   if (resultado === "ligado") {
     return <p className="faixa" role="status"><BellRing /><span>Avisos ligados. Pode fechar o app, a gente chama você.</span></p>;
   }

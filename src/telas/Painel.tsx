@@ -5,6 +5,7 @@ import { BotaoAcao, Carregando, Janela, Marca, Vazio, LinksLegais } from "../com
 import { Acertos } from "../componentes/Acertos";
 import { Comanda, marcarImpressos, useImpressao, useImpressaoAutomatica } from "../componentes/Comanda";
 import { CartaoEntregador, CartaoLoja, cobranca, LinhaHistorico, type Online, trocoALevar } from "../componentes/CartaoPedido";
+import { CartaoInstalar, ConviteInstalar, InstalarParaAvisos } from "../componentes/Instalar";
 import { SeletorUnidade } from "../componentes/SeletorUnidade";
 import { gravarImpressao, gravarNoBalcao, lerImpressao, lerNoBalcao } from "../lib/aparelho";
 import { ehHoje, linkMapa, quando, reais } from "../lib/formato";
@@ -599,6 +600,7 @@ export function Painel(props: {
             setAberta={setContaAberta}
           >
             {administra && <Link className="botao secundario" to="/admin">Administrar o iziFood</Link>}
+            <Link className="botao secundario" to="/">Fazer um pedido</Link>
           </BotaoConta>
         </div>
       </header>
@@ -631,7 +633,7 @@ export function Painel(props: {
           <p className="faixa">Os avisos estão bloqueados. Libere as notificações deste site nas configurações do navegador.</p>
         )}
         {notificacao === "instalar" && (
-          <p className="faixa">Para receber avisos no iPhone, toque em Compartilhar e em Adicionar à Tela de Início.</p>
+          <InstalarParaAvisos para={empresa ? "loja" : "entregador"} />
         )}
 
         {atual === "pedidos" && telaPedidos()}
@@ -677,10 +679,12 @@ export function Painel(props: {
                 )}
               </section>
             )}
+            <CartaoInstalar para={empresa ? "loja" : "entregador"} />
             <LinksLegais />
           </>
         )}
       </main>
+      {atual !== "balcao" && atual !== "perfil" && <ConviteInstalar para={empresa ? "loja" : "entregador"} />}
 
       {editandoDocumentos && documentos && (
         <Janela titulo="CNH, contato e seguro" aoFechar={() => setEditandoDocumentos(false)}>

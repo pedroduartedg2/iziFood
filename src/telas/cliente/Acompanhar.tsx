@@ -4,7 +4,8 @@ import { Link, useNavigate, useParams } from "react-router";
 import { Avatar } from "../../componentes/Avatar";
 import { BotaoAcao, Carregando, LinksLegais, Marca, Vazio } from "../../componentes/Base";
 import { Media } from "../../componentes/Estrelas";
-import { faltaPix, mensagem } from "../../lib/acompanhamento";
+import { ConviteInstalar } from "../../componentes/Instalar";
+import { etapas, faltaPix, mensagem } from "../../lib/acompanhamento";
 import { gravarPremio, gravarSacola, lerPedidos } from "../../lib/aparelho";
 import { useTema } from "../../lib/cores";
 import { dia, linkMapa, linkWhatsApp, marcado, quando, reais } from "../../lib/formato";
@@ -13,28 +14,10 @@ import { chamar } from "../../lib/supabase";
 import { type Acompanhamento, finalizado, ROTULO_VEICULO } from "../../lib/tipos";
 import { Avaliar } from "./Avaliar";
 import { AvisosDoPedido } from "./AvisosDoPedido";
+import { NavCliente } from "./NavCliente";
 import { PagarPix, PagarPixAutomatico } from "./PagarPix";
 
 const INTERVALO = 10_000;
-
-/** Etapas do pedido e quantas já aconteceram. */
-function etapas(p: Acompanhamento) {
-  const pix = p.pagamento === "pix";
-  if (p.retirada) {
-    const nomes = ["Pedido enviado", "Loja aceitou", ...(pix ? ["Pix recebido"] : []), "Pronto para buscar", "Retirado"];
-    const feitas = p.status === "entregue" ? nomes.length : p.pronto ? nomes.length - 1 : !p.confirmado ? 1 : p.pix_confirmado ? 3 : 2;
-    return { nomes, feitas };
-  }
-  const nomes = ["Pedido enviado", "Loja aceitou", ...(pix ? ["Pix recebido"] : []), ...(p.entrega_propria ? [] : ["Entregador a caminho da loja"]), "Saiu para entrega", "Entregue"];
-  const antes = pix ? 1 : 0;
-  const feitas =
-    p.status === "entregue" ? nomes.length
-    : p.status === "coletado" ? nomes.length - 1
-    : p.status === "aceito" || p.status === "na_loja" ? 3 + antes
-    : !p.confirmado ? 1
-    : pix && p.pix_confirmado ? 3 : 2;
-  return { nomes, feitas };
-}
 
 export function Acompanhar() {
   const { token = "" } = useParams();
@@ -109,8 +92,8 @@ export function Acompanhar() {
   function repetir() {
     // O cardápio confere os itens e descarta o que não existe mais.
     const feito = lerPedidos().find((p) => p.token === token);
-    if (feito) gravarSacola(feito.slug, feito.itens);
-    void navegar(`/${pedido!.loja_slug}`);
+    if (feito?.itens.length) gravarSacola(feito.slug, feito.itens);
+    void navegar(`/${pedido!.loja_slug}`, { state: { sacola: Boolean(feito?.itens.length) } });
   }
 
   async function agir(funcao: string) {
@@ -127,6 +110,7 @@ export function Acompanhar() {
     <div className="painel">
       <header className="topo">
         <Link className="logo" to="/"><Marca /></Link>
+        <NavCliente />
         <small>nº {pedido.numero}, {quando(pedido.criado_em)}</small>
       </header>
       <main className="acompanhar">
@@ -215,6 +199,7 @@ export function Acompanhar() {
         </section>
         <LinksLegais />
       </main>
+      <ConviteInstalar para="cliente" />
     </div>
   );
 }

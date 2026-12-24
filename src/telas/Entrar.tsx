@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Aceite, Campo, TelaMarca } from "../componentes/Base";
 import { CampoSenha } from "../componentes/Campos";
@@ -7,7 +7,7 @@ import { VERSAO_TERMOS } from "../lib/legal";
 import { querCriar } from "../lib/convite";
 import { supabase } from "../lib/supabase";
 
-type Modo = "entrar" | "criar" | "recuperar";
+export type Modo = "entrar" | "criar" | "recuperar";
 
 const ERROS: Record<string, string> = {
   invalid_credentials: "E-mail ou senha incorretos.",
@@ -28,8 +28,17 @@ const TEXTOS: Record<Modo, { titulo: string; botao: string }> = {
 };
 
 /** aviso: por que a pessoa caiu aqui, quando veio de um convite. */
-export function Entrar({ aviso }: { aviso?: string }) {
-  const [modo, setModo] = useState<Modo>(aviso || querCriar() ? "criar" : "entrar");
+export const Entrar = ({ aviso }: { aviso?: string }) => (
+  <TelaMarca>
+    <FormEntrar aviso={aviso} inicial={aviso || querCriar() ? "criar" : "entrar"} volta="/painel">
+      <Link className="botao texto" to="/">Quero fazer um pedido</Link>
+    </FormEntrar>
+  </TelaMarca>
+);
+
+/** volta: página que abre pelo link do e-mail. */
+export function FormEntrar({ aviso, inicial, volta, children }: { aviso?: string; inicial: Modo; volta: string; children?: ReactNode }) {
+  const [modo, setModo] = useState(inicial);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const [recado, setRecado] = useState("");
@@ -45,7 +54,7 @@ export function Entrar({ aviso }: { aviso?: string }) {
 
   async function enviar(dados: FormData) {
     const password = String(dados.get("senha"));
-    const voltarPara = `${window.location.origin}/painel`;
+    const voltarPara = window.location.origin + volta;
     setOcupado(true);
     setErro("");
     setRecado("");
@@ -67,7 +76,7 @@ export function Entrar({ aviso }: { aviso?: string }) {
   }
 
   return (
-    <TelaMarca>
+    <>
       <Formulario key={modo} erro={erro} ocupado={ocupado} botao={TEXTOS[modo].botao} aoEnviar={enviar}>
         {aviso && <p className="faixa">{aviso}</p>}
         <h1>{TEXTOS[modo].titulo}</h1>
@@ -85,9 +94,9 @@ export function Entrar({ aviso }: { aviso?: string }) {
         {modo !== "entrar" && <button className="botao texto" onClick={() => trocar("entrar")}>Já tenho conta</button>}
         {modo !== "criar" && <button className="botao texto" onClick={() => trocar("criar")}>Criar conta</button>}
         {modo === "entrar" && <button className="botao texto" onClick={() => trocar("recuperar")}>Esqueci a senha</button>}
-        <Link className="botao texto" to="/">Quero fazer um pedido</Link>
+        {children}
       </div>
-    </TelaMarca>
+    </>
   );
 }
 

@@ -1,3 +1,4 @@
+import type { ItemSacola } from "./aparelho";
 export type Status =
   | "recebido"
   | "buscando"
@@ -385,3 +386,26 @@ export const ROTULO_VEICULO: Record<Veiculo, string> = {
 };
 
 export const finalizado = (s: Status) => s === "entregue" || s === "nao_entregue" || s === "cancelado";
+
+/** Pedido na lista de quem pediu. */
+export interface MeuPedido extends Acompanhamento {
+  token: string;
+  /** Para pedir de novo. null nos pedidos antigos, de outro aparelho. */
+  sacola: ItemSacola[] | null;
+  loja_foto: string | null;
+}
+
+export interface ItemAchado {
+  id: string;
+  nome: string;
+  descricao: string | null;
+  preco_centavos: number;
+  /** Muda com o tamanho: este é o menor. */
+  varia: boolean;
+  foto: string | null;
+  loja: string;
+  loja_slug: string;
+  loja_cidade: string;
+  aberta: boolean;
+  abre: string | null;
+}

@@ -4,7 +4,8 @@ O cliente pede pelo catálogo da loja, a loja aceita e chama um entregador, e o 
 
 | Endereço | Para quem |
 | --- | --- |
-| `/` | cliente: lista de lojas |
+| `/` | cliente: busca, pedidos recentes e lojas da cidade |
+| `/buscar`, `/pedidos`, `/perfil` | cliente: lojas e itens, pedidos feitos, conta opcional e dados de entrega |
 | `/nome-da-loja` | cliente: cardápio e sacola, é o link que a loja divulga |
 | `/sobre` | página para divulgar: explica o iziFood para loja, entregador e cliente |
 | `/apresentar` | representante: prepara a visita e apresenta com o nome, o logo e a cor da loja. Fica só no aparelho dele |
@@ -53,6 +54,8 @@ Antes de aceitar, o entregador vê só a loja, o bairro (e a cidade, se for outr
 - **Entrega em outras cidades:** em Loja > Entrega e retirada, a loja soma cidades de até 100 km, cada uma com uma taxa só ou com taxa por bairro, como na cidade dela. Quem mora na vizinha acha a loja na página inicial, confirma a cidade ao pedir e paga a taxa de lá, que o banco confere. Quem entrega continua sendo da cidade da loja, onde é a coleta, e vê a cidade do cliente antes de aceitar.
 - **Cor da loja:** cada loja escolhe a cor da página dela e da página do pedido, ou usa a cor que o app acha no logo. O tema inteiro sai dessa cor, sempre com contraste para ler (`src/lib/cores.ts`).
 - **Comanda:** o ícone de impressora no pedido abre a impressão do aparelho, com letras grandes, para papel de 58 ou 80 mm. Em Loja > Impressão da comanda, o computador da cozinha pode imprimir sozinho cada pedido que entra em preparo. Para não abrir a janela de confirmação, o Chrome precisa ser aberto com `--kiosk-printing`.
+- **Conta de quem pede:** opcional. Os pedidos feitos com a conta aberta ficam nela, os que já estavam no aparelho entram junto, e o endereço vai para `privado.clientes`. Loja e entregador não veem de que conta o pedido veio. Ao sair, tudo isso deixa o aparelho; ao excluir a conta, os dados saem também dos pedidos.
+- **Busca:** acha lojas e itens de todas elas, sem ligar para acento, pontuação ou plural (`buscar_produtos`).
 - **Hora marcada:** com o horário automático ligado, o cliente pode escolher um horário nos próximos 7 dias, mesmo com a loja fechada. O banco lembra a loja 50 minutos antes (`pg_cron`, a cada 5 minutos).
 - **Celular e computador:** as telas mudam de forma a partir de 960 px. No computador, a sacola fica ao lado do cardápio, os pedidos da loja viram três colunas (novos, em preparo, prontos e a caminho) e o QR Code do Pix já aparece aberto.
 - **Cartão fidelidade:** a cada tantos pedidos entregues com o mesmo celular, o cliente ganha um cupom de uso único, que entra sozinho na próxima sacola.
@@ -147,6 +150,10 @@ select net.http_post(url := 'https://SEU-PROJETO.supabase.co/functions/v1/enviar
 ```
 
 A resposta "não autorizado" nessa chamada é esperada. Os segredos nascem no servidor e ficam no Vault, então não há nada para copiar.
+
+### Instalar o app
+
+É um PWA só, para quem pede, para a loja e para quem entrega. Chrome, Edge e Android instalam com um toque; no iPhone, no Safari do Mac e nos navegadores do Instagram e do Facebook, o app mostra o passo a passo (`src/lib/instalar.ts`). O convite flutua num canto, some por 14 dias se a pessoa fechar, e o botão fica sempre em Perfil e em Loja. Aberto pelo ícone, começa no painel para quem trabalha com o iziFood e na lista de lojas para os outros. No iPhone, o app instalado não enxerga o que está no Safari: por isso o painel usa `painel.webmanifest`, que já começa nele, e a pessoa entra de novo.
 
 No iPhone, notificação só funciona com o app adicionado à Tela de Início (iOS 16.4 ou mais novo).
 

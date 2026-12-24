@@ -7,6 +7,7 @@ import { Formulario } from "../../componentes/Formulario";
 import { ListaDeItens } from "../../componentes/ListaDeItens";
 import { gravarCliente, gravarPremio, type ItemSacola, lembrarPedido, lerCidade, lerCliente, lerPremio } from "../../lib/aparelho";
 import { chaveCidade } from "../../lib/cidades";
+import { guardarEntrega } from "../../lib/conta";
 import { formatarTelefone, marcado, paraCentavos, reais, telefoneValido } from "../../lib/formato";
 import { type CupomUsado, descontoDoCupom, ondeEntrega, precoDoItem, taxaDeEntrega } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
@@ -144,6 +145,7 @@ export function Sacola(props: {
     lembrarPedido({
       token: token.current.valor, loja: loja.nome, slug: loja.slug, quando: new Date().toISOString(), itens,
     });
+    void guardarEntrega(contato);
     if (cupom?.codigo === lerPremio(slug)) gravarPremio(slug, "");
     props.mudarItens([]);
     void navegar(`/pedido/${token.current.valor}`);

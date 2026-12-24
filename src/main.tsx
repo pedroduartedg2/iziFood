@@ -5,13 +5,18 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { Carregando } from "./componentes/Base";
 import "./estilo.css";
+import { abreNoPainel } from "./lib/aparelho";
+import "./lib/instalar"; // cedo, para não perder o aviso do navegador de que dá para instalar
 import { Acompanhar } from "./telas/cliente/Acompanhar";
+import { AreaDoCliente } from "./telas/cliente/AreaDoCliente";
 import { Inicio } from "./telas/cliente/Inicio";
 import { PaginaLoja } from "./telas/cliente/PaginaLoja";
+import { Pedidos } from "./telas/cliente/Pedidos";
 
 // O cliente que só quer pedir não baixa o painel da loja.
 const App = lazy(() => import("./App"));
 const NovaSenhaPorLink = lazy(() => import("./telas/Entrar").then((m) => ({ default: m.NovaSenhaPorLink })));
+const Perfil = lazy(() => import("./telas/cliente/Perfil").then((m) => ({ default: m.Perfil })));
 const Termos = lazy(() => import("./telas/Legal").then((m) => ({ default: m.Termos })));
 const Privacidade = lazy(() => import("./telas/Legal").then((m) => ({ default: m.Privacidade })));
 const Apresentar = lazy(() => import("./telas/Apresentar").then((m) => ({ default: m.Apresentar })));
@@ -28,12 +33,22 @@ window.addEventListener("vite:preloadError", (e) => {
 
 if ("serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js");
 
+// Aberto pelo ícone: quem trabalha com o iziFood começa no painel.
+if (window.location.search === "?app" && window.location.pathname === "/") {
+  window.history.replaceState(null, "", abreNoPainel() ? "/painel" : "/");
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
       <Suspense fallback={<Carregando />}>
         <Routes>
-          <Route path="/" element={<Inicio />} />
+          <Route element={<AreaDoCliente />}>
+            <Route path="/" element={<Inicio />} />
+            <Route path="/buscar" element={<Inicio />} />
+            <Route path="/pedidos" element={<Pedidos />} />
+            <Route path="/perfil" element={<Perfil />} />
+          </Route>
           <Route path="/:slug" element={<PaginaLoja />} />
           <Route path="/loja/:slug" element={<PaginaLoja />} />
           <Route path="/pedido/:token" element={<Acompanhar />} />
