@@ -114,6 +114,8 @@ Cada um é instalado separado, com nome, ícone, login e avisos próprios. Os tr
 
 O e-mail padrão do Supabase só chega para quem é da equipe do projeto. Para outras pessoas criarem conta, configure um SMTP próprio em Authentication ou, só para testar, desligue a confirmação de e-mail. Os textos dos e-mails ficam em `supabase/templates` e são colados à mão em Authentication > Emails.
 
+O botão do Google aparece quando o provedor e a confirmação de e-mail estão ligados no Supabase. Nos três endereços oficiais, o Google volta direto para o app, em `/entrar/google`, e por isso mostra o nosso domínio, não o do Supabase (`src/lib/google.ts`). Cada endereço precisa estar em Authorized redirect URIs, no Google Cloud, e o ID do cliente é o de `src/projeto.ts`. Em qualquer outro endereço, a volta passa pelo Supabase. Para testar em outro, use `VITE_GOOGLE_CLIENTE`.
+
 ## Aprovar cadastros
 
 Loja só aparece no catálogo, e entregador só recebe entrega, depois de aprovado em `/admin`. Para liberar a sua conta, crie o login no app e rode no SQL Editor:

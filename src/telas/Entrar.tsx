@@ -8,7 +8,7 @@ import { Ir } from "../componentes/Ir";
 import { PAINEL_ANTIGO } from "../lib/apps";
 import { VERSAO_TERMOS } from "../lib/legal";
 import { querCriar } from "../lib/convite";
-import { supabase, VOLTA_COM_ERRO } from "../lib/supabase";
+import { supabase, voltouComErro } from "../lib/supabase";
 
 export type Modo = "entrar" | "criar" | "recuperar";
 
@@ -43,7 +43,7 @@ export const Entrar = ({ aviso }: { aviso?: string }) => (
 export function FormEntrar({ aviso, inicial, volta, children }: { aviso?: string; inicial: Modo; volta: string; children?: ReactNode }) {
   const [modo, setModo] = useState(inicial);
   const [ocupado, setOcupado] = useState(false);
-  const [erro, setErro] = useState(VOLTA_COM_ERRO ? traduzir() : "");
+  const [erro, setErro] = useState(() => (voltouComErro() ? traduzir() : ""));
   const [recado, setRecado] = useState("");
   /** Entrar pelo Google também cria a conta de quem ainda não tem. */
   const [comProvedor, setComProvedor] = useState(false);

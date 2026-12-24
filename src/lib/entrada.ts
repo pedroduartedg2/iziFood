@@ -1,5 +1,6 @@
 import type { User } from "@supabase/supabase-js";
 import { CHAVE_PADRAO, URL_PADRAO } from "../projeto";
+import { irAoGoogle } from "./google";
 import { VERSAO_TERMOS } from "./legal";
 import { chamar, supabase } from "./supabase";
 
@@ -26,6 +27,7 @@ export async function provedoresLigados(): Promise<Provedor[]> {
 
 /** Sai do app e volta para o caminho dado, já com a conta aberta. Devolve false se não deu para sair. */
 export async function entrarCom(provider: Provedor, volta: string) {
+  if (provider === "google" && (await irAoGoogle(volta).catch(() => false))) return true;
   const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin + volta } });
   return !error;
 }

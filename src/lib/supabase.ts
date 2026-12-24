@@ -1,13 +1,23 @@
 import { createClient } from "@supabase/supabase-js";
+import { CHEGADA } from "./google"; // antes do cliente do Supabase, que também lê o endereço
 import { CHAVE_PADRAO, URL_PADRAO } from "../projeto";
 
+let erroNaVolta = CHEGADA === null || /[#&?]error_code=(?!otp_expired)/.test(window.location.hash + window.location.search);
 /** A volta do Google ou do link do e-mail deu errado. Lido antes de o Supabase limpar o endereço. */
-export const VOLTA_COM_ERRO = /[#&?]error_code=(?!otp_expired)/.test(window.location.hash + window.location.search);
+export const voltouComErro = () => erroNaVolta;
 
 export const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL || URL_PADRAO,
   import.meta.env.VITE_SUPABASE_KEY || CHAVE_PADRAO,
 );
+
+/** Troca o comprovante do Google pela conta. Roda antes da primeira tela, para ela já abrir com a pessoa dentro. */
+export async function concluirEntrada() {
+  if (!CHEGADA) return;
+  const demora = new Promise<false>((r) => setTimeout(r, 12_000, false));
+  const troca = supabase.auth.signInWithIdToken({ provider: "google", token: CHEGADA.comprovante, nonce: CHEGADA.nonce });
+  erroNaVolta = !(await Promise.race([troca.then(({ error }) => !error, () => false), demora]));
+}
 
 /** Chama uma função do banco e lança um Error com a mensagem em português que ela devolve. */
 export async function chamar<T = void>(funcao: string, parametros: Record<string, unknown> = {}): Promise<T> {

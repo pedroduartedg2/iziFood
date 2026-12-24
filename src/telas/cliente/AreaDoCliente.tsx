@@ -6,7 +6,7 @@ import { Carregando, Janela, Marca, Rodape } from "../../componentes/Base";
 import { BotaoLocalizacao } from "../../componentes/BotaoLocalizacao";
 import { ConviteInstalar } from "../../componentes/Instalar";
 import { sincronizarConta, useSessao } from "../../lib/conta";
-import { chamar, VOLTA_COM_ERRO } from "../../lib/supabase";
+import { chamar, voltouComErro } from "../../lib/supabase";
 import { acha } from "../../lib/texto";
 import { type Conta, finalizado } from "../../lib/tipos";
 import { useLojas } from "../../lib/useLojas";
@@ -33,7 +33,7 @@ export function AreaDoCliente() {
   const pedidos = usePedidos(usuario);
   const { recarregar } = pedidos;
   const [conta, setConta] = useState<Conta | null>(null);
-  const [entrando, setEntrando] = useState<"entrar" | "criar" | null>(VOLTA_COM_ERRO ? "entrar" : null);
+  const [entrando, setEntrando] = useState<"entrar" | "criar" | null>(() => (voltouComErro() ? "entrar" : null));
   const [escolhendo, setEscolhendo] = useState(false);
 
   const recarregarConta = useCallback(() => chamar<Conta>("minha_conta").then(setConta, () => {}), []);

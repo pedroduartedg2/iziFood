@@ -7,7 +7,9 @@ import { Carregando } from "./componentes/Base";
 import "./estilo.css";
 import { abreNoPainel } from "./lib/aparelho";
 import { enderecoDo, ESTE_APP } from "./lib/apps";
+import { CHEGADA } from "./lib/google";
 import "./lib/instalar"; // cedo, para não perder o aviso do navegador de que dá para instalar
+import { concluirEntrada } from "./lib/supabase";
 import { Acompanhar } from "./telas/cliente/Acompanhar";
 import { AreaDoCliente } from "./telas/cliente/AreaDoCliente";
 import { Inicio } from "./telas/cliente/Inicio";
@@ -68,7 +70,9 @@ const doPainel = (
   </>
 );
 
-createRoot(document.getElementById("root")!).render(
+const raiz = createRoot(document.getElementById("root")!);
+if (CHEGADA) raiz.render(<Carregando />);
+void concluirEntrada().finally(() => raiz.render(
   <StrictMode>
     <BrowserRouter>
       <Suspense fallback={<Carregando />}>
@@ -85,4 +89,4 @@ createRoot(document.getElementById("root")!).render(
       </Suspense>
     </BrowserRouter>
   </StrictMode>,
-);
+));
