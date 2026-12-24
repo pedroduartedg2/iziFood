@@ -33,7 +33,7 @@ No Pix, o cliente recebe o código com o valor pronto quando a loja aceita, e o 
 
 A entrega só aparece para os entregadores quando a loja toca em "Pronto, chamar entregador". Assim ninguém fica esperando na porta. O entregador pode desistir até a coleta (avisa a loja e chama outros).
 
-Antes de aceitar, o entregador vê só a loja, o bairro, a taxa e a forma de pagamento. Nome, telefone e endereço do cliente aparecem no aceite e somem quando a entrega termina.
+Antes de aceitar, o entregador vê só a loja, o bairro (e a cidade, se for outra), a taxa e a forma de pagamento. Nome, telefone e endereço do cliente aparecem no aceite e somem quando a entrega termina.
 
 ## Lojas
 
@@ -43,7 +43,8 @@ Antes de aceitar, o entregador vê só a loja, o bairro, a taxa e a forma de pag
 - **Vendas:** em Histórico, dono e gerente veem hoje, 7 dias e o mês, com o total por dia e os produtos que mais saem. Conta o que foi entregue, no fuso da loja. Atendente vê só o dia.
 - **Cupons:** dono e gerente criam um código com desconto em porcentagem ou em reais, com mínimo, prazo e limite de usos opcionais. O desconto é só nos produtos, e o banco confere tudo de novo na hora do pedido. Pedido cancelado devolve o uso.
 - **Avaliações:** depois da entrega, quem pediu dá de 1 a 5 estrelas na página do pedido, por até 30 dias. A média e os comentários ficam em Histórico, só para a loja.
-- **Cidades:** nos cadastros, estado e cidade são listas com busca e todos os municípios do Brasil (`src/lib/cidades.json`). Na página inicial aparecem só as cidades com loja, já na de quem acessa: `api/local` usa a cidade que a Vercel descobre pelo IP e, se lá não houver loja, a mais perto em até 100 km. Se a pessoa permitir a localização do aparelho, ela acerta a cidade; a conta é feita no navegador (`src/lib/coordenadas.ts`). Nada é guardado.
+- **Cidades:** nos cadastros, estado e cidade são listas com busca e todos os municípios do Brasil (`src/lib/cidades.json`). Na página inicial aparecem só as cidades com loja ou onde alguma loja entrega, já na de quem acessa: `api/local` usa a cidade que a Vercel descobre pelo IP e, se lá não houver loja, a mais perto em até 100 km. Se a pessoa permitir a localização do aparelho, ela acerta a cidade; a conta é feita no navegador (`src/lib/coordenadas.ts`). Nada é guardado.
+- **Entrega em outras cidades:** em Loja > Entrega e retirada, a loja soma cidades de até 100 km, cada uma com uma taxa só. Bairros e taxa única valem para a cidade dela. Quem mora na vizinha acha a loja na página inicial, confirma a cidade ao pedir e paga a taxa de lá, que o banco confere. Quem entrega continua sendo da cidade da loja, onde é a coleta, e vê a cidade do cliente antes de aceitar.
 - **Cor da loja:** cada loja escolhe a cor da página dela e da página do pedido, ou usa a cor que o app acha no logo. O tema inteiro sai dessa cor, sempre com contraste para ler (`src/lib/cores.ts`).
 - **Comanda:** o ícone de impressora no pedido abre a impressão do aparelho, com letras grandes, para papel de 58 ou 80 mm. Em Loja > Impressão da comanda, o computador da cozinha pode imprimir sozinho cada pedido que entra em preparo. Para não abrir a janela de confirmação, o Chrome precisa ser aberto com `--kiosk-printing`.
 - **Hora marcada:** com o horário automático ligado, o cliente pode escolher um horário nos próximos 7 dias, mesmo com a loja fechada. O banco lembra a loja 50 minutos antes (`pg_cron`, a cada 5 minutos).

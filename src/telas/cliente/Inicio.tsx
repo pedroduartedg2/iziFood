@@ -8,15 +8,21 @@ import { Foto } from "../../componentes/Foto";
 import { Pesquisavel } from "../../componentes/Pesquisavel";
 import { mensagem } from "../../lib/acompanhamento";
 import { gravarCidade, jaPediuLocal, lembrarQuePediu, lerCidade, lerPedidos } from "../../lib/aparelho";
-import { cidadePeloAparelho, ondeEstou, permissaoDeLocalizacao } from "../../lib/cidades";
+import { chaveCidade, cidadePeloAparelho, ondeEstou, permissaoDeLocalizacao } from "../../lib/cidades";
 import { quando, reais } from "../../lib/formato";
 import { chamar } from "../../lib/supabase";
 import { simples } from "../../lib/texto";
 import { type Acompanhamento, finalizado, type LojaResumo } from "../../lib/tipos";
 
-function entrega(l: LojaResumo) {
+/** A taxa da cidade escolhida, quando a loja é de outra e entrega nela. */
+const vizinha = (l: LojaResumo, chave: string) =>
+  l.cidade_chave === chave ? undefined : l.cidades.find((c) => chaveCidade(c.cidade, c.uf) === chave);
+
+function entrega(l: LojaResumo, cidade: string) {
   if (!l.aberta) return l.abre ? `Abre ${l.abre}` : "Fechada agora";
-  if (l.taxa_varia) return `Entrega a partir de ${reais(l.taxa_centavos)}`;
+  const outra = vizinha(l, cidade);
+  if (outra) return outra.preco_centavos ? `Entrega ${reais(outra.preco_centavos)}` : "Entrega grátis";
+  if (l.taxa_varia) return l.taxa_centavos ? `Entrega a partir de ${reais(l.taxa_centavos)}` : "Entrega grátis em alguns lugares";
   return l.taxa_centavos ? `Entrega ${reais(l.taxa_centavos)}` : "Entrega grátis";
 }
 
@@ -43,8 +49,11 @@ export function Inicio() {
     }
   }, [pedidos]);
 
-  // Só entram as cidades que já têm loja.
-  const cidades = [...new Map((lojas ?? []).map((l) => [l.cidade_chave, `${l.cidade} - ${l.uf}`]))]
+  // Só entram as cidades que já têm loja ou onde alguma loja entrega.
+  const cidades = [...new Map((lojas ?? []).flatMap((l) => [
+    [l.cidade_chave, `${l.cidade} - ${l.uf}`] as const,
+    ...l.cidades.map((c) => [chaveCidade(c.cidade, c.uf), `${c.cidade} - ${c.uf}`] as const),
+  ]))]
     .sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
   const escolhida = cidades.some(([chave]) => chave === cidade) ? cidade! : "";
 
@@ -76,7 +85,7 @@ export function Inicio() {
 
   const visiveis = (lojas ?? []).filter(
     (l) =>
-      (!escolhida || l.cidade_chave === escolhida) &&
+      (!escolhida || l.cidade_chave === escolhida || vizinha(l, escolhida)) &&
       simples(`${l.nome} ${l.categoria} ${l.descricao ?? ""}`).includes(simples(busca.trim())),
   );
 
@@ -153,8 +162,8 @@ export function Inicio() {
                   <Foto caminho={l.foto} />
                   <div>
                     <b>{l.nome}</b>
-                    <span>{l.categoria}{cidades.length > 1 && !escolhida && `, ${l.cidade}`}{l.avaliacao && <> <Media nota={l.avaliacao.media} total={l.avaliacao.total} /></>}</span>
-                    <small>{entrega(l)}</small>
+                    <span>{l.categoria}{cidades.length > 1 && l.cidade_chave !== escolhida && `, ${l.cidade}`}{l.avaliacao && <> <Media nota={l.avaliacao.media} total={l.avaliacao.total} /></>}</span>
+                    <small>{entrega(l, escolhida)}</small>
                   </div>
                   <ChevronRight />
                 </Link>

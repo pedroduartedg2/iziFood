@@ -27,6 +27,29 @@ export function maisPerto(aqui: Ponto, chaves: string[], coordenadas: Record<str
   return perto;
 }
 
+export interface CidadePerto {
+  chave: string;
+  cidade: string;
+  uf: string;
+  km: number;
+}
+
+/** As outras cidades em até 100 km, da mais perto para a mais longe. A distância é em linha reta. */
+export async function cidadesPerto(cidade: string, uf: string): Promise<CidadePerto[]> {
+  const [{ COORDENADAS }, { default: lista }] = await Promise.all([import("./coordenadas"), import("./cidades.json")]);
+  const daqui = chaveCidade(cidade, uf);
+  const aqui = COORDENADAS[daqui];
+  if (!aqui) return [];
+  return Object.entries(lista as Record<string, string[]>)
+    .flatMap(([sigla, nomes]) => nomes.map((nome) => {
+      const chave = chaveCidade(nome, sigla);
+      const ponto = COORDENADAS[chave];
+      return { chave, cidade: nome, uf: sigla, km: ponto ? distancia(aqui, ponto) : Infinity };
+    }))
+    .filter((c) => c.km <= LONGE_KM && c.chave !== daqui)
+    .sort((a, b) => a.km - b.km);
+}
+
 export interface Local {
   cidade: string;
   uf: string;

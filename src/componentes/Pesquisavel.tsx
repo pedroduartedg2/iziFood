@@ -23,6 +23,8 @@ function filtrar(opcoes: Opcao[], digitado: string) {
 export function Pesquisavel(props: {
   id: string;
   name?: string;
+  /** Para quando não há um rótulo escrito na tela. */
+  rotulo?: string;
   valor: string;
   opcoes: Opcao[];
   aoEscolher: (valor: string) => void;
@@ -66,7 +68,7 @@ export function Pesquisavel(props: {
   return (
     <div className="pesquisavel" ref={caixa}>
       <input
-        id={props.id} type="text" role="combobox" autoComplete="off" autoCorrect="off" spellCheck={false}
+        id={props.id} type="text" role="combobox" aria-label={props.rotulo} autoComplete="off" autoCorrect="off" spellCheck={false}
         aria-expanded={aberta} aria-controls={idLista} aria-autocomplete="list"
         aria-activedescendant={aberta && achadas[marcada] ? `${idLista}-${marcada}` : undefined}
         value={aberta ? digitado : atual?.nome ?? ""} placeholder={(aberta && atual?.nome) || props.vazio}

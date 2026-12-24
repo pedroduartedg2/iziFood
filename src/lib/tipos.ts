@@ -213,6 +213,12 @@ export function rotuloParaLoja(p: Pedido) {
   return p.retirada && p.pronto ? "Pronto para retirar" : "Em preparo";
 }
 
+export interface CidadeAtendida {
+  cidade: string;
+  uf: string;
+  preco_centavos: number;
+}
+
 export interface Loja {
   id: string;
   slug: string;
@@ -222,6 +228,8 @@ export interface Loja {
   minimo_centavos: number;
   /** Vazio: taxa única para a cidade toda. */
   bairros: Opcao[];
+  /** Outras cidades onde a loja entrega, cada uma com a sua taxa. */
+  cidades: CidadeAtendida[];
   /** null: abre e fecha à mão. */
   horarios: Horarios | null;
   chave_pix: string | null;
@@ -282,6 +290,7 @@ export interface LojaResumo {
   cidade: string;
   uf: string;
   cidade_chave: string;
+  cidades: CidadeAtendida[];
   foto: string | null;
   avaliacao: MediaPublica;
 }

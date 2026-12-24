@@ -4,9 +4,10 @@ import { useNavigate } from "react-router";
 import { Aceite, BotaoAcao, Campo, Janela } from "../../componentes/Base";
 import { CampoDinheiro, CampoTelefone, Escolha } from "../../componentes/Campos";
 import { ListaDeItens } from "../../componentes/ListaDeItens";
-import { gravarCliente, gravarPremio, type ItemSacola, lembrarPedido, lerCliente, lerPremio } from "../../lib/aparelho";
+import { gravarCliente, gravarPremio, type ItemSacola, lembrarPedido, lerCidade, lerCliente, lerPremio } from "../../lib/aparelho";
+import { chaveCidade } from "../../lib/cidades";
 import { formatarTelefone, marcado, paraCentavos, reais, telefoneValido } from "../../lib/formato";
-import { type CupomUsado, descontoDoCupom, precoDoItem, taxaDoBairro } from "../../lib/preco";
+import { type CupomUsado, descontoDoCupom, ondeEntrega, precoDoItem, taxaDoBairro } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
 import type { Cardapio } from "../../lib/tipos";
 import { podePedir, textoFechada } from "./PaginaLoja";
@@ -41,8 +42,21 @@ export function Sacola(props: {
   const [dia, setDia] = useState("");
   const [hora, setHora] = useState("");
   const horas = vagas?.find((v) => v.dia === dia)?.horas ?? [];
+  const cidades = ondeEntrega(loja);
+  const daLoja = chaveCidade(loja.cidade, loja.uf);
+  // Com mais de uma cidade, a pessoa confirma a dela: a taxa muda e o pedido não pode ir para a cidade errada.
+  const [cidade, setCidade] = useState(() => {
+    if (cidades.length === 1) return daLoja;
+    return [cliente.cidade, lerCidade()].find((chave) => cidades.some((c) => c.chave === chave)) ?? "";
+  });
+  const atual = cidades.find((c) => c.chave === cidade);
+  // A lista de bairros é só da cidade da loja.
+  const bairros = cidade === daLoja ? loja.bairros : [];
+  // Sem a cidade guardada, o endereço aparece preenchido, mas a pessoa confere.
+  const aproveita = !cliente.cidade || cliente.cidade === cidade;
+  const mesmaCidade = cliente.cidade ? cliente.cidade === cidade : cidades.length === 1;
   const [conhecido] = useState(
-    loja.bairros.length && !loja.bairros.some((b) => b.nome === cliente.bairro) ? "" : (cliente.bairro ?? ""),
+    !mesmaCidade || (bairros.length && !bairros.some((b) => b.nome === cliente.bairro)) ? "" : (cliente.bairro ?? ""),
   );
   const [bairro, setBairro] = useState(conhecido);
   // Quem já pediu só confere os dados.
@@ -56,7 +70,7 @@ export function Sacola(props: {
   const produtos = new Map(loja.produtos.map((p) => [p.id, p]));
   const preco = (i: ItemSacola) => precoDoItem(produtos.get(i.produto_id), i) ?? 0;
   const subtotal = itens.reduce((soma, i) => soma + preco(i) * i.quantidade, 0);
-  const taxa = retirada ? 0 : taxaDoBairro(loja, bairro);
+  const taxa = retirada ? 0 : !atual ? null : (atual.taxa ?? taxaDoBairro(loja, bairro));
   const desconto = descontoDoCupom(cupom, subtotal);
   const total = subtotal - desconto + (taxa ?? 0);
   const falta = loja.minimo_centavos - subtotal;
@@ -95,8 +109,8 @@ export function Sacola(props: {
     const nome = editando ? texto("nome") : cliente.nome!;
     // Quem vai buscar não digita endereço, e o que já estava guardado continua.
     const contato = editando && !retirada
-      ? { nome, telefone, endereco: texto("endereco"), bairro: bairro.trim(), complemento: texto("complemento") }
-      : { nome, telefone, endereco: cliente.endereco ?? "", bairro: cliente.bairro ?? "", complemento: cliente.complemento ?? "" };
+      ? { nome, telefone, endereco: texto("endereco"), bairro: bairro.trim(), cidade, complemento: texto("complemento") }
+      : { nome, telefone, cidade: retirada ? cliente.cidade : cidade, endereco: cliente.endereco ?? "", bairro: cliente.bairro ?? "", complemento: cliente.complemento ?? "" };
     gravarCliente(contato);
     const sacola = JSON.stringify(itens);
     if (token.current.sacola !== sacola) token.current = { sacola, valor: crypto.randomUUID() };
@@ -112,6 +126,7 @@ export function Sacola(props: {
         p_telefone: contato.telefone,
         p_endereco: retirada ? null : contato.endereco,
         p_bairro: retirada ? null : contato.bairro,
+        p_cidade: retirada ? null : cidade,
         p_complemento: retirada ? null : contato.complemento,
         p_pagamento: pagamento,
         p_troco_centavos: troco,
@@ -182,18 +197,32 @@ export function Sacola(props: {
           </>
         ) : editando ? (
           <>
-            <Campo rotulo="Rua e número" dica={`Entrega em ${loja.cidade} - ${loja.uf}.`}>
+            {cidades.length > 1 && (
+              <Campo rotulo="Cidade">
+                {(id) => (
+                  <select id={id} value={cidade} onChange={(e) => { setCidade(e.target.value); setBairro(""); }} required>
+                    <option value="" disabled>Escolha</option>
+                    {cidades.map((c) => (
+                      <option key={c.chave} value={c.chave}>
+                        {c.cidade} - {c.uf}{c.taxa !== null && ` (${c.taxa ? reais(c.taxa) : "grátis"})`}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Campo>
+            )}
+            <Campo rotulo="Rua e número" dica={cidades.length > 1 ? undefined : `Entrega em ${loja.cidade} - ${loja.uf}.`}>
               {(id) => (
-                <input id={id} name="endereco" autoComplete="address-line1" defaultValue={cliente.endereco} minLength={5}
+                <input id={id} name="endereco" autoComplete="address-line1" defaultValue={aproveita ? cliente.endereco : ""} minLength={5}
                   maxLength={100} required />
               )}
             </Campo>
             <div className="lado-a-lado">
               <Campo rotulo="Bairro">
-                {(id) => loja.bairros.length ? (
+                {(id) => bairros.length ? (
                   <select id={id} value={bairro} onChange={(e) => setBairro(e.target.value)} required>
                     <option value="" disabled>Escolha</option>
-                    {loja.bairros.map((b) => (
+                    {bairros.map((b) => (
                       <option key={b.nome} value={b.nome}>{b.nome} ({b.preco_centavos ? reais(b.preco_centavos) : "grátis"})</option>
                     ))}
                   </select>
@@ -203,7 +232,7 @@ export function Sacola(props: {
               </Campo>
               <Campo rotulo="Complemento (opcional)">
                 {(id) => (
-                  <input id={id} name="complemento" placeholder="Apto, bloco, referência" defaultValue={cliente.complemento}
+                  <input id={id} name="complemento" placeholder="Apto, bloco, referência" defaultValue={aproveita ? cliente.complemento : ""}
                     maxLength={200} />
                 )}
               </Campo>
@@ -214,7 +243,7 @@ export function Sacola(props: {
           <div className="endereco">
             <div>
               <b>{cliente.endereco}{cliente.complemento && `, ${cliente.complemento}`}</b>
-              <span>{bairro}, {loja.cidade}</span>
+              <span>{bairro}, {atual?.cidade}</span>
               <span>{cliente.nome}</span>
               <span>{formatarTelefone(cliente.telefone!)}</span>
             </div>
@@ -257,7 +286,7 @@ export function Sacola(props: {
         <dl className="contas">
           <div><dt>Subtotal</dt><dd>{reais(subtotal)}</dd></div>
           {desconto > 0 && <div><dt>Cupom {cupom!.codigo}</dt><dd>- {reais(desconto)}</dd></div>}
-          <div><dt>{retirada ? "Retirada" : "Entrega"}</dt><dd>{taxa === null ? "Escolha o bairro" : taxa ? reais(taxa) : "Grátis"}</dd></div>
+          <div><dt>{retirada ? "Retirada" : "Entrega"}</dt><dd>{taxa === null ? `Escolha ${atual ? "o bairro" : "a cidade"}` : taxa ? reais(taxa) : "Grátis"}</dd></div>
           <div><dt>Total</dt><dd>{reais(total)}</dd></div>
         </dl>
         {erro && <p className="erro" role="alert">{erro}</p>}

@@ -2,6 +2,7 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { Campo, Janela } from "../componentes/Base";
 import { EscolherFoto } from "../componentes/Foto";
 import { CampoCor } from "../componentes/CampoCor";
+import { EditorCidades, lerCidades, linhasDeCidade } from "../componentes/EditorCidades";
 import { CampoDinheiro, EditorOpcoes, Escolha, lerLinhas, novaLinha } from "../componentes/Campos";
 import { paraCentavos, reais } from "../lib/formato";
 import { enviarFoto } from "../lib/foto";
@@ -23,11 +24,13 @@ export type Ajuste = "entrega" | "horario" | "pix" | "dados";
 
 /** Uma linha por assunto, já mostrando como está. */
 export function resumoAjustes(loja: Loja): [Ajuste, string, string][] {
+  const outras = loja.cidades.length;
   const menor = Math.min(...loja.bairros.map((b) => b.preco_centavos));
   return [
     ["entrega", "Entrega e retirada", (loja.bairros.length
       ? `${loja.bairros.length} ${loja.bairros.length === 1 ? "bairro" : "bairros"}, a partir de ${reais(menor)}`
       : loja.taxa_centavos ? `${reais(loja.taxa_centavos)} em toda a cidade` : "Grátis em toda a cidade")
+      + (outras ? `, e mais ${outras} ${outras === 1 ? "cidade" : "cidades"}` : "")
       + (loja.minimo_centavos ? `, mínimo ${reais(loja.minimo_centavos)}` : "")
       + (loja.retirada ? ", ou retirada na loja" : "")],
     ["horario", "Horário", loja.horarios ? `Abre e fecha sozinha${loja.agenda ? ", aceita hora marcada" : ""}` : "Você abre e fecha à mão"],
@@ -38,6 +41,8 @@ export function resumoAjustes(loja: Loja): [Ajuste, string, string][] {
 
 interface Props {
   loja: Loja;
+  /** De onde a loja é, para achar as cidades de perto. */
+  local: { cidade: string; uf: string };
   aoFechar: () => void;
   aoSalvar: (loja: Loja) => void;
 }
@@ -83,7 +88,8 @@ function FormAjuste(props: Props & { montar: (dados: FormData) => Partial<Loja> 
 }
 
 function Entrega(props: Props) {
-  const { loja } = props;
+  const { loja, local } = props;
+  const [cidades, setCidades] = useState(() => linhasDeCidade(loja.cidades));
   const [modo, setModo] = useState<"unica" | "bairro">(loja.bairros.length ? "bairro" : "unica");
   const [bairros, setBairros] = useState(() => (loja.bairros.length ? loja.bairros.map(novaLinha) : [novaLinha()]));
   return (
@@ -91,7 +97,7 @@ function Entrega(props: Props) {
       const minimo = String(dados.get("minimo") ?? "").trim();
       const minimoCentavos = minimo ? paraCentavos(minimo) : 0;
       if (minimoCentavos === null) throw new Error("Digite o pedido mínimo, por exemplo 20,00.");
-      const comuns = { minimo_centavos: minimoCentavos, retirada: dados.has("retirada") };
+      const comuns = { minimo_centavos: minimoCentavos, retirada: dados.has("retirada"), cidades: lerCidades(cidades) };
       if (modo === "bairro") {
         const lista = lerLinhas(bairros);
         if (!lista.length) throw new Error("Adicione pelo menos um bairro.");
@@ -101,7 +107,7 @@ function Entrega(props: Props) {
       if (taxa === null) throw new Error("Digite a taxa, por exemplo 8,00. Se for grátis, use 0.");
       return { bairros: [], taxa_centavos: taxa, ...comuns };
     }}>
-      <Escolha rotulo="Como você cobra" valor={modo} aoMudar={setModo}
+      <Escolha rotulo={`Entrega em ${local.cidade}`} valor={modo} aoMudar={setModo}
         opcoes={[["unica", "Mesma taxa para todos"], ["bairro", "Taxa por bairro"]]} />
       {modo === "unica" ? (
         <CampoDinheiro rotulo="Taxa de entrega" nome="taxa" inicial={loja.taxa_centavos} dica="Vai inteira para o entregador." />
@@ -112,6 +118,13 @@ function Entrega(props: Props) {
           <small>A taxa vai inteira para o entregador. Quem mora em outro bairro não consegue pedir.</small>
         </div>
       )}
+      <div className="campo">
+        <span>Entrega em outras cidades (opcional)</span>
+        <EditorCidades local={local} linhas={cidades} aoMudar={setCidades} />
+        <small>{cidades.length
+          ? "Cada cidade tem uma taxa só, que vai inteira para o entregador. O valor precisa pagar a ida e a volta."
+          : `Atende uma cidade perto de ${local.cidade}? Coloque aqui, com a taxa dela.`}</small>
+      </div>
       <CampoDinheiro rotulo="Pedido mínimo (opcional)" nome="minimo" obrigatorio={false} vazio="Sem mínimo"
         inicial={loja.minimo_centavos || undefined} />
       <div className="campo">

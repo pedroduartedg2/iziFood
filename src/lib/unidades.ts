@@ -25,7 +25,7 @@ async function copiarFoto(caminho: string | null, para: string) {
   return error ? null : novo;
 }
 
-/** Leva cardápio e ajustes para a unidade nova. Os bairros ficam de fora, porque mudam com o endereço. */
+/** Leva cardápio e ajustes para a unidade nova. Bairros e outras cidades ficam de fora, porque mudam com o endereço. */
 export async function copiarCatalogo(loja: Loja, produtos: Produto[], para: Perfil) {
   await criarLoja(para, {
     categoria: loja.categoria,

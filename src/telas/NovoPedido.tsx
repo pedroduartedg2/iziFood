@@ -1,15 +1,28 @@
 import { type FormEvent, useState } from "react";
 import { Campo, Janela } from "../componentes/Base";
 import { CampoDinheiro, CampoTelefone, Escolha } from "../componentes/Campos";
+import { chaveCidade } from "../lib/cidades";
 import { paraCentavos, telefoneValido } from "../lib/formato";
+import { ondeEntrega } from "../lib/preco";
 import { chamar } from "../lib/supabase";
 import type { Loja } from "../lib/tipos";
 
 type Pagar = "pago" | "cartao" | "dinheiro";
 
 /** Pedido que chegou por telefone, balcão ou WhatsApp. */
-export function NovoPedido(props: { empresa: string; loja: Loja | null; temFixos: boolean; aoFechar: () => void; aoCriar: (chamou: boolean) => void }) {
-  const bairros = props.loja?.bairros ?? [];
+export function NovoPedido(props: {
+  empresa: string;
+  local: { cidade: string; uf: string };
+  loja: Loja | null;
+  temFixos: boolean;
+  aoFechar: () => void;
+  aoCriar: (chamou: boolean) => void;
+}) {
+  const cidades = ondeEntrega({ ...props.local, cidades: props.loja?.cidades ?? [] });
+  const [cidade, setCidade] = useState(chaveCidade(props.local.cidade, props.local.uf));
+  const outra = cidades.find((c) => c.chave === cidade && c.taxa !== null);
+  // A lista de bairros é só da cidade da loja.
+  const bairros = outra ? [] : (props.loja?.bairros ?? []);
   const [como, setComo] = useState<"entrega" | "retirada">("entrega");
   const retirada = como === "retirada";
   const [pagamento, setPagamento] = useState<Pagar>("pago");
@@ -17,7 +30,7 @@ export function NovoPedido(props: { empresa: string; loja: Loja | null; temFixos
   const [bairro, setBairro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
-  const taxaPadrao = bairros.length
+  const taxaPadrao = outra ? outra.taxa! : bairros.length
     ? bairros.find((b) => b.nome === bairro)?.preco_centavos
     : props.loja?.taxa_centavos;
 
@@ -48,6 +61,7 @@ export function NovoPedido(props: { empresa: string; loja: Loja | null; temFixos
         p_cliente_telefone: telefone,
         p_cliente_endereco: texto("endereco"),
         p_cliente_bairro: texto("bairro"),
+        p_cidade: retirada ? null : cidade,
         p_cliente_complemento: texto("complemento"),
         p_itens: texto("itens"),
         p_valor_centavos: valor,
@@ -77,7 +91,16 @@ export function NovoPedido(props: { empresa: string; loja: Loja | null; temFixos
           </Campo>
           <CampoTelefone key={como} rotulo={retirada ? "Celular (opcional)" : "Celular do cliente"} obrigatorio={!retirada} />
         </div>
-        {!retirada && <><Campo rotulo="Rua e número">
+        {!retirada && <>{cidades.length > 1 && (
+          <Campo rotulo="Cidade">
+            {(id) => (
+              <select id={id} value={cidade} onChange={(e) => { setCidade(e.target.value); setBairro(""); }}>
+                {cidades.map((c) => <option key={c.chave} value={c.chave}>{c.cidade} - {c.uf}</option>)}
+              </select>
+            )}
+          </Campo>
+        )}
+        <Campo rotulo="Rua e número">
           {(id) => <input id={id} name="endereco" minLength={5} maxLength={100} autoComplete="off" required />}
         </Campo>
         <div className="lado-a-lado">
@@ -87,7 +110,7 @@ export function NovoPedido(props: { empresa: string; loja: Loja | null; temFixos
                 <option value="" disabled>Escolha</option>
                 {bairros.map((b) => <option key={b.nome}>{b.nome}</option>)}
               </select>
-            ) : <input id={id} name="bairro" minLength={2} maxLength={60} autoComplete="off" required />}
+            ) : <input key={cidade} id={id} name="bairro" minLength={2} maxLength={60} autoComplete="off" required />}
           </Campo>
           <Campo rotulo="Complemento (opcional)">
             {(id) => <input id={id} name="complemento" maxLength={200} autoComplete="off" />}
@@ -95,7 +118,7 @@ export function NovoPedido(props: { empresa: string; loja: Loja | null; temFixos
         </div></>}
         <div className="lado-a-lado junto">
           <CampoDinheiro rotulo="Total do pedido" nome="valor" />
-          {!retirada && <CampoDinheiro key={taxaPadrao} rotulo="Entregador recebe" nome="taxa" inicial={taxaPadrao} />}
+          {!retirada && <CampoDinheiro key={`${cidade} ${taxaPadrao}`} rotulo="Entregador recebe" nome="taxa" inicial={taxaPadrao} />}
         </div>
         <Escolha rotulo="Pagamento" valor={pagamento} aoMudar={setPagamento}
           opcoes={[["pago", "Já pagou"], ["cartao", "Cartão"], ["dinheiro", "Dinheiro"]]} />

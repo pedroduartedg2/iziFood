@@ -666,6 +666,7 @@ export function Painel(props: {
       {criando && (
         <NovoPedido
           empresa={perfil.id}
+          local={perfil}
           temFixos={fixos.length > 0}
           loja={catalogo.loja ?? null}
           aoFechar={() => setCriando(false)}

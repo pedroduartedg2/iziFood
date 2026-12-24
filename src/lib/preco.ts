@@ -1,4 +1,5 @@
 import type { ItemSacola } from "./aparelho";
+import { chaveCidade } from "./cidades";
 import type { Cardapio, Cupom, Produto } from "./tipos";
 
 /** Preço de uma unidade com as opções escolhidas, ou null se algo saiu do cardápio. O banco refaz esta conta. */
@@ -20,7 +21,17 @@ export function precoDoItem(
   return total;
 }
 
-/** null: a loja cobra por bairro e não atende esse. */
+/** Onde a loja entrega: a cidade dela e depois as outras que ela escolheu. */
+export function ondeEntrega(loja: Pick<Cardapio, "cidade" | "uf" | "cidades">) {
+  const daLoja = chaveCidade(loja.cidade, loja.uf);
+  return [
+    { chave: daLoja, cidade: loja.cidade, uf: loja.uf, taxa: null },
+    ...loja.cidades.map((c) => ({ chave: chaveCidade(c.cidade, c.uf), cidade: c.cidade, uf: c.uf, taxa: c.preco_centavos }))
+      .filter((c) => c.chave !== daLoja),
+  ];
+}
+
+/** Taxa na cidade da loja. null: ela cobra por bairro e não atende esse. */
 export function taxaDoBairro(loja: Pick<Cardapio, "bairros" | "taxa_centavos">, bairro: string): number | null {
   if (!loja.bairros.length) return loja.taxa_centavos;
   return loja.bairros.find((b) => b.nome === bairro)?.preco_centavos ?? null;

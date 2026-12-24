@@ -13,6 +13,8 @@ export interface DadosCliente {
   telefone: string;
   endereco: string;
   bairro: string;
+  /** Chave da cidade. Falta em quem pediu antes de as lojas atenderem mais de uma. */
+  cidade?: string;
   complemento: string;
 }
 

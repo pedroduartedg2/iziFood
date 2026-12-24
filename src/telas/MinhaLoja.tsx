@@ -118,7 +118,7 @@ export function MinhaLoja(props: {
       </div>
 
       {loja && aberta && ["entrega", "horario", "pix", "dados"].includes(aberta) && (
-        <JanelaAjuste qual={aberta as Ajuste} loja={loja} aoFechar={fechar} aoSalvar={(nova) => {
+        <JanelaAjuste qual={aberta as Ajuste} loja={loja} local={perfil} aoFechar={fechar} aoSalvar={(nova) => {
           catalogo.setLoja(nova);
           fechar();
           mostrar({ titulo: "Salvo" });

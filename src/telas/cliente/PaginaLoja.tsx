@@ -8,7 +8,7 @@ import { Foto } from "../../componentes/Foto";
 import { gravarPremio, gravarSacola, type ItemSacola, lerPedidos, lerSacola } from "../../lib/aparelho";
 import { useTema } from "../../lib/cores";
 import { reais } from "../../lib/formato";
-import { precoDoItem, somarItem } from "../../lib/preco";
+import { ondeEntrega, precoDoItem, somarItem } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
 import type { Acompanhamento, Cardapio } from "../../lib/tipos";
 import { useLargo } from "../../lib/useLargo";
@@ -30,10 +30,21 @@ function textoCartao({ selo, pedidos, porcento, premio }: NonNullable<Acompanham
 }
 
 function textoEntrega(loja: Cardapio) {
-  const taxas = loja.bairros.length ? loja.bairros.map((b) => b.preco_centavos) : [loja.taxa_centavos];
+  const taxas = [
+    ...(loja.bairros.length ? loja.bairros.map((b) => b.preco_centavos) : [loja.taxa_centavos]),
+    ...loja.cidades.map((c) => c.preco_centavos),
+  ];
   const menor = Math.min(...taxas);
-  if (menor !== Math.max(...taxas)) return `Entrega a partir de ${reais(menor)}`;
+  if (menor !== Math.max(...taxas)) return menor ? `Entrega a partir de ${reais(menor)}` : "Entrega grátis em alguns lugares";
   return menor ? `Entrega ${reais(menor)}` : "Entrega grátis";
+}
+
+/** "Entrega em Tombos, Carangola e Faria Lemos". Com muitas, só diz quantas. */
+function textoCidades(loja: Cardapio) {
+  const nomes = ondeEntrega(loja).map((c) => c.cidade);
+  return nomes.length > 4
+    ? `Entrega em ${nomes[0]} e mais ${nomes.length - 1} cidades`
+    : `Entrega em ${new Intl.ListFormat("pt-BR").format(nomes)}`;
 }
 
 export function PaginaLoja() {
@@ -128,6 +139,7 @@ function Conteudo({ slug }: { slug: string }) {
           {loja.descricao && <p>{loja.descricao}</p>}
           {loja.avaliacao && <p><Media nota={loja.avaliacao.media} total={loja.avaliacao.total} /></p>}
           <p>{textoEntrega(loja)}{loja.retirada && " ou retirada na loja"}{loja.minimo_centavos > 0 && `, pedido mínimo ${reais(loja.minimo_centavos)}`}</p>
+          {loja.cidades.length > 0 && <p>{textoCidades(loja)}</p>}
         </div>
       </header>
       {secoes.length > 1 && (

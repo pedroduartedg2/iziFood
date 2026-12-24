@@ -206,7 +206,7 @@ export function Privacidade() {
             <li><b>A loja</b> vê os dados do pedido que você fez nela, com as notas e o comentário, e o nome, celular, veículo, placa e média das notas de quem entrega.</li>
             <li><b>Sua equipe</b> vê seu nome e sua foto. Quem é entregador fixo de uma loja aparece para a equipe dela. A foto abre para quem tiver o endereço dela, e você pode tirar quando quiser.</li>
             <li><b>Só quem opera o iziFood</b> vê a CNH, o contato de emergência, o MEI e o seguro de quem entrega. As lojas não veem.</li>
-            <li><b>O entregador</b> vê só o bairro antes de aceitar. Depois de aceitar, vê seu nome, celular, endereço e os detalhes do pedido. Quando a entrega termina, o app deixa de mostrar esses dados a ele.</li>
+            <li><b>O entregador</b> vê só o bairro, e a cidade quando é outra, antes de aceitar. Depois de aceitar, vê seu nome, celular, endereço e os detalhes do pedido. Quando a entrega termina, o app deixa de mostrar esses dados a ele.</li>
             <li><b>O cliente</b> vê o telefone da loja e o primeiro nome e o veículo de quem entrega. A foto e a média das notas aparecem só enquanto a pessoa está com o pedido.</li>
             <li><b>Qualquer pessoa</b> vê o catálogo: nome, cidade, cardápio, fotos e média das notas das lojas, e o endereço de quem aceita retirada.</li>
             <li><b>Quem tiver o link do pedido</b> vê os itens, o valor, o andamento e as suas notas, mas não seu endereço nem seu celular. Compartilhe só com quem quiser.</li>
