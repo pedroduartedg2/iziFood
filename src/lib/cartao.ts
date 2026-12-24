@@ -88,7 +88,7 @@ export interface Brick {
   unmount: () => void;
 }
 interface MercadoPago {
-  bricks: () => { create: (tipo: "cardPayment", id: string, ajustes: object) => Promise<Brick> };
+  bricks: () => { create: (tipo: "cardPayment", id: string, ajustes: object) => Promise<Brick | null> };
 }
 declare global {
   interface Window {
@@ -126,7 +126,7 @@ export async function abrirFormulario(p: {
 }): Promise<Brick> {
   await carregarScript();
   const cor = (nome: string) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
-  return new window.MercadoPago!(p.chave, { locale: "pt-BR" }).bricks().create("cardPayment", p.onde, {
+  const brick = await new window.MercadoPago!(p.chave, { locale: "pt-BR" }).bricks().create("cardPayment", p.onde, {
     initialization: { amount: p.centavos / 100, payer: p.email ? { email: p.email } : undefined },
     customization: {
       paymentMethods: { minInstallments: 1, maxInstallments: 1, types: { excluded: ["debit_card", "prepaid_card"] } },
@@ -159,4 +159,7 @@ export async function abrirFormulario(p: {
       },
     },
   });
+  // Quando não consegue montar, ele devolve null em vez de lançar.
+  if (!brick) throw new Error("O formulário do cartão não abriu.");
+  return brick;
 }
