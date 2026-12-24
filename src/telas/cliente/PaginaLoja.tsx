@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { Carregando, LinksLegais, Marca, TelaMarca, Vazio } from "../../componentes/Base";
 import { EscolherProduto } from "../../componentes/EscolherProduto";
+import { Media } from "../../componentes/Estrelas";
 import { Foto } from "../../componentes/Foto";
 import { gravarPremio, gravarSacola, type ItemSacola, lerPedidos, lerSacola } from "../../lib/aparelho";
 import { useTema } from "../../lib/cores";
@@ -125,6 +126,7 @@ function Conteudo({ slug }: { slug: string }) {
             <h1>{loja.nome}</h1>
           </div>
           {loja.descricao && <p>{loja.descricao}</p>}
+          {loja.avaliacao && <p><Media nota={loja.avaliacao.media} total={loja.avaliacao.total} /></p>}
           <p>{textoEntrega(loja)}{loja.retirada && " ou retirada na loja"}{loja.minimo_centavos > 0 && `, pedido mínimo ${reais(loja.minimo_centavos)}`}</p>
         </div>
       </header>

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Avatar } from "../../componentes/Avatar";
 import { BotaoAcao, Carregando, Marca, Vazio } from "../../componentes/Base";
+import { Media } from "../../componentes/Estrelas";
 import { faltaPix, mensagem } from "../../lib/acompanhamento";
 import { gravarPremio, gravarSacola, lerPedidos } from "../../lib/aparelho";
 import { useTema } from "../../lib/cores";
@@ -159,6 +160,7 @@ export function Acompanhar() {
               <div>
                 <b>{pedido.entregador_nome}</b>
                 <span>Seu entregador{pedido.entregador_veiculo && `, ${ROTULO_VEICULO[pedido.entregador_veiculo].toLowerCase()}`}</span>
+                {pedido.entregador_nota && <Media nota={pedido.entregador_nota} />}
               </div>
             </div>
           )}
@@ -169,7 +171,7 @@ export function Acompanhar() {
             </div>
           )}
           {pedido.status === "entregue" && (
-            <Avaliar token={token} nota={pedido.nota} comentario={pedido.comentario} aoEnviar={atualizar} />
+            <Avaliar token={token} pedido={pedido} aoEnviar={atualizar} />
           )}
           {pedido.fidelidade && <CartaoFidelidade {...pedido.fidelidade} />}
           <div className="acoes">

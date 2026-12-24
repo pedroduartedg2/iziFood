@@ -151,6 +151,15 @@ export interface Pedido {
   entregador_telefone: string | null;
   entregador_veiculo: Veiculo | null;
   entregador_placa: string | null;
+  /** A média no momento do aceite. null: menos de 5 notas. */
+  entregador_nota: number | null;
+  /** Pago em dinheiro: quem deu o troco. null: não tinha troco. */
+  troco_da_loja: boolean | null;
+  /** O que quem entregou devolve à loja, já sem a taxa. null: nada para acertar. */
+  devolver_centavos: number | null;
+  devolvido_em: string | null;
+  contestado_em: string | null;
+  acertado_em: string | null;
   criado_em: string;
   atualizado_em: string;
   /** null quando quem está vendo não tem acesso aos dados do cliente. */
@@ -274,11 +283,16 @@ export interface LojaResumo {
   uf: string;
   cidade_chave: string;
   foto: string | null;
+  avaliacao: MediaPublica;
 }
+
+/** null: ainda tem menos de 5 notas. */
+export type MediaPublica = { media: number; total: number } | null;
 
 /** Loja aberta pelo cliente, só com os produtos disponíveis. */
 export interface Cardapio extends Omit<Loja, "id" | "chave_pix" | "fidelidade_pedidos" | "fidelidade_porcento"> {
   fidelidade: { pedidos: number; porcento: number } | null;
+  avaliacao: MediaPublica;
   aceita_pix: boolean;
   tem_cupom: boolean;
   /** Só vem quando a loja aceita retirada. */
@@ -304,6 +318,8 @@ export interface Acompanhamento {
   entregador_veiculo: Veiculo | null;
   /** Só vem enquanto a pessoa está com o pedido. */
   entregador_foto: string | null;
+  /** Idem. null também com menos de 5 notas. */
+  entregador_nota: number | null;
   retirada: boolean;
   loja_endereco: string | null;
   /** "2026-12-24T19:00", no fuso da loja. */
@@ -320,7 +336,9 @@ export interface Acompanhamento {
   } | null;
   cupom: string | null;
   desconto_centavos: number;
+  /** Da loja e da entrega. */
   nota: number | null;
+  nota_entrega: number | null;
   comentario: string | null;
   taxa_centavos: number;
   total_centavos: number;

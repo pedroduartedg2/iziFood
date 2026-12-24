@@ -64,7 +64,7 @@ export function Termos() {
             <li>Se a loja aceitar hora marcada, o horário que você escolhe é uma previsão. Quem cumpre é a loja.</li>
             <li>No cartão fidelidade, contam os pedidos entregues com o mesmo celular, na mesma loja. O prêmio vale uma vez, por 60 dias, só nos produtos.</li>
             <li>Cupons são criados pela loja, valem para os produtos e seguem as regras mostradas na sacola.</li>
-            <li>Depois de receber, você pode dar uma nota ao pedido. Quem vê é a loja.</li>
+            <li>Depois de receber, você pode dar uma nota à loja e outra à entrega. Com 5 notas ou mais, a média aparece no app. O comentário só a loja vê.</li>
             <li>Problemas com o pedido, trocas e devoluções são resolvidos com a loja. Se não conseguir, fale com a gente.</li>
             <li>Seus direitos pelo Código de Defesa do Consumidor continuam valendo.</li>
           </ul>
@@ -83,6 +83,8 @@ export function Termos() {
             <li>Siga as regras sanitárias, fiscais e de defesa do consumidor. Bebida alcoólica só para maiores de 18 anos.</li>
             <li>O desconto dos cupons que você cria e do cartão fidelidade fica por sua conta. A taxa do entregador não diminui.</li>
             <li>O valor da entrega é pago pela loja ao entregador, do jeito que os dois combinarem.</li>
+            <li>Quando o cliente paga em dinheiro na entrega, o entregador desconta a taxa dele e devolve o resto, com o troco que você mandou. Confirme no app assim que receber.</li>
+            <li>A média das notas dos clientes aparece no seu catálogo a partir de 5 notas.</li>
             <li>Quem é dono da loja responde pelas pessoas que convida para a equipe.</li>
             <li>Se você combinar horário fixo, escala ou exclusividade com um entregador, isso pode virar vínculo de emprego entre vocês.</li>
             <li>Use os dados dos clientes só para atender os pedidos.</li>
@@ -93,6 +95,9 @@ export function Termos() {
             <li>É preciso ter 18 anos ou mais e, para carro ou moto, habilitação e documentos em dia.</li>
             <li>Você trabalha por conta própria: não tem horário, escala nem exclusividade, e pode recusar entregas sem punição.</li>
             <li>O valor da entrega aparece antes de você aceitar. Quem paga é a loja.</li>
+            <li>Quando o cliente paga em dinheiro, esse dinheiro é da loja, menos a sua taxa. O app mostra quanto devolver. Até devolver, você só pode aceitar entregas da mesma loja.</li>
+            <li>O iziFood registra o acerto, mas não guarda nem movimenta o dinheiro. Se você e a loja discordarem, fale com a gente.</li>
+            <li>Quem recebe o pedido pode dar uma nota à entrega. Ela só informa: não bloqueia ninguém nem muda as entregas que você recebe.</li>
             <li>Siga as leis de trânsito e as regras da sua cidade para entregas, use os equipamentos de segurança e cuide do pedido até a entrega.</li>
             <li>Hoje o iziFood não oferece seguro de acidentes. Recomendamos ter um e manter a contribuição ao INSS em dia, como MEI ou autônomo.</li>
             <li>Use o endereço e o telefone do cliente só para fazer aquela entrega.</li>
@@ -176,9 +181,9 @@ export function Privacidade() {
         )],
         ["Quais dados usamos", (
           <ul>
-            <li><b>De quem pede:</b> nome, celular, endereço, itens, observações, valor, forma de pagamento, cupom usado e, se quiser, a nota e o comentário do pedido. Se a loja tiver cartão fidelidade, contamos seus pedidos nela pelo celular.</li>
+            <li><b>De quem pede:</b> nome, celular, endereço, itens, observações, valor, forma de pagamento, cupom usado e, se quiser, as notas da loja e da entrega e o comentário. Se a loja tiver cartão fidelidade, contamos seus pedidos nela pelo celular.</li>
             <li><b>De quem cuida de uma loja:</b> e-mail, senha, nome, telefone e endereço da loja, cardápio, fotos, chave Pix, faturas e, se ligar o Mercado Pago, o número da conta e a autorização de acesso.</li>
-            <li><b>De quem entrega:</b> e-mail, senha, nome, celular, cidade, veículo, placa, CNH digital (o arquivo, com os dados e a foto que estão nela), categoria e validade, contato de emergência, se está online e as entregas feitas. Se quiser, também o CNPJ do MEI e o seguro.</li>
+            <li><b>De quem entrega:</b> e-mail, senha, nome, celular, cidade, veículo, placa, CNH digital (o arquivo, com os dados e a foto que estão nela), categoria e validade, contato de emergência, se está online, as entregas feitas, as notas recebidas e os acertos em dinheiro com as lojas. Se quiser, também o CNPJ do MEI e o seguro.</li>
             <li><b>Se quiser:</b> sua foto, para aparecer na sua conta e, se você entrega, para quem pediu ver quem está levando.</li>
             <li><b>Do aparelho:</b> endereço IP e tipo de navegador, nos registros de segurança dos servidores. Pelo endereço IP descobrimos a cidade aproximada, para já mostrar as lojas de perto. Ela não fica guardada. Se você permitir, usamos também a localização do aparelho para acertar a cidade: a conta é feita nele, e a localização não é enviada para nós. Se você ativar os avisos, também o código que permite enviar a notificação.</li>
           </ul>
@@ -198,13 +203,13 @@ export function Privacidade() {
         )],
         ["Quem vê o quê", (
           <ul>
-            <li><b>A loja</b> vê os dados do pedido que você fez nela, com a nota e o comentário, e o nome, celular, veículo e placa de quem entrega.</li>
+            <li><b>A loja</b> vê os dados do pedido que você fez nela, com as notas e o comentário, e o nome, celular, veículo, placa e média das notas de quem entrega.</li>
             <li><b>Sua equipe</b> vê seu nome e sua foto. Quem é entregador fixo de uma loja aparece para a equipe dela. A foto abre para quem tiver o endereço dela, e você pode tirar quando quiser.</li>
             <li><b>Só quem opera o iziFood</b> vê a CNH, o contato de emergência, o MEI e o seguro de quem entrega. As lojas não veem.</li>
             <li><b>O entregador</b> vê só o bairro antes de aceitar. Depois de aceitar, vê seu nome, celular, endereço e os detalhes do pedido. Quando a entrega termina, o app deixa de mostrar esses dados a ele.</li>
-            <li><b>O cliente</b> vê o telefone da loja e o primeiro nome e o veículo de quem entrega. A foto aparece só enquanto a pessoa está com o pedido.</li>
-            <li><b>Qualquer pessoa</b> vê o catálogo: nome, cidade, cardápio e fotos das lojas, e o endereço de quem aceita retirada.</li>
-            <li><b>Quem tiver o link do pedido</b> vê os itens, o valor, o andamento e a sua nota, mas não seu endereço nem seu celular. Compartilhe só com quem quiser.</li>
+            <li><b>O cliente</b> vê o telefone da loja e o primeiro nome e o veículo de quem entrega. A foto e a média das notas aparecem só enquanto a pessoa está com o pedido.</li>
+            <li><b>Qualquer pessoa</b> vê o catálogo: nome, cidade, cardápio, fotos e média das notas das lojas, e o endereço de quem aceita retirada.</li>
+            <li><b>Quem tiver o link do pedido</b> vê os itens, o valor, o andamento e as suas notas, mas não seu endereço nem seu celular. Compartilhe só com quem quiser.</li>
           </ul>
         )],
         ["Empresas que ajudam o app a funcionar", (

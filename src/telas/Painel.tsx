@@ -2,8 +2,9 @@ import { Bell, BellRing, Check, ClipboardList, HandCoins, History, Plus, Store, 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { BotaoAcao, Carregando, Janela, Marca, Vazio, LinksLegais } from "../componentes/Base";
+import { Acertos } from "../componentes/Acertos";
 import { Comanda, marcarImpressos, useImpressao, useImpressaoAutomatica } from "../componentes/Comanda";
-import { CartaoEntregador, CartaoLoja, cobranca, LinhaHistorico, type Online } from "../componentes/CartaoPedido";
+import { CartaoEntregador, CartaoLoja, cobranca, LinhaHistorico, type Online, trocoALevar } from "../componentes/CartaoPedido";
 import { gravarImpressao, gravarNoBalcao, lerImpressao, lerNoBalcao } from "../lib/aparelho";
 import { ehHoje, quando, reais } from "../lib/formato";
 import { registrarAparelho, situacaoNotificacao, tocar } from "../lib/notificacoes";
@@ -90,7 +91,7 @@ export function Painel(props: {
     void recarregarContaMp();
   }, [recarregarFixos, recarregarPlano, recarregarContaMp]);
 
-  const { pedidos, avisos, novos: novosPorUnidade, semConexao, atualizar, marcarLidos } = useDados(usuario, perfil, (aviso) => {
+  const { pedidos, acertos, avisos, novos: novosPorUnidade, semConexao, atualizar, marcarLidos } = useDados(usuario, perfil, (aviso) => {
     mostrar(aviso);
     if (aviso.tipo === "cadastro") void recarregar();
     if (aviso.tipo === "equipe") void recarregarFixos();
@@ -171,6 +172,8 @@ export function Painel(props: {
     if (error) return mostrar({ titulo: mensagemDeErro(error), erro: true });
     catalogo.setLoja({ ...loja, aberta: !loja.aberta });
   }
+
+  const acerto = <Acertos pedidos={acertos} tipo={perfil.tipo} executar={executar} confirmar={setConfirmacao} />;
 
   /** Sempre um botão principal: o próximo passo. */
   function acoesLoja(p: Pedido) {
@@ -275,8 +278,19 @@ export function Painel(props: {
         return <BotaoAcao classe="principal" acao={() => executar("aceitar_pedido", id)}>Aceitar entrega</BotaoAcao>;
       case "aceito":
         return <><BotaoAcao classe="principal" acao={avancar("na_loja")}>Cheguei na loja</BotaoAcao>{desistir}</>;
-      case "na_loja":
-        return <><BotaoAcao classe="principal" acao={avancar("coletado")}>Peguei o pedido</BotaoAcao>{desistir}</>;
+      case "na_loja": {
+        const troco = trocoALevar(p);
+        if (!troco) return <><BotaoAcao classe="principal" acao={avancar("coletado")}>Peguei o pedido</BotaoAcao>{desistir}</>;
+        const pegar = (p_troco_da_loja: boolean) => () =>
+          executar("avancar_entrega", { ...id, p_status: "coletado", p_troco_da_loja });
+        return (
+          <>
+            <BotaoAcao classe="principal" acao={pegar(true)}>Peguei, com {reais(troco)} de troco</BotaoAcao>
+            <BotaoAcao classe="secundario" acao={pegar(false)}>Peguei, o troco é meu</BotaoAcao>
+            {desistir}
+          </>
+        );
+      }
       default: {
         const { texto, cobrar } = cobranca(p);
         return (
@@ -369,14 +383,14 @@ export function Painel(props: {
 
   function telaPedidos() {
     if (perfil.situacao === "bloqueado" && !ativos.length) {
-      return <Vazio titulo="Cadastro suspenso">Fale com o iziFood para entender o motivo.</Vazio>;
+      return <>{acerto}<Vazio titulo="Cadastro suspenso">Fale com o iziFood para entender o motivo.</Vazio></>;
     }
     if (!pedidos) return <Carregando />;
     if (empresa) {
       const { loja, produtos, agora } = catalogo;
       if (loja === undefined && !catalogo.falhou) return <Carregando />;
       const montada = loja && produtos.length > 0 && perfil.situacao === "aprovado";
-      if (!ativos.length && (!montada || (!loja.aberta && !historico.length))) return primeirosPassos();
+      if (!ativos.length && !acertos.length && (!montada || (!loja.aberta && !historico.length))) return primeirosPassos();
       return (
         <>
           <div className="comando">
@@ -399,6 +413,7 @@ export function Painel(props: {
               <button className="botao secundario pequeno" onClick={() => setCriando(true)}><Plus /> Novo pedido</button>
             </div>
           </div>
+          {acerto}
           {ativos.length > marcados.length ? quadro(ativos.filter((p) => !marcados.includes(p))) : !marcados.length && (
             <div className="vazio">
               <h2>Nenhum pedido agora</h2>
@@ -420,11 +435,12 @@ export function Painel(props: {
     }
     const minhas = ativos.filter((p) => p.entregador_id === perfil.id);
     const abertas = ativos.filter((p) => p.status === "buscando");
-    if (!documentos) return <>{cartoes(minhas)}<Carregando /></>;
+    if (!documentos) return <>{cartoes(minhas)}{acerto}<Carregando /></>;
     if (documentos.pendencia) {
       return (
         <>
           {cartoes(minhas)}
+          {acerto}
           <section className="cartao">
             <h1>{documentos.documentos ? "Atualize seu cadastro" : "Complete seu cadastro"}</h1>
             <p>{documentos.documentos ? documentos.pendencia : "Falta só isto para você poder fazer entregas."}</p>
@@ -443,6 +459,7 @@ export function Painel(props: {
       return (
         <>
           {cartoes(minhas)}
+          {acerto}
           <Vazio titulo="Cadastro em análise">
             Estamos conferindo seus dados. Assim que for aprovado, você recebe um aviso e já pode fazer entregas.
           </Vazio>
@@ -453,6 +470,7 @@ export function Painel(props: {
       <>
         {/* Com entrega na mão, o próximo passo vem primeiro. */}
         {cartoes(minhas)}
+        {acerto}
         {conta && !conta.foto && (
           <div className="faixa">
             <span>Coloque sua foto. Quem pediu vê quem está levando e fica mais tranquilo.</span>
@@ -488,7 +506,7 @@ export function Painel(props: {
             <Avaliacoes empresa={perfil.id} versao={ultimo} />
             <Planilha empresa={perfil.id} />
           </div>
-        ) : !empresa ? <Ganhos versao={ultimo} /> : <div className="resumo">
+        ) : !empresa ? <Ganhos versao={`${ultimo} ${acertos.length}`} /> : <div className="resumo">
           <span>Vendas de hoje</span>
           <b>{reais(total)}</b>
           <small>{hoje.length === 1 ? "1 pedido entregue" : `${hoje.length} pedidos entregues`}, já com a taxa de entrega</small>

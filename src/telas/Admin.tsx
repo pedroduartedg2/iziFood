@@ -1,7 +1,9 @@
 import { Bike, ChevronRight, KeyRound, Receipt, Store } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
+import { AcertosPendentes } from "../componentes/Acertos";
 import { BotaoAcao, Carregando, Janela, Marca, Vazio } from "../componentes/Base";
+import { Media } from "../componentes/Estrelas";
 import { formatarTelefone, linkWhatsApp, quando } from "../lib/formato";
 import { chamar } from "../lib/supabase";
 import { simples } from "../lib/texto";
@@ -19,6 +21,8 @@ type Cadastro = Perfil & Precos & {
   preco_proprio: boolean;
   /** O que falta para o entregador poder trabalhar. */
   pendencia: string | null;
+  nota: number | null;
+  avaliacoes: number;
 };
 
 const ROTULO = { pendente: "Esperando aprovação", aprovado: "Aprovado", bloqueado: "Bloqueado" };
@@ -92,6 +96,7 @@ export function Admin({ usuario }: { usuario: string }) {
             {c.preco_proprio && ", preço combinado"}.
           </p>
         )}
+        {c.nota !== null && <p>Avaliação: <Media nota={c.nota} total={c.avaliacoes} /></p>}
         {c.pendencia && <p className="observacao">Cadastro incompleto. A pessoa vê no app o que falta.</p>}
         <div className="atalhos">
           <a className="botao secundario pequeno" href={linkWhatsApp(c.telefone)} target="_blank" rel="noreferrer">
@@ -165,6 +170,7 @@ export function Admin({ usuario }: { usuario: string }) {
                 </div>
               )
               : <p className="faixa">Tudo em dia. {lojas ? "Lojas novas" : "Entregadores novos"} aparecem aqui.</p>}
+            {!lojas && <AcertosPendentes />}
             <div className="titulo-acao">
               <h2>{lojas ? "Lojas" : "Entregadores"} ({todos.length})</h2>
               <button className="botao secundario pequeno" onClick={() => setSenha(true)}><KeyRound /> Nova senha</button>

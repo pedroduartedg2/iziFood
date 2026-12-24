@@ -9,6 +9,8 @@ const INTERVALO = 15_000;
 
 export function useDados(usuario: string, perfil: Perfil, aoChegarAviso: (aviso: Aviso) => void) {
   const [pedidos, setPedidos] = useState<Pedido[] | null>(null);
+  /** Entregas em dinheiro que a loja ainda não confirmou, mesmo as antigas que saíram da lista. */
+  const [acertos, setAcertos] = useState<Pedido[]>([]);
   const [avisos, setAvisos] = useState<Aviso[]>([]);
   /** Pedidos esperando resposta em cada unidade da pessoa, para nenhum ficar esquecido na outra. */
   const [novos, setNovos] = useState<Record<string, number>>({});
@@ -27,18 +29,22 @@ export function useDados(usuario: string, perfil: Perfil, aoChegarAviso: (aviso:
       .select("*, cliente:pedidos_cliente(*)")
       .order("criado_em", { ascending: false })
       .limit(100);
-    const [p, a, n] = await Promise.all([
+    const semAcerto = supabase.from("pedidos").select("*").eq(tipo === "empresa" ? "empresa_id" : "entregador_id", id)
+      .not("devolver_centavos", "is", null).is("acertado_em", null).order("criado_em");
+    const [p, a, n, d] = await Promise.all([
       tipo === "empresa" ? consulta.eq("empresa_id", id) : consulta.or(`entregador_id.eq.${id},status.eq.buscando`),
       supabase.from("avisos").select("*").order("id", { ascending: false }).limit(50),
       tipo === "empresa"
         ? supabase.from("pedidos").select("empresa_id").eq("status", "recebido").is("confirmado_em", null)
         : null,
+      semAcerto,
     ]);
     if (minha !== vez.current) return; // uma consulta mais nova já saiu
-    setSemConexao(Boolean(p.error || a.error));
-    if (p.error || a.error) return;
+    setSemConexao(Boolean(p.error || a.error || d.error));
+    if (p.error || a.error || d.error) return;
 
     setPedidos(p.data as Pedido[]);
+    setAcertos(d.data as Pedido[]);
     const contagem: Record<string, number> = {};
     for (const { empresa_id } of n?.data ?? []) contagem[empresa_id] = (contagem[empresa_id] ?? 0) + 1;
     setNovos(contagem);
@@ -84,5 +90,5 @@ export function useDados(usuario: string, perfil: Perfil, aoChegarAviso: (aviso:
     await supabase.from("avisos").update({ lido_em: agora }).is("lido_em", null).eq("usuario_id", usuario);
   }, [usuario]);
 
-  return { pedidos, avisos, novos, semConexao, atualizar, marcarLidos };
+  return { pedidos, acertos, avisos, novos, semConexao, atualizar, marcarLidos };
 }

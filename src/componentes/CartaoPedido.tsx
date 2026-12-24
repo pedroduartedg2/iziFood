@@ -1,6 +1,7 @@
 import { Clock, MapPin, MessageCircle, Phone, Printer, Star, Store } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatarTelefone, haQuanto, linkMapa, linkWhatsApp, marcado, quando, reais } from "../lib/formato";
+import { Media } from "./Estrelas";
 import { type Pedido, type Perfil, ROTULO_STATUS, ROTULO_VEICULO, rotuloParaLoja } from "../lib/tipos";
 
 function Contato({ nome, telefone }: { nome: string; telefone: string }) {
@@ -16,6 +17,9 @@ function Contato({ nome, telefone }: { nome: string; telefone: string }) {
   );
 }
 
+export const trocoALevar = ({ pagamento, cliente }: Pedido) =>
+  pagamento === "dinheiro" && cliente?.troco_centavos ? Math.max(cliente.troco_centavos - cliente.valor_centavos, 0) : 0;
+
 export function cobranca(p: Pedido): { texto: string; cobrar: boolean } {
   const valor = p.cliente ? ` ${reais(p.cliente.valor_centavos)}` : "";
   if (p.origem === "balcao") {
@@ -24,8 +28,8 @@ export function cobranca(p: Pedido): { texto: string; cobrar: boolean } {
   }
   if (p.pagamento === "cartao") return { texto: `Cobrar${valor} no cartão`, cobrar: true };
   if (p.pagamento === "dinheiro") {
-    const troco = p.cliente?.troco_centavos ? p.cliente.troco_centavos - p.cliente.valor_centavos : 0;
-    return { texto: `Cobrar${valor} em dinheiro${troco > 0 ? `, levar ${reais(troco)} de troco` : ""}`, cobrar: true };
+    const troco = trocoALevar(p);
+    return { texto: `Cobrar${valor} em dinheiro${troco ? `, levar ${reais(troco)} de troco${p.troco_da_loja === false ? " do entregador" : p.troco_da_loja ? " da loja" : ""}` : ""}`, cobrar: true };
   }
   return { texto: "Já está pago", cobrar: false };
 }
@@ -96,6 +100,7 @@ export function CartaoLoja(props: { pedido: Pedido; online: Online | null; pixAu
             <b>{p.entregador_nome}</b>
             <span>
               {[p.entregador_veiculo && ROTULO_VEICULO[p.entregador_veiculo], p.entregador_placa].filter(Boolean).join(", ")}
+              {p.entregador_nota && <> <Media nota={p.entregador_nota} /></>}
             </span>
           </div>
           <Contato nome={p.entregador_nome} telefone={p.entregador_telefone!} />
@@ -173,7 +178,8 @@ export function LinhaHistorico({ pedido: p, papel }: { pedido: Pedido; papel: Pe
         <small>
           nº {p.numero}, {quando(p.atualizado_em)}
           {empresa && (p.origem === "balcao" ? ", balcão" : p.retirada ? ", retirada" : p.entregador_nome && `, com ${p.entregador_nome}`)}
-          {empresa && p.cliente?.nota && <span className="nota"> <Star aria-hidden /> {p.cliente.nota}<span className="so-leitor"> de 5</span></span>}
+          {p.devolver_centavos && !p.acertado_em && ", falta acertar o dinheiro"}
+          {empresa && p.cliente?.nota && <>. Nota <span className="nota"><Star aria-hidden /> {p.cliente.nota}<span className="so-leitor"> de 5</span></span></>}
         </small>
       </div>
       <div className="taxa">

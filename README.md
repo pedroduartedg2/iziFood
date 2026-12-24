@@ -109,6 +109,20 @@ O botão no canto do topo mostra quem entrou. Ali a pessoa muda nome, foto e sen
 
 Enquanto está com o pedido, a foto do entregador aparece para quem pediu. Em Histórico, ele vê os ganhos de hoje, dos últimos 7 dias e do mês.
 
+## Dinheiro da entrega
+
+Pedido pago em dinheiro termina para o cliente na entrega, mas fica em aberto entre o entregador e a loja:
+
+1. Ao pegar o pedido, o entregador diz se o troco é da loja ou dele.
+2. Depois da entrega, o app mostra quanto devolver, já sem a taxa. Troco da loja: total mais troco menos taxa. Troco dele, ou sem troco: total menos taxa. Não entregou: só o troco da loja.
+3. A loja toca em Recebi o dinheiro, e a taxa entra nos ganhos dele. Antes disso, ele pode avisar em Já devolvi.
+
+Com dinheiro na mão, ele só aceita entregas da mesma loja. Avisar que devolveu libera, e a loja dizer que não recebeu trava de novo e avisa quem opera o iziFood. Em `/admin`, Entregadores, ficam os acertos contestados ou parados há mais de 3 horas.
+
+## Avaliações
+
+Quem recebeu dá uma nota à loja e, se houve entrega, outra a quem levou. A média aparece a partir de 5 notas: a da loja na lista e no catálogo; a de quem entrega para ele mesmo, para a loja e para quem está esperando o pedido. É só informação, nada é bloqueado por nota.
+
 ## Quem esqueceu a senha
 
 Em `/admin`, o botão Nova senha gera um link para mandar pelo WhatsApp. Serve uma vez e vale 1 hora. Funciona sem e-mail configurado (função `link-senha`).

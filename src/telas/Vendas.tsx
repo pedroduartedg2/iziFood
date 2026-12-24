@@ -1,5 +1,6 @@
+import { Star } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Estrelas } from "../componentes/Estrelas";
+import { Estrelas, media } from "../componentes/Estrelas";
 import { Carregando } from "../componentes/Base";
 import { Escolha } from "../componentes/Campos";
 import { dia, quando, reais } from "../lib/formato";
@@ -113,17 +114,45 @@ export function Ganhos({ versao }: { versao: string }) {
             </small>
           </div>
           {resumo.total > 0 && resumo.dias.length > 1 && <PorDia key={periodo} dias={resumo.dias} item="entrega" />}
-          <small>Soma das taxas de entrega. Quem paga é a loja, direto para você.</small>
+          <small>Soma das taxas de entrega. Quem paga é a loja, direto para você. Entrega em dinheiro entra quando a loja confirma o acerto.</small>
         </>
       )}
+      <MinhaNota versao={versao} />
     </section>
+  );
+}
+
+/** Só informa: não muda as entregas que a pessoa recebe. */
+function MinhaNota({ versao }: { versao: string }) {
+  const [nota, setNota] = useState<{ total: number; media: number | null } | null>(null);
+  useEffect(() => {
+    let vale = true;
+    chamar<{ total: number; media: number | null }>("minha_nota").then((n) => vale && setNota(n), () => {});
+    return () => void (vale = false);
+  }, [versao]);
+  if (!nota) return null;
+  return (
+    <div className="cartao">
+      <header>
+        <div>
+          <h2>Sua nota</h2>
+          <small>{!nota.total ? "Ninguém avaliou ainda" : nota.total === 1 ? "1 cliente avaliou" : `${nota.total} clientes avaliaram`}</small>
+        </div>
+        {nota.media !== null && <div className="media"><b>{media(nota.media)}</b><Estrelas nota={Math.round(nota.media)} /></div>}
+      </header>
+      <small>
+        {nota.media === null
+          ? "A média aparece com 5 avaliações. Quem recebe o pedido pode dar de 1 a 5 estrelas para a entrega."
+          : "Quem pediu e a loja veem sua média. Ela não muda as entregas que você recebe."}
+      </small>
+    </div>
   );
 }
 
 interface Notas {
   media: number | null;
   total: number;
-  ultimas: { numero: number; nota: number; comentario: string | null; avaliado_em: string }[];
+  ultimas: { numero: number; nota: number; nota_entrega: number | null; comentario: string | null; avaliado_em: string }[];
 }
 
 export function Avaliacoes({ empresa, versao }: { empresa: string; versao: string }) {
@@ -139,6 +168,7 @@ export function Avaliacoes({ empresa, versao }: { empresa: string; versao: strin
     <li key={n.numero}>
       <div><Estrelas nota={n.nota} /><small>nº {n.numero}, {quando(n.avaliado_em)}</small></div>
       {n.comentario && <p>{n.comentario}</p>}
+      {n.nota_entrega && <small>Entrega: <span className="nota"><Star aria-hidden /> {n.nota_entrega}</span></small>}
     </li>
   );
   return (
@@ -150,7 +180,7 @@ export function Avaliacoes({ empresa, versao }: { empresa: string; versao: strin
         </div>
         {notas.media !== null && (
           <div className="media">
-            <b>{notas.media.toLocaleString("pt-BR", { minimumFractionDigits: 1 })}</b>
+            <b>{media(notas.media)}</b>
             <Estrelas nota={Math.round(notas.media)} />
           </div>
         )}
@@ -162,7 +192,7 @@ export function Avaliacoes({ empresa, versao }: { empresa: string; versao: strin
             <details><summary>Ver mais</summary><ul className="notas">{notas.ultimas.slice(3).map(linha)}</ul></details>
           )}
         </>
-      ) : <small>Depois de receber, quem pediu pode dar de 1 a 5 estrelas na página do pedido.</small>}
+      ) : <small>Depois de receber, quem pediu pode dar de 1 a 5 estrelas na página do pedido. Com 5 avaliações, a média aparece no seu catálogo.</small>}
     </div>
   );
 }

@@ -149,6 +149,9 @@ section.cartao { width: 100%; max-width: 480px; margin: auto; }
 .itens { white-space: pre-line; padding-top: 14px; border-top: 1px solid var(--linha); }
 .observacao { padding: 10px 12px; border-radius: 10px; background: var(--lilas); font-size: .9rem; }
 .cobranca { font-size: .9rem; color: var(--cinza); }
+.acerto { display: grid; gap: 6px; padding-top: 14px; border-top: 1px solid var(--linha); font-size: .9rem; }
+.acerto li { display: flex; justify-content: space-between; gap: 12px; }
+.acerto b { flex: none; font-variant-numeric: tabular-nums; }
 .cobrar { font-weight: 650; color: var(--marca-escura); }
 .entregador { display: flex; align-items: center; justify-content: space-between; padding: 6px 4px 6px 14px; border-radius: 12px; background: var(--lilas); }
 .entregador div { display: grid; }
@@ -234,6 +237,8 @@ a.linha:hover, button.linha:hover { background: var(--fundo); }
 .capa .icone { color: inherit; margin-left: -12px; }
 .capa .icone:hover { background: rgb(128 128 128 / .3); }
 .capa h1 { font-size: 1.7rem; line-height: 1.2; }
+/* No topo colorido da loja, a nota segue a cor do texto. */
+.capa .nota { color: inherit; }
 .capa p { color: var(--capa-suave); }
 .secoes { position: sticky; top: 0; z-index: 2; display: flex; gap: 4px; overflow-x: auto; padding: 0 max(6px, calc(50vw - 550px)); background: #fff; border-bottom: 1px solid var(--linha); }
 .secoes a { flex: none; padding: 14px 10px; font-weight: 600; font-size: .9rem; text-decoration: none; color: var(--cinza); }
@@ -287,7 +292,9 @@ button.linha { width: 100%; text-align: left; align-items: center; }
 .dar-nota svg { width: 36px; height: 36px; }
 .dar-nota input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .dar-nota label:focus-within:has(:focus-visible) { outline: 3px solid var(--marca); }
-.sentido { font-weight: 600; margin-top: -8px; }
+.sentido { font-weight: 600; }
+.dada { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dada .estrelas { flex: none; }
 .nota { color: var(--marca-escura); font-weight: 600; white-space: nowrap; }
 .nota svg { width: 13px; height: 13px; vertical-align: -1px; }
 .media { display: grid; justify-items: end; }

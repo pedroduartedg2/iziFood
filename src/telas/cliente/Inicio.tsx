@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Campo, Carregando, LinksLegais, Marca, Vazio } from "../../componentes/Base";
 import { BotaoLocalizacao } from "../../componentes/BotaoLocalizacao";
+import { Media } from "../../componentes/Estrelas";
 import { Foto } from "../../componentes/Foto";
 import { Pesquisavel } from "../../componentes/Pesquisavel";
 import { mensagem } from "../../lib/acompanhamento";
@@ -152,7 +153,7 @@ export function Inicio() {
                   <Foto caminho={l.foto} />
                   <div>
                     <b>{l.nome}</b>
-                    <span>{l.categoria}{cidades.length > 1 && !escolhida && `, ${l.cidade}`}</span>
+                    <span>{l.categoria}{cidades.length > 1 && !escolhida && `, ${l.cidade}`}{l.avaliacao && <> <Media nota={l.avaliacao.media} total={l.avaliacao.total} /></>}</span>
                     <small>{entrega(l)}</small>
                   </div>
                   <ChevronRight />
