@@ -112,7 +112,7 @@ São três apps no mesmo site, e o endereço diz qual é (`src/lib/apps.ts`):
 
 Cada um é instalado separado, com nome, ícone, login e avisos próprios. Os três endereços ficam ligados ao mesmo projeto na Vercel, e os três entram em Redirect URLs no Supabase. No computador, use `localhost`, `loja.localhost` e `entrega.localhost`. Em qualquer outro endereço, tudo funciona junto, com o painel em `/painel`.
 
-O e-mail padrão do Supabase só chega para quem é da equipe do projeto. Para outras pessoas criarem conta, configure um SMTP próprio em Authentication ou, só para testar, desligue a confirmação de e-mail.
+O e-mail padrão do Supabase só chega para quem é da equipe do projeto. Para outras pessoas criarem conta, configure um SMTP próprio em Authentication ou, só para testar, desligue a confirmação de e-mail. Os textos dos e-mails ficam em `supabase/templates` e são colados à mão em Authentication > Emails.
 
 ## Aprovar cadastros
 
