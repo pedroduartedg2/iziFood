@@ -1,8 +1,9 @@
 import { X } from "lucide-react";
-import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Aceite, BotaoAcao, Campo, Janela } from "../../componentes/Base";
 import { CampoDinheiro, CampoTelefone, Escolha } from "../../componentes/Campos";
+import { Formulario } from "../../componentes/Formulario";
 import { ListaDeItens } from "../../componentes/ListaDeItens";
 import { gravarCliente, gravarPremio, type ItemSacola, lembrarPedido, lerCidade, lerCliente, lerPremio } from "../../lib/aparelho";
 import { chaveCidade } from "../../lib/cidades";
@@ -61,6 +62,8 @@ export function Sacola(props: {
   // Quem já pediu só confere os dados.
   const [trocando, setTrocando] = useState(false);
   const editando = trocando || !(cliente.nome && cliente.telefone && (retirada || (cliente.endereco && conhecido)));
+  // Na primeira compra, o endereço e o pagamento vêm um de cada vez.
+  const [porEtapas] = useState(editando);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   // Um token por sacola: reenviar depois de uma queda de internet não cria outro pedido.
@@ -95,14 +98,11 @@ export function Sacola(props: {
     chamar<CupomUsado>("ver_cupom", { p_slug: slug, p_codigo: premio }).then(setCupom, () => {});
   }, [slug]);
 
-  async function enviar(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const dados = new FormData(e.currentTarget);
+  async function enviar(dados: FormData) {
     const texto = (nome: string) => String(dados.get(nome) ?? "").trim();
-    const telefone = editando ? telefoneValido(texto("telefone")) : cliente.telefone;
+    const telefone = editando ? telefoneValido(texto("telefone"))! : cliente.telefone!;
     const troco = texto("troco") ? paraCentavos(texto("troco")) : null;
-    if (!telefone) return setErro("Digite seu celular com DDD, por exemplo (11) 99999-0000.");
-    if (texto("troco") && (troco === null || troco < total)) {
+    if (troco !== null && troco < total) {
       return setErro(`O troco precisa ser para um valor maior que ${reais(total)}.`);
     }
     const nome = editando ? texto("nome") : cliente.nome!;
@@ -171,134 +171,149 @@ export function Sacola(props: {
     <button type="button" className="botao secundario pequeno" onClick={() => setTrocando(true)}>Trocar</button>
   );
 
-  return (
-    <Janela titulo={loja.retirada ? "Como quer receber?" : editando ? "Onde entregar?" : "Entregar aqui?"} aoFechar={aoFechar}>
-      <form onSubmit={enviar}>
-        {loja.retirada && (
-          <Escolha rotulo="Entrega ou retirada" valor={retirada ? "retirar" : "entregar"}
-            aoMudar={(v) => setRetirada(v === "retirar")}
-            opcoes={[["entregar", "Entregar para mim"], ["retirar", "Buscar na loja"]]} />
-        )}
-        {retirada ? (
-          <>
-            <div className="endereco">
-              <div>
-                <b>{loja.endereco}</b>
-                <span>{loja.cidade} - {loja.uf}</span>
-              </div>
-            </div>
-            {editando ? pessoa : (
-              <div className="endereco">
-                <div><b>{cliente.nome}</b><span>{formatarTelefone(cliente.telefone!)}</span></div>
-                {trocar}
-              </div>
-            )}
-          </>
-        ) : editando ? (
-          <>
-            {cidades.length > 1 && (
-              <Campo rotulo="Cidade">
-                {(id) => (
-                  <select id={id} value={cidade} onChange={(e) => { setCidade(e.target.value); setBairro(""); }} required>
-                    <option value="" disabled>Escolha</option>
-                    {cidades.map((c) => (
-                      <option key={c.chave} value={c.chave}>
-                        {c.cidade} - {c.uf}{!c.bairros.length && ` (${c.taxa ? reais(c.taxa) : "grátis"})`}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Campo>
-            )}
-            <Campo rotulo="Rua e número" dica={cidades.length > 1 ? undefined : `Entrega em ${loja.cidade} - ${loja.uf}.`}>
-              {(id) => (
-                <input id={id} name="endereco" autoComplete="address-line1" defaultValue={aproveita ? cliente.endereco : ""} minLength={5}
-                  maxLength={100} required />
-              )}
-            </Campo>
-            <div className="lado-a-lado">
-              <Campo rotulo="Bairro">
-                {(id) => bairros.length ? (
-                  <select id={id} value={bairro} onChange={(e) => setBairro(e.target.value)} required>
-                    <option value="" disabled>Escolha</option>
-                    {bairros.map((b) => (
-                      <option key={b.nome} value={b.nome}>{b.nome} ({b.preco_centavos ? reais(b.preco_centavos) : "grátis"})</option>
-                    ))}
-                  </select>
-                ) : (
-                  <input id={id} value={bairro} onChange={(e) => setBairro(e.target.value)} minLength={2} maxLength={60} required />
-                )}
-              </Campo>
-              <Campo rotulo="Complemento (opcional)">
-                {(id) => (
-                  <input id={id} name="complemento" placeholder="Apto, bloco, referência" defaultValue={aproveita ? cliente.complemento : ""}
-                    maxLength={200} />
-                )}
-              </Campo>
-            </div>
-            {pessoa}
-          </>
-        ) : (
+  const receber = (
+    <>
+      {loja.retirada && (
+        <Escolha rotulo="Entrega ou retirada" valor={retirada ? "retirar" : "entregar"}
+          aoMudar={(v) => setRetirada(v === "retirar")}
+          opcoes={[["entregar", "Entregar para mim"], ["retirar", "Buscar na loja"]]} />
+      )}
+      {retirada ? (
+        <>
           <div className="endereco">
             <div>
-              <b>{cliente.endereco}{cliente.complemento && `, ${cliente.complemento}`}</b>
-              <span>{bairro}, {atual?.cidade}</span>
-              <span>{cliente.nome}</span>
-              <span>{formatarTelefone(cliente.telefone!)}</span>
+              <b>{loja.endereco}</b>
+              <span>{loja.cidade} - {loja.uf}</span>
             </div>
-            {trocar}
           </div>
-        )}
-        {loja.agenda && loja.aberta && (
-          <Escolha rotulo="Para quando?" valor={marcar ? "marcar" : "agora"} aoMudar={(v) => setMarcar(v === "marcar")}
-            opcoes={[["agora", "O quanto antes"], ["marcar", "Marcar horário"]]} />
-        )}
-        {marcar && (
-          <div className="lado-a-lado junto">
-            <Campo rotulo={loja.aberta ? "Dia" : "Para que dia?"}>
+          {editando ? pessoa : (
+            <div className="endereco">
+              <div><b>{cliente.nome}</b><span>{formatarTelefone(cliente.telefone!)}</span></div>
+              {trocar}
+            </div>
+          )}
+        </>
+      ) : editando ? (
+        <>
+          {cidades.length > 1 && (
+            <Campo rotulo="Cidade">
               {(id) => (
-                <select id={id} value={dia} onChange={(e) => { setDia(e.target.value); setHora(""); }} required>
-                  {vagas?.map((v) => <option key={v.dia} value={v.dia}>{nomeDoDia(v.dia)}</option>)}
-                </select>
-              )}
-            </Campo>
-            <Campo rotulo="Horário">
-              {(id) => (
-                <select id={id} value={horas.includes(hora) ? hora : ""} onChange={(e) => setHora(e.target.value)} required>
+                <select id={id} value={cidade} onChange={(e) => { setCidade(e.target.value); setBairro(""); }} required>
                   <option value="" disabled>Escolha</option>
-                  {horas.map((h) => <option key={h}>{h}</option>)}
+                  {cidades.map((c) => (
+                    <option key={c.chave} value={c.chave}>
+                      {c.cidade} - {c.uf}{!c.bairros.length && ` (${c.taxa ? reais(c.taxa) : "grátis"})`}
+                    </option>
+                  ))}
                 </select>
               )}
             </Campo>
+          )}
+          <Campo rotulo="Rua e número" dica={cidades.length > 1 ? undefined : `Entrega em ${loja.cidade} - ${loja.uf}.`}>
+            {(id) => (
+              <input id={id} name="endereco" autoComplete="address-line1" defaultValue={aproveita ? cliente.endereco : ""} minLength={5}
+                maxLength={100} required />
+            )}
+          </Campo>
+          <div className="lado-a-lado">
+            <Campo rotulo="Bairro">
+              {(id) => bairros.length ? (
+                <select id={id} value={bairro} onChange={(e) => setBairro(e.target.value)} required>
+                  <option value="" disabled>Escolha</option>
+                  {bairros.map((b) => (
+                    <option key={b.nome} value={b.nome}>{b.nome} ({b.preco_centavos ? reais(b.preco_centavos) : "grátis"})</option>
+                  ))}
+                </select>
+              ) : (
+                <input id={id} value={bairro} onChange={(e) => setBairro(e.target.value)} minLength={2} maxLength={60} required />
+              )}
+            </Campo>
+            <Campo rotulo="Complemento (opcional)">
+              {(id) => (
+                <input id={id} name="complemento" placeholder="Apto, bloco, referência" defaultValue={aproveita ? cliente.complemento : ""}
+                  maxLength={200} />
+              )}
+            </Campo>
           </div>
-        )}
-        <Escolha rotulo="Como vai pagar?" valor={pagamento} aoMudar={setPagamento} opcoes={[
-          ...(loja.aceita_pix ? ([["pix", "Pix"]] as const) : []),
-          ["cartao", retirada ? "Cartão na loja" : "Cartão na entrega"],
-          ["dinheiro", "Dinheiro"],
-        ]} />
-        {pagamento === "pix" && <small>Você paga quando a loja aceitar o pedido.</small>}
-        {pagamento === "dinheiro" && (
-          <CampoDinheiro rotulo="Precisa de troco para quanto?" nome="troco" obrigatorio={false} vazio="Não preciso" />
-        )}
-        {(loja.tem_cupom || cupom) && <CampoCupom slug={loja.slug} cupom={cupom} subtotal={subtotal} aoMudar={setCupom} />}
-        <dl className="contas">
-          <div><dt>Subtotal</dt><dd>{reais(subtotal)}</dd></div>
-          {desconto > 0 && <div><dt>Cupom {cupom!.codigo}</dt><dd>- {reais(desconto)}</dd></div>}
-          <div><dt>{retirada ? "Retirada" : "Entrega"}</dt><dd>{taxa === null ? `Escolha ${atual ? "o bairro" : "a cidade"}` : taxa ? reais(taxa) : "Grátis"}</dd></div>
-          <div><dt>Total</dt><dd>{reais(total)}</dd></div>
-        </dl>
-        {erro && <p className="erro" role="alert">{erro}</p>}
-        <div className="acoes">
-          <button className="botao principal" disabled={ocupado || falta > 0 || !podePedir(loja) || Boolean(cupom && !desconto)}>
-            {ocupado ? "Enviando..." : "Fazer pedido"} {!ocupado && taxa !== null && <b>{reais(total)}</b>}
-          </button>
-          <Aceite ao="Ao pedir" />
-          <button type="button" className="botao texto" onClick={() => (props.direto ? aoFechar() : setFinalizando(false))}>
-            {props.direto ? "Voltar para o cardápio" : "Voltar para a sacola"}
-          </button>
+          {pessoa}
+        </>
+      ) : (
+        <div className="endereco">
+          <div>
+            <b>{cliente.endereco}{cliente.complemento && `, ${cliente.complemento}`}</b>
+            <span>{bairro}, {atual?.cidade}</span>
+            <span>{cliente.nome}</span>
+            <span>{formatarTelefone(cliente.telefone!)}</span>
+          </div>
+          {trocar}
         </div>
-      </form>
+      )}
+    </>
+  );
+  const pagar = (
+    <>
+      {loja.agenda && loja.aberta && (
+        <Escolha rotulo="Para quando?" valor={marcar ? "marcar" : "agora"} aoMudar={(v) => setMarcar(v === "marcar")}
+          opcoes={[["agora", "O quanto antes"], ["marcar", "Marcar horário"]]} />
+      )}
+      {marcar && (
+        <div className="lado-a-lado junto">
+          <Campo rotulo={loja.aberta ? "Dia" : "Para que dia?"}>
+            {(id) => (
+              <select id={id} value={dia} onChange={(e) => { setDia(e.target.value); setHora(""); }} required>
+                {vagas?.map((v) => <option key={v.dia} value={v.dia}>{nomeDoDia(v.dia)}</option>)}
+              </select>
+            )}
+          </Campo>
+          <Campo rotulo="Horário">
+            {(id) => (
+              <select id={id} value={horas.includes(hora) ? hora : ""} onChange={(e) => setHora(e.target.value)} required>
+                <option value="" disabled>Escolha</option>
+                {horas.map((h) => <option key={h}>{h}</option>)}
+              </select>
+            )}
+          </Campo>
+        </div>
+      )}
+      <Escolha rotulo={porEtapas ? "Forma de pagamento" : "Como vai pagar?"} valor={pagamento} aoMudar={setPagamento} opcoes={[
+        ...(loja.aceita_pix ? ([["pix", "Pix"]] as const) : []),
+        ["cartao", retirada ? "Cartão na loja" : "Cartão na entrega"],
+        ["dinheiro", "Dinheiro"],
+      ]} />
+      {pagamento === "pix" && <small>Você paga quando a loja aceitar o pedido.</small>}
+      {pagamento === "dinheiro" && (
+        <CampoDinheiro rotulo="Precisa de troco para quanto?" nome="troco" obrigatorio={false} vazio="Não preciso" />
+      )}
+      {(loja.tem_cupom || cupom) && <CampoCupom slug={loja.slug} cupom={cupom} subtotal={subtotal} aoMudar={setCupom} />}
+      <dl className="contas">
+        <div><dt>Subtotal</dt><dd>{reais(subtotal)}</dd></div>
+        {desconto > 0 && <div><dt>Cupom {cupom!.codigo}</dt><dd>- {reais(desconto)}</dd></div>}
+        <div><dt>{retirada ? "Retirada" : "Entrega"}</dt><dd>{taxa === null ? `Escolha ${atual ? "o bairro" : "a cidade"}` : taxa ? reais(taxa) : "Grátis"}</dd></div>
+        <div><dt>Total</dt><dd>{reais(total)}</dd></div>
+      </dl>
+    </>
+  );
+  const ondeEComo = loja.retirada ? "Como quer receber?" : editando ? "Onde entregar?" : "Entregar aqui?";
+
+  return (
+    <Janela titulo={porEtapas ? "Seu pedido" : ondeEComo} aoFechar={aoFechar}>
+      <Formulario erro={erro} ocupado={ocupado} aoEnviar={enviar}
+        etapas={porEtapas ? [
+          { chave: "receber", titulo: ondeEComo, conteudo: receber },
+          { chave: "pagar", titulo: marcar ? "Quando e como pagar?" : "Como vai pagar?", conteudo: pagar },
+        ] : undefined}
+        final={(
+          <>
+            <button className="botao principal" disabled={ocupado || falta > 0 || !podePedir(loja) || Boolean(cupom && !desconto)}>
+              {ocupado ? "Enviando..." : "Fazer pedido"} {!ocupado && taxa !== null && <b>{reais(total)}</b>}
+            </button>
+            <Aceite ao="Ao pedir" />
+          </>
+        )}
+        voltar={props.direto ? "Voltar para o cardápio" : "Voltar para a sacola"}
+        aoVoltar={() => (props.direto ? aoFechar() : setFinalizando(false))}>
+        {!porEtapas && <>{receber}{pagar}</>}
+      </Formulario>
     </Janela>
   );
 }

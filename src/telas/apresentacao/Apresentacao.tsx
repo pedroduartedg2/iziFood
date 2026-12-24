@@ -45,7 +45,7 @@ export function Apresentacao(props: { visita: Visita; precos: Tabela | null; aoS
       <>
         <div>
           <Logo visita={v} />
-          <h1>{v.nome}: vender por delivery ficou fácil</h1>
+          <h1>{v.nome}: vender por delivery ficou izi</h1>
           <p>O cliente pede pelo link. Você aceita com um toque, prepara e chama o motoboy.</p>
           <span className="ap-por">Feito com <Marca /></span>
         </div>
@@ -62,6 +62,14 @@ export function Apresentacao(props: { visita: Visita; precos: Tabela | null; aoS
           <b>R$ {100 - taxa}</b><span>chegam para você, se o aplicativo ficar com {taxa}%</span>
           <i><i style={{ width: `${100 - taxa}%` }} /></i>
         </div>
+      </>
+    ) : hoje === "nada" ? (
+      <>
+        <div>
+          <h2>Quem está em casa com fome não chega até o balcão</h2>
+          <p>Com a entrega, a loja vende também para quem não vai sair hoje. E dá para começar com a equipe que você já tem.</p>
+        </div>
+        <Certos itens={["O cardápio vira um link para mandar aos clientes", "O entregador é chamado só quando tem pedido", "Dá para fazer a entrega só no horário que você quiser"]} />
       </>
     ) : (
       <>

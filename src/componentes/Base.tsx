@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
-import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { Falhas } from "./Formulario";
 
 export const Carregando = ({ texto }: { texto?: string }) => (
   <div className="carregando" role="status">
@@ -44,11 +45,22 @@ export function Campo(props: {
   children: (id: string) => ReactNode;
 }) {
   const id = useId();
+  const falta = useContext(Falhas)[id];
+  useEffect(() => {
+    if (!falta) return;
+    const campo = document.getElementById(id);
+    campo?.setAttribute("aria-invalid", "true");
+    campo?.setAttribute("aria-describedby", `${id}-falta`);
+    return () => {
+      campo?.removeAttribute("aria-invalid");
+      campo?.removeAttribute("aria-describedby");
+    };
+  }, [id, falta]);
   return (
     <div className="campo">
       <label htmlFor={id}>{props.rotulo}</label>
       {props.children(id)}
-      {props.dica && <small>{props.dica}</small>}
+      {falta ? <small className="erro falta" id={`${id}-falta`}>{falta}</small> : props.dica && <small>{props.dica}</small>}
     </div>
   );
 }

@@ -1,6 +1,7 @@
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { Campo, Janela } from "../componentes/Base";
 import { CampoDinheiro, CampoTelefone, Escolha } from "../componentes/Campos";
+import { type Etapa, Formulario } from "../componentes/Formulario";
 import { EscolherProduto } from "../componentes/EscolherProduto";
 import { ListaDeItens } from "../componentes/ListaDeItens";
 import { Pesquisavel } from "../componentes/Pesquisavel";
@@ -10,6 +11,7 @@ import { paraCentavos, reais, telefoneValido } from "../lib/formato";
 import { ondeEntrega, precoDoItem, somarItem, taxaDeEntrega } from "../lib/preco";
 import { chamar } from "../lib/supabase";
 import type { Loja, Produto } from "../lib/tipos";
+import { useLargo } from "../lib/useLargo";
 
 type Pagar = "pago" | "cartao" | "dinheiro";
 
@@ -41,6 +43,7 @@ export function NovoPedido(props: {
   const [bairro, setBairro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
+  const largo = useLargo();
   // Sem catálogo não há taxa combinada: a loja digita.
   const taxaPadrao = props.loja ? (taxaDeEntrega(local, bairro) ?? undefined) : undefined;
   // O que a loja digitou por cima vale até mudar o endereço.
@@ -61,21 +64,14 @@ export function NovoPedido(props: {
     adicionar({ produto_id: p.id, quantidade: 1, observacao: "", tamanho: p.tamanhos[0]?.nome ?? null, adicionais: [] });
   }
 
-  async function enviar(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const botao = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
-    const chamarAgora = !retirada && !lojaLeva && botao?.value !== "depois";
-    const dados = new FormData(e.currentTarget);
+  async function enviar(dados: FormData, botao: string) {
+    const chamarAgora = !retirada && !lojaLeva && botao !== "depois";
     const texto = (nome: string) => String(dados.get(nome) ?? "").trim();
     const telefone = telefoneValido(texto("telefone"));
     const valor = paraCentavos(texto("valor"));
     const taxa = retirada ? 0 : paraCentavos(texto("taxa"));
     const troco = texto("troco") ? paraCentavos(texto("troco")) : null;
-    if (!aMao && !itens.length) return setErro("Escolha pelo menos um produto.");
-    if (!telefone && !(retirada && !texto("telefone"))) return setErro("Digite o celular do cliente com DDD.");
-    if (valor === null) return setErro("Digite o total do pedido, por exemplo 49,90.");
-    if (taxa === null) return setErro("Digite a taxa de entrega, por exemplo 8,00.");
-    if (texto("troco") && (troco === null || troco < valor)) {
+    if (troco !== null && troco < valor!) {
       return setErro("O troco precisa ser para um valor maior que o total.");
     }
     setErro("");
@@ -108,96 +104,117 @@ export function NovoPedido(props: {
     }
   }
 
+  const etapas: Etapa[] = [
+    {
+      chave: "itens", titulo: "O que o cliente pediu?",
+      conferir: () => (aMao || itens.length ? undefined : "Escolha pelo menos um produto."),
+      conteudo: (
+        <>
+        <div className="campo">
+            {aMao ? (
+              <Campo rotulo="Itens">
+                {(id) => <textarea id={id} name="itens" rows={2} maxLength={2000} placeholder="Ex.: 2x X-Burger, 1x Guaraná" required />}
+              </Campo>
+            ) : (
+              <>
+                <Campo rotulo="Produto">
+                  {(id) => (
+                    <Pesquisavel id={id} valor="" vazio={itens.length ? "Adicionar outro produto" : "Escolha ou digite"}
+                      aoEscolher={tocar} opcoes={produtos.map((p) => ({
+                        valor: p.id, nome: p.nome, foto: p.foto, detalhe: `${p.tamanhos.length > 1 ? "a partir de " : ""}${reais(p.preco_centavos)}`,
+                      }))} />
+                  )}
+                </Campo>
+                {itens.length > 0 && <ListaDeItens produtos={produtos} itens={itens} mudarItens={setItens} />}
+              </>
+            )}
+            {produtos.length > 0 && (
+              <button type="button" className="ligacao" onClick={() => { setAMao(!aMao); setErro(""); }}>
+                {aMao ? "Escolher do catálogo" : "Não está no catálogo? Escrever"}
+              </button>
+            )}
+          </div>
+          <Campo rotulo="Observação (opcional)">
+            {(id) => <input id={id} name="observacao" maxLength={300} autoComplete="off" placeholder="Ex.: sem cebola" />}
+          </Campo>
+        </>
+      ),
+    },
+    {
+      chave: "cliente", titulo: "Para quem é?",
+      conteudo: (
+        <>
+          <Escolha rotulo="Entrega ou retirada" valor={como} aoMudar={setComo}
+            opcoes={[["entrega", "Entregar"], ["retirada", "Cliente busca"]]} />
+          <div className="lado-a-lado">
+            <Campo rotulo="Nome do cliente">
+              {(id) => <input id={id} name="nome" minLength={2} maxLength={80} autoComplete="off" required />}
+            </Campo>
+            <CampoTelefone key={como} rotulo={retirada ? "Celular (opcional)" : "Celular do cliente"} obrigatorio={!retirada} />
+          </div>
+          {!retirada && <>
+            {cidades.length > 1 && (
+            <Campo rotulo="Cidade">
+              {(id) => (
+                <select id={id} value={cidade} onChange={(e) => { setCidade(e.target.value); setBairro(""); setTaxaDigitada(null); }}>
+                  {cidades.map((c) => <option key={c.chave} value={c.chave}>{c.cidade} - {c.uf}</option>)}
+                </select>
+              )}
+            </Campo>
+          )}
+          <Campo rotulo="Rua e número">
+            {(id) => <input id={id} name="endereco" minLength={5} maxLength={100} autoComplete="off" required />}
+          </Campo>
+          <div className="lado-a-lado">
+            <Campo rotulo="Bairro">
+              {(id) => bairros.length ? (
+                <select id={id} name="bairro" value={bairro} onChange={(e) => { setBairro(e.target.value); setTaxaDigitada(null); }} required>
+                  <option value="" disabled>Escolha</option>
+                  {bairros.map((b) => <option key={b.nome}>{b.nome}</option>)}
+                </select>
+              ) : <input key={cidade} id={id} name="bairro" minLength={2} maxLength={60} autoComplete="off" required />}
+            </Campo>
+            <Campo rotulo="Complemento (opcional)">
+              {(id) => <input id={id} name="complemento" maxLength={200} autoComplete="off" />}
+            </Campo>
+          </div></>}
+        </>
+      ),
+    },
+    {
+      chave: "fechar", titulo: retirada ? "Pagamento" : "Entrega e pagamento",
+      conteudo: (
+        <>
+          {!retirada && (
+            <Escolha rotulo="Quem leva" valor={quem} aoMudar={setQuem}
+              opcoes={[
+                ["loja", "Nós levamos"],
+                ...(props.temFixos ? [["fixos", "Meus entregadores"], ["todos", "Todos da cidade"]] as const : [["todos", "Entregador do iziFood"]] as const),
+              ]} />
+          )}
+          <div className="lado-a-lado junto">
+            {!retirada && <CampoDinheiro key={`${cidade} ${bairro} ${taxaPadrao}`} rotulo={lojaLeva ? "Taxa de entrega" : "Entregador recebe"} nome="taxa"
+              inicial={taxaPadrao} aoMudar={setTaxaDigitada} />}
+            <CampoDinheiro key={`total ${total}`} rotulo="Total do pedido" nome="valor" inicial={total}
+              dica={total === undefined ? undefined : retirada ? "Somado pelos produtos." : "Produtos mais a entrega."} />
+          </div>
+          <Escolha rotulo="Pagamento" valor={pagamento} aoMudar={setPagamento}
+            opcoes={[["pago", "Já pagou"], ["cartao", "Cartão"], ["dinheiro", "Dinheiro"]]} />
+          {pagamento === "dinheiro" && <CampoDinheiro rotulo="Troco para" nome="troco" obrigatorio={false} vazio="Sem troco" />}
+        </>
+      ),
+    },
+  ];
+
   return (
     <Janela titulo="Novo pedido" aoFechar={props.aoFechar}>
-      <form onSubmit={enviar}>
-        <Escolha rotulo="Entrega ou retirada" valor={como} aoMudar={setComo}
-          opcoes={[["entrega", "Entregar"], ["retirada", "Cliente busca"]]} />
-        <div className="campo">
-          {aMao ? (
-            <Campo rotulo="O que o cliente pediu">
-              {(id) => <textarea id={id} name="itens" rows={2} maxLength={2000} placeholder="Ex.: 2x X-Burger, 1x Guaraná" required />}
-            </Campo>
-          ) : (
-            <>
-              <Campo rotulo="O que o cliente pediu">
-                {(id) => (
-                  <Pesquisavel id={id} valor="" vazio={itens.length ? "Adicionar outro produto" : "Escolha ou digite"}
-                    aoEscolher={tocar} opcoes={produtos.map((p) => ({
-                      valor: p.id, nome: p.nome, foto: p.foto, detalhe: `${p.tamanhos.length > 1 ? "a partir de " : ""}${reais(p.preco_centavos)}`,
-                    }))} />
-                )}
-              </Campo>
-              {itens.length > 0 && <ListaDeItens produtos={produtos} itens={itens} mudarItens={setItens} />}
-            </>
-          )}
-          {produtos.length > 0 && (
-            <button type="button" className="ligacao" onClick={() => { setAMao(!aMao); setErro(""); }}>
-              {aMao ? "Escolher do catálogo" : "Não está no catálogo? Escrever"}
-            </button>
-          )}
-        </div>
-        <Campo rotulo="Observação (opcional)">
-          {(id) => <input id={id} name="observacao" maxLength={300} autoComplete="off" placeholder="Ex.: sem cebola" />}
-        </Campo>
-        <div className="lado-a-lado">
-          <Campo rotulo="Nome do cliente">
-            {(id) => <input id={id} name="nome" minLength={2} maxLength={80} autoComplete="off" required />}
-          </Campo>
-          <CampoTelefone key={como} rotulo={retirada ? "Celular (opcional)" : "Celular do cliente"} obrigatorio={!retirada} />
-        </div>
-        {!retirada && <>{cidades.length > 1 && (
-          <Campo rotulo="Cidade">
-            {(id) => (
-              <select id={id} value={cidade} onChange={(e) => { setCidade(e.target.value); setBairro(""); setTaxaDigitada(null); }}>
-                {cidades.map((c) => <option key={c.chave} value={c.chave}>{c.cidade} - {c.uf}</option>)}
-              </select>
-            )}
-          </Campo>
-        )}
-        <Campo rotulo="Rua e número">
-          {(id) => <input id={id} name="endereco" minLength={5} maxLength={100} autoComplete="off" required />}
-        </Campo>
-        <div className="lado-a-lado">
-          <Campo rotulo="Bairro">
-            {(id) => bairros.length ? (
-              <select id={id} name="bairro" value={bairro} onChange={(e) => { setBairro(e.target.value); setTaxaDigitada(null); }} required>
-                <option value="" disabled>Escolha</option>
-                {bairros.map((b) => <option key={b.nome}>{b.nome}</option>)}
-              </select>
-            ) : <input key={cidade} id={id} name="bairro" minLength={2} maxLength={60} autoComplete="off" required />}
-          </Campo>
-          <Campo rotulo="Complemento (opcional)">
-            {(id) => <input id={id} name="complemento" maxLength={200} autoComplete="off" />}
-          </Campo>
-        </div></>}
-        {!retirada && (
-          <Escolha rotulo="Quem leva" valor={quem} aoMudar={setQuem}
-            opcoes={[
-              ["loja", "Nós levamos"],
-              ...(props.temFixos ? [["fixos", "Meus entregadores"], ["todos", "Todos da cidade"]] as const : [["todos", "Entregador do iziFood"]] as const),
-            ]} />
-        )}
-        <div className="lado-a-lado junto">
-          {!retirada && <CampoDinheiro key={`${cidade} ${bairro} ${taxaPadrao}`} rotulo={lojaLeva ? "Taxa de entrega" : "Entregador recebe"} nome="taxa"
-            inicial={taxaPadrao} aoMudar={setTaxaDigitada} />}
-          <CampoDinheiro key={`total ${total}`} rotulo="Total do pedido" nome="valor" inicial={total}
-            dica={total === undefined ? undefined : retirada ? "Somado pelos produtos." : "Produtos mais a entrega."} />
-        </div>
-        <Escolha rotulo="Pagamento" valor={pagamento} aoMudar={setPagamento}
-          opcoes={[["pago", "Já pagou"], ["cartao", "Cartão"], ["dinheiro", "Dinheiro"]]} />
-        {pagamento === "dinheiro" && <CampoDinheiro rotulo="Troco para" nome="troco" obrigatorio={false} vazio="Sem troco" />}
-
-        {erro && <p className="erro" role="alert">{erro}</p>}
-        <div className="acoes fixas">
-          {retirada || lojaLeva ? <button className="botao principal" disabled={ocupado}>Salvar pedido</button> : (
-            <>
-              <button className="botao principal" value="agora" disabled={ocupado}>Está pronto, chamar entregador</button>
-              <button className="botao texto" value="depois" disabled={ocupado}>Ainda não está pronto, só salvar</button>
-            </>
-          )}
-        </div>
-      </form>
+      <Formulario fixo juntas={largo} etapas={etapas} erro={erro} ocupado={ocupado} aoEnviar={enviar}
+        final={retirada || lojaLeva ? <button className="botao principal" disabled={ocupado}>Salvar pedido</button> : (
+          <>
+            <button className="botao principal" value="agora" disabled={ocupado}>Está pronto, chamar entregador</button>
+            <button className="botao secundario" value="depois" disabled={ocupado}>Ainda não está pronto, só salvar</button>
+          </>
+        )} />
       {escolhido && <EscolherProduto produto={escolhido} aoFechar={() => setEscolhido(null)} aoAdicionar={adicionar} />}
     </Janela>
   );

@@ -4,8 +4,10 @@ import { useNavigate, useParams } from "react-router";
 import { Carregando, TelaMarca } from "./componentes/Base";
 import { gravarAcesso, gravarConvite, lerAcesso, lerConvite } from "./lib/aparelho";
 import { type Convite, textoDoConvite } from "./lib/convite";
+import { paraCentavos } from "./lib/formato";
 import { chamar, supabase } from "./lib/supabase";
 import type { Acesso, Papel, Perfil } from "./lib/tipos";
+import { criarLoja } from "./lib/unidades";
 import { Admin } from "./telas/Admin";
 import { AceitarConvite } from "./telas/Convite";
 import { Entrar, NovaSenha } from "./telas/Entrar";
@@ -122,11 +124,18 @@ export default function App({ admin = false }: { admin?: boolean }) {
   if (!atual) {
     return (
       <TelaMarca>
-        <FormPerfil usuario={sessao.user.id} perfil={null} aoSalvar={async () => void (await carregar())} />
-        <button className="botao texto" onClick={() => supabase.auth.signOut()}>
-          Entrar com outra conta
-        </button>
-        <ExcluirConta usuario={sessao.user.id} />
+        <FormPerfil usuario={sessao.user.id} perfil={null} comCatalogo aoSalvar={async (perfil, dados) => {
+          // Se o catálogo falhar, a loja já existe, e a aba Catálogo oferece criar de novo.
+          const taxa = paraCentavos(String(dados.get("taxa") ?? ""));
+          if (perfil.tipo === "empresa" && taxa !== null) {
+            await criarLoja(perfil, { categoria: String(dados.get("categoria")), taxa_centavos: taxa }).catch(() => {});
+          }
+          await carregar();
+        }} />
+        <div className="alternativas">
+          <button className="botao texto" onClick={() => supabase.auth.signOut()}>Entrar com outra conta</button>
+          <ExcluirConta usuario={sessao.user.id} />
+        </div>
       </TelaMarca>
     );
   }

@@ -85,13 +85,36 @@ input::placeholder { color: #7d6a8f; }
 }
 .caixa { width: 100%; max-width: 420px; padding: 24px; border-radius: 24px; border: 1px solid var(--linha); background: #fff; display: grid; gap: 12px; }
 .alternativas { display: flex; flex-wrap: wrap; justify-content: center; }
+.alternativas .botao { padding-inline: 12px; font-size: .87rem; }
+/* O começo fica parado enquanto as etapas mudam de altura. */
+.tela-marca:has(.andamento) { justify-content: start; }
+.andamento ~ .acoes { margin-top: 4px; }
 .escolha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .escolha button {
   display: grid; justify-items: center; gap: 8px; padding: 18px 8px;
   border: 1.5px solid var(--linha); border-radius: var(--raio); font-weight: 600; font-size: .9rem;
 }
 .escolha svg { width: 30px; height: 30px; color: var(--marca); }
-.escolha [aria-checked="true"] { border-color: var(--marca); background: var(--lilas); }
+.escolha button:hover { border-color: var(--marca); background: var(--lilas); }
+
+/* Formulário em etapas: uma pergunta por vez. */
+.andamento { display: grid; gap: 6px; }
+.andamento > span { display: flex; gap: 6px; }
+.andamento i { position: relative; flex: 1; height: 5px; overflow: hidden; border-radius: 5px; background: var(--linha); }
+.andamento i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--marca); scale: 0 1; transform-origin: left; transition: scale .35s var(--calma); }
+.andamento .feita::after { scale: 1; }
+.etapa { display: grid; gap: 16px; min-width: 0; animation: etapa-vem .3s var(--calma); }
+.etapa.volta { animation-name: etapa-volta; }
+.etapa[hidden] { display: none; }
+.etapa:not([hidden]) ~ .etapa:not([hidden]) { margin-top: 6px; padding-top: 18px; border-top: 1px solid var(--linha); }
+.titulo-etapa { font-size: 1.3rem; outline: none; }
+.titulo-etapa + p { color: var(--cinza); }
+@keyframes etapa-vem { from { opacity: 0; translate: 16px 0; } }
+@keyframes etapa-volta { from { opacity: 0; translate: -16px 0; } }
+.falta { animation: surgir .2s var(--calma); }
+[aria-invalid="true"], [aria-invalid="true"]:focus-visible { border-color: var(--erro); outline-color: var(--erro); }
+.pilulas.cartoes-escolha label span { align-content: center; gap: 6px; min-height: 84px; padding: 8px 6px; }
+.cartoes-escolha svg { width: 28px; height: 28px; color: var(--marca); }
 
 .topo {
   position: sticky; top: 0; z-index: 2; background: #fff; border-bottom: 1px solid var(--linha);

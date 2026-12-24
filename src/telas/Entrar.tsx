@@ -1,6 +1,8 @@
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Aceite, Campo, TelaMarca } from "../componentes/Base";
+import { CampoSenha } from "../componentes/Campos";
+import { Formulario } from "../componentes/Formulario";
 import { VERSAO_TERMOS } from "../lib/legal";
 import { querCriar } from "../lib/convite";
 import { supabase } from "../lib/supabase";
@@ -31,7 +33,9 @@ export function Entrar({ aviso }: { aviso?: string }) {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const [recado, setRecado] = useState("");
-  const [visivel, setVisivel] = useState(false);
+  // Continua escrito ao trocar entre entrar, criar conta e recuperar a senha.
+  const [digitado, setEmail] = useState("");
+  const email = digitado.trim();
 
   const trocar = (novo: Modo) => {
     setModo(novo);
@@ -39,10 +43,7 @@ export function Entrar({ aviso }: { aviso?: string }) {
     setRecado("");
   };
 
-  async function enviar(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const dados = new FormData(e.currentTarget);
-    const email = String(dados.get("email")).trim();
+  async function enviar(dados: FormData) {
     const password = String(dados.get("senha"));
     const voltarPara = `${window.location.origin}/painel`;
     setOcupado(true);
@@ -67,34 +68,19 @@ export function Entrar({ aviso }: { aviso?: string }) {
 
   return (
     <TelaMarca>
-      <form onSubmit={enviar}>
+      <Formulario key={modo} erro={erro} ocupado={ocupado} botao={TEXTOS[modo].botao} aoEnviar={enviar}>
         {aviso && <p className="faixa">{aviso}</p>}
         <h1>{TEXTOS[modo].titulo}</h1>
         <Campo rotulo="E-mail">
-          {(id) => <input id={id} name="email" type="email" autoComplete="email" required />}
+          {(id) => (
+            <input id={id} name="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
+              value={digitado} onChange={(e) => setEmail(e.target.value)} required />
+          )}
         </Campo>
-        {modo !== "recuperar" && (
-          <Campo rotulo="Senha" dica={modo === "criar" ? "No mínimo 8 caracteres." : undefined}>
-            {(id) => (
-              <span className="senha">
-                <input
-                  id={id}
-                  name="senha"
-                  type={visivel ? "text" : "password"}
-                  autoComplete={modo === "criar" ? "new-password" : "current-password"}
-                  minLength={modo === "criar" ? 8 : undefined}
-                  required
-                />
-                <button type="button" onClick={() => setVisivel(!visivel)}>{visivel ? "Esconder" : "Mostrar"}</button>
-              </span>
-            )}
-          </Campo>
-        )}
-        {erro && <p className="erro" role="alert">{erro}</p>}
+        {modo !== "recuperar" && <CampoSenha nova={modo === "criar"} />}
         {recado && <p className="recado" role="status">{recado}</p>}
-        <button className="botao principal" disabled={ocupado}>{TEXTOS[modo].botao}</button>
-        {modo === "criar" && <Aceite ao="Ao criar a conta" />}
-      </form>
+      </Formulario>
+      {modo === "criar" && <Aceite ao="Ao criar a conta" />}
       <div className="alternativas">
         {modo !== "entrar" && <button className="botao texto" onClick={() => trocar("entrar")}>Já tenho conta</button>}
         {modo !== "criar" && <button className="botao texto" onClick={() => trocar("criar")}>Criar conta</button>}
@@ -131,14 +117,15 @@ export function NovaSenha({ antes, aoTerminar }: { antes?: () => Promise<string>
   const [ocupado, setOcupado] = useState(false);
   return (
     <TelaMarca>
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const password = String(new FormData(e.currentTarget).get("senha"));
+      <Formulario
+        erro={erro}
+        ocupado={ocupado}
+        botao="Salvar senha"
+        aoEnviar={async (dados) => {
           setErro("");
           setOcupado(true);
           const falha = await antes?.();
-          const { error } = falha ? { error: null } : await supabase.auth.updateUser({ password });
+          const { error } = falha ? { error: null } : await supabase.auth.updateUser({ password: String(dados.get("senha")) });
           setOcupado(false);
           if (falha) setErro(falha);
           else if (error) setErro(traduzir(error.code));
@@ -146,12 +133,8 @@ export function NovaSenha({ antes, aoTerminar }: { antes?: () => Promise<string>
         }}
       >
         <h1>Nova senha</h1>
-        <Campo rotulo="Senha" dica="No mínimo 8 caracteres.">
-          {(id) => <input id={id} name="senha" type="password" autoComplete="new-password" minLength={8} required />}
-        </Campo>
-        {erro && <p className="erro" role="alert">{erro}</p>}
-        <button className="botao principal" disabled={ocupado}>Salvar senha</button>
-      </form>
+        <CampoSenha nova />
+      </Formulario>
     </TelaMarca>
   );
 }

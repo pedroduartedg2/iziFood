@@ -1,11 +1,13 @@
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { BotaoAcao, Campo, Janela } from "../componentes/Base";
-import { EditorOpcoes, EntradaDinheiro, lerLinhas, novaLinha } from "../componentes/Campos";
+import { CampoDinheiro, EditorOpcoes, Escolha, lerLinhas, novaLinha } from "../componentes/Campos";
+import { Formulario } from "../componentes/Formulario";
 import { EscolherFoto } from "../componentes/Foto";
-import { editavel, paraCentavos } from "../lib/formato";
+import { paraCentavos } from "../lib/formato";
 import { apagarFoto, enviarFoto } from "../lib/foto";
 import { mensagemDeErro, supabase } from "../lib/supabase";
 import type { Produto } from "../lib/tipos";
+import { useLargo } from "../lib/useLargo";
 
 const SECOES = ["Lanches", "Pizzas", "Pratos", "Porções", "Doces", "Bebidas"];
 
@@ -14,39 +16,38 @@ export function FormProduto(props: {
   produto: Produto | null;
   secoes: string[];
   aoFechar: () => void;
-  aoSalvar: (recado: string) => void;
+  /** outro: a pessoa quer cadastrar mais um em seguida. */
+  aoSalvar: (recado: string, outro?: boolean) => void;
 }) {
   const { produto } = props;
   const [secao, setSecao] = useState(produto?.categoria ?? props.secoes.at(-1) ?? "");
+  const [preco, setPreco] = useState<"um" | "tamanho">(produto?.tamanhos.length ? "tamanho" : "um");
   const [tamanhos, setTamanhos] = useState(() => (produto?.tamanhos ?? []).map(novaLinha));
   const [adicionais, setAdicionais] = useState(() => (produto?.adicionais ?? []).map(novaLinha));
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [excluindo, setExcluindo] = useState(false);
+  const largo = useLargo();
   const sugestoes = [...new Set([...props.secoes, ...SECOES])].slice(0, 8);
 
-  async function salvar(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const dados = new FormData(e.currentTarget);
+  async function salvar(dados: FormData, botao: string) {
     const texto = (nome: string) => String(dados.get(nome) ?? "").trim();
     setErro("");
     let enviada: string | null = null;
     try {
-      const listaTamanhos = lerLinhas(tamanhos);
+      const listaTamanhos = preco === "tamanho" ? lerLinhas(tamanhos) : [];
       const listaAdicionais = lerLinhas(adicionais);
-      const preco = listaTamanhos.length
-        ? Math.min(...listaTamanhos.map((t) => t.preco_centavos))
-        : paraCentavos(texto("preco"));
-      if (!preco) throw new Error("Digite o preço, por exemplo 24,90.");
-      if (secao.trim().length < 2) throw new Error("Escolha em qual seção do cardápio ele fica.");
+      if (preco === "tamanho" && !listaTamanhos.length) throw new Error("Coloque pelo menos um tamanho, com o preço dele.");
+      const valor = listaTamanhos.length ? Math.min(...listaTamanhos.map((t) => t.preco_centavos)) : paraCentavos(texto("preco"));
+      if (!valor) throw new Error("O preço precisa ser maior que zero.");
       setOcupado(true);
       if (arquivo) enviada = await enviarFoto(props.loja, arquivo);
       const linha = {
         nome: texto("nome"),
         descricao: texto("descricao") || null,
         categoria: secao.trim(),
-        preco_centavos: preco,
+        preco_centavos: valor,
         foto: enviada ?? produto?.foto ?? null,
         tamanhos: listaTamanhos,
         adicionais: listaAdicionais,
@@ -57,7 +58,7 @@ export function FormProduto(props: {
         : tabela.insert({ ...linha, loja_id: props.loja }));
       if (error) throw new Error(mensagemDeErro(error));
       if (enviada && produto?.foto) void apagarFoto(produto.foto);
-      props.aoSalvar(produto ? "Produto atualizado" : "Produto adicionado");
+      props.aoSalvar(produto ? "Produto atualizado" : "Produto adicionado", botao === "outro");
     } catch (falha) {
       if (enviada) void apagarFoto(enviada);
       setErro((falha as Error).message);
@@ -72,56 +73,73 @@ export function FormProduto(props: {
     props.aoSalvar("Produto excluído");
   }
 
+  const oQueE = (
+    <>
+      <EscolherFoto atual={produto?.foto ?? null} arquivo={arquivo} aoEscolher={setArquivo} nome="foto" />
+      <Campo rotulo="Nome">
+        {(id) => <input id={id} name="nome" defaultValue={produto?.nome} minLength={2} maxLength={80} autoComplete="off" placeholder="Ex.: X-Burger" required />}
+      </Campo>
+      <Campo rotulo="Descrição (opcional)">
+        {(id) => <textarea id={id} name="descricao" rows={2} defaultValue={produto?.descricao ?? ""} maxLength={300} placeholder="Ex.: pão, carne, queijo e salada" />}
+      </Campo>
+      <Campo rotulo="Seção do cardápio">
+        {(id) => (
+          <>
+            <div className="pilulas">
+              {sugestoes.map((s) => (
+                <button key={s} type="button" aria-pressed={secao === s} onClick={() => setSecao(s)}>{s}</button>
+              ))}
+            </div>
+            <input id={id} value={secao} onChange={(e) => setSecao(e.target.value)} minLength={2} maxLength={40} required
+              placeholder="Toque numa opção ou escreva" />
+          </>
+        )}
+      </Campo>
+    </>
+  );
+  const quantoCusta = (
+    <>
+      <Escolha rotulo="Preço" valor={preco} opcoes={[["um", "Um preço só"], ["tamanho", "Muda com o tamanho"]]}
+        aoMudar={(novo) => {
+          setPreco(novo);
+          if (novo === "tamanho" && !tamanhos.length) setTamanhos([novaLinha(), novaLinha()]);
+        }} />
+      {preco === "um" ? <CampoDinheiro rotulo="Valor" nome="preco" inicial={produto?.preco_centavos} /> : (
+        <div className="campo">
+          <span>Tamanhos</span>
+          <EditorOpcoes linhas={tamanhos} aoMudar={setTamanhos} exemplo="Ex.: Grande" botao="Tamanho" />
+          <small>O cliente escolhe um. É o preço final de cada tamanho.</small>
+        </div>
+      )}
+      <details open={adicionais.length > 0 || undefined}>
+        <summary>Adicionais (opcional)</summary>
+        <p>O cliente pode somar quantos quiser.</p>
+        <EditorOpcoes linhas={adicionais} aoMudar={setAdicionais} exemplo="Ex.: Bacon" botao="Adicional" />
+      </details>
+    </>
+  );
+  const final = (
+    <>
+      <button className="botao principal" disabled={ocupado}>{ocupado ? "Salvando..." : "Salvar produto"}</button>
+      {!produto && <button className="botao secundario" value="outro" disabled={ocupado}>Salvar e adicionar outro</button>}
+      {produto && !excluindo && (
+        <button type="button" className="botao texto" onClick={() => setExcluindo(true)}>Excluir produto</button>
+      )}
+      {excluindo && <BotaoAcao classe="perigo" acao={excluir}>Excluir de vez</BotaoAcao>}
+    </>
+  );
+
   return (
     <Janela titulo={produto ? "Editar produto" : "Novo produto"} aoFechar={props.aoFechar}>
-      <form onSubmit={salvar}>
-        <EscolherFoto atual={produto?.foto ?? null} arquivo={arquivo} aoEscolher={setArquivo} nome="foto" />
-        <Campo rotulo="Nome">
-          {(id) => <input id={id} name="nome" defaultValue={produto?.nome} minLength={2} maxLength={80} required />}
-        </Campo>
-        {!tamanhos.length && (
-          <Campo rotulo="Preço">
-            {(id) => (
-              <EntradaDinheiro id={id} name="preco" required
-                defaultValue={produto ? editavel(produto.preco_centavos) : ""} />
-            )}
-          </Campo>
-        )}
-        <Campo rotulo="Seção do cardápio">
-          {(id) => (
-            <>
-              <input id={id} value={secao} onChange={(e) => setSecao(e.target.value)} maxLength={40} required
-                placeholder="Toque numa opção ou escreva" />
-              <div className="pilulas">
-                {sugestoes.map((s) => (
-                  <button key={s} type="button" aria-pressed={secao === s} onClick={() => setSecao(s)}>{s}</button>
-                ))}
-              </div>
-            </>
-          )}
-        </Campo>
-        <Campo rotulo="Descrição (opcional)">
-          {(id) => <textarea id={id} name="descricao" rows={2} defaultValue={produto?.descricao ?? ""} maxLength={300} />}
-        </Campo>
-        <details open={tamanhos.length > 0 || undefined}>
-          <summary>Tamanhos</summary>
-          <p>O cliente escolhe um. O preço de cada tamanho é o preço final.</p>
-          <EditorOpcoes linhas={tamanhos} aoMudar={setTamanhos} exemplo="Ex.: Grande" botao="Tamanho" />
-        </details>
-        <details open={adicionais.length > 0 || undefined}>
-          <summary>Adicionais</summary>
-          <p>O cliente pode somar quantos quiser.</p>
-          <EditorOpcoes linhas={adicionais} aoMudar={setAdicionais} exemplo="Ex.: Bacon" botao="Adicional" />
-        </details>
-        {erro && <p className="erro" role="alert">{erro}</p>}
-        <div className="acoes fixas">
-          <button className="botao principal" disabled={ocupado}>{ocupado ? "Salvando..." : "Salvar produto"}</button>
-          {produto && !excluindo && (
-            <button type="button" className="botao texto" onClick={() => setExcluindo(true)}>Excluir produto</button>
-          )}
-          {excluindo && <BotaoAcao classe="perigo" acao={excluir}>Excluir de vez</BotaoAcao>}
-        </div>
-      </form>
+      {produto ? (
+        <Formulario fixo erro={erro} ocupado={ocupado} final={final} aoEnviar={salvar}>{oQueE}{quantoCusta}</Formulario>
+      ) : (
+        <Formulario fixo erro={erro} ocupado={ocupado} final={final} aoEnviar={salvar} juntas={largo}
+          etapas={[
+            { chave: "que", titulo: "O que é?", conteudo: oQueE },
+            { chave: "preco", titulo: "Quanto custa?", conteudo: quantoCusta },
+          ]} />
+      )}
     </Janela>
   );
 }

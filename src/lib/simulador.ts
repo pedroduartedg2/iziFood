@@ -1,6 +1,7 @@
 /** Os números que a loja mexe no simulador. Dinheiro em reais, taxas em porcento. */
 export interface Cenario {
-  hoje: "app" | "whatsapp";
+  /** nada: ainda não faz entrega. */
+  hoje: "whatsapp" | "app" | "nada";
   /** Por mês. */
   pedidos: number;
   /** Só os produtos, sem a entrega. */
@@ -16,7 +17,8 @@ export interface Cenario {
 }
 export interface Tabela { mensalidade_centavos: number; comissao_bps: number; dias_gratis: number }
 
-export const CENARIO: Cenario = { hoje: "app", pedidos: 300, valor: 45, taxa: 15, passam: 50, novos: 40, custo: 40 };
+export const CENARIO: Cenario = { hoje: "whatsapp", pedidos: 300, valor: 45, taxa: 15, passam: 50, novos: 40, custo: 40 };
+export const HOJE = [["whatsapp", "Pelo WhatsApp"], ["app", "Por aplicativo"], ["nada", "Ainda não entrego"]] as const;
 export const MOVIMENTOS: [string, number][] = [["Começando", 100], ["Movimento bom", 300], ["Casa cheia", 800]];
 /** Ler, responder, anotar e conferir o Pix de um pedido por conversa. */
 export const MINUTOS_POR_CONVERSA = 5;
@@ -25,7 +27,7 @@ export const MINUTOS_POR_CONVERSA = 5;
 export function simular(c: Cenario, t: Tabela) {
   const valor = c.valor * 100;
   const comissao = t.comissao_bps / 10000;
-  const movidos = Math.round((c.pedidos * c.passam) / 100);
+  const movidos = c.hoje === "nada" ? 0 : Math.round((c.pedidos * c.passam) / 100);
   const comissaoDosMovidos = movidos * valor * comissao;
 
   if (c.hoje === "app") {

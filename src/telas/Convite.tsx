@@ -1,5 +1,6 @@
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { BotaoAcao, Campo, TelaMarca } from "../componentes/Base";
+import { Formulario } from "../componentes/Formulario";
 import { type Convite, textoDoConvite } from "../lib/convite";
 import { chamar } from "../lib/supabase";
 import type { Perfil } from "../lib/tipos";
@@ -28,9 +29,8 @@ export function AceitarConvite(props: {
     }
   }
 
-  async function entrarNaEquipe(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const nome = String(new FormData(e.currentTarget).get("nome")).trim();
+  async function entrarNaEquipe(dados: FormData) {
+    const nome = String(dados.get("nome")).trim();
     setOcupado(true);
     await aceitar(nome);
     setOcupado(false);
@@ -41,12 +41,11 @@ export function AceitarConvite(props: {
       <h1>{textoDoConvite(convite)}</h1>
       {erro && <p className="erro" role="alert">{erro}</p>}
       {!paraEntregar ? (
-        <form onSubmit={entrarNaEquipe}>
+        <Formulario ocupado={ocupado} botao="Entrar na equipe" aoEnviar={entrarNaEquipe}>
           <Campo rotulo="Seu nome">
             {(id) => <input id={id} name="nome" autoComplete="name" minLength={2} maxLength={80} required />}
           </Campo>
-          <button className="botao principal" disabled={ocupado}>Entrar na equipe</button>
-        </form>
+        </Formulario>
       ) : entregador ? (
         <BotaoAcao classe="principal" acao={() => aceitar()}>Aceitar convite</BotaoAcao>
       ) : (

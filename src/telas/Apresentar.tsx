@@ -1,10 +1,12 @@
 import { Pencil, Play, Plus, Trash2 } from "lucide-react";
-import { type CSSProperties, type FormEvent, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Campo, Marca } from "../componentes/Base";
 import { CampoCor } from "../componentes/CampoCor";
+import { Escolha } from "../componentes/Campos";
+import { Formulario } from "../componentes/Formulario";
 import { corDoLogo, tema } from "../lib/cores";
-import { CENARIO, type Cenario } from "../lib/simulador";
+import { CENARIO, type Cenario, HOJE } from "../lib/simulador";
 import { usePrecos } from "../lib/usePrecos";
 import { guardarVisitas, lerVisitas, reduzirLogo, type Visita } from "../lib/visitas";
 import { Apresentacao } from "./apresentacao/Apresentacao";
@@ -34,7 +36,7 @@ const PERGUNTAS: [string, string][] = [
 
 const nova = (): Visita => ({ id: crypto.randomUUID(), nome: "", tipo: "pizza", cor: null, logo: null, cenario: CENARIO });
 
-function Formulario({ visita, aoApresentar, aoVoltar }: { visita: Visita; aoApresentar: (v: Visita) => void; aoVoltar?: () => void }) {
+function FormVisita({ visita, aoApresentar, aoVoltar }: { visita: Visita; aoApresentar: (v: Visita) => void; aoVoltar?: () => void }) {
   const [v, setV] = useState(visita);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [erro, setErro] = useState("");
@@ -52,13 +54,8 @@ function Formulario({ visita, aoApresentar, aoVoltar }: { visita: Visita; aoApre
       setErro((x as Error).message);
     }
   }
-  function enviar(e: FormEvent) {
-    e.preventDefault();
-    if (v.nome.trim()) aoApresentar({ ...v, nome: v.nome.trim() });
-  }
-
-  return (
-    <form className="cartao" onSubmit={enviar}>
+  const loja = (
+    <>
       <Campo rotulo="Nome da loja">
         {(id) => <input id={id} value={v.nome} onChange={(e) => mudar({ nome: e.target.value })} required maxLength={40} autoComplete="off" placeholder="Easy Pizza" />}
       </Campo>
@@ -69,14 +66,12 @@ function Formulario({ visita, aoApresentar, aoVoltar }: { visita: Visita; aoApre
           </select>
         )}
       </Campo>
-      <fieldset className="campo">
-        <legend>Como ela vende hoje</legend>
-        <div className="pilulas">
-          {([["app", "Por aplicativo"], ["whatsapp", "Pelo WhatsApp"]] as const).map(([hoje, texto]) => (
-            <label key={hoje}><input type="radio" name="hoje" checked={v.cenario.hoje === hoje} onChange={() => mudar({ cenario: { ...v.cenario, hoje } })} /><span>{texto}</span></label>
-          ))}
-        </div>
-      </fieldset>
+      <Escolha rotulo="Como ela vende hoje" valor={v.cenario.hoje} opcoes={HOJE}
+        aoMudar={(hoje) => mudar({ cenario: { ...v.cenario, hoje } })} />
+    </>
+  );
+  const cara = (
+    <>
       <div className="campo">
         <label className="escolher-foto">
           <Logo visita={v} />
@@ -86,12 +81,15 @@ function Formulario({ visita, aoApresentar, aoVoltar }: { visita: Visita; aoApre
         {v.logo && <button type="button" className="ligacao" onClick={() => { mudar({ logo: null }); setArquivo(null); }}>Tirar o logo</button>}
       </div>
       <CampoCor valor={v.cor} aoMudar={(cor) => mudar({ cor })} logo={null} novoLogo={arquivo} nome={v.nome.trim() || undefined} />
-      {erro && <p className="erro" role="alert">{erro}</p>}
-      <div className="acoes">
-        <button className="botao principal"><Play /> Começar apresentação</button>
-        {aoVoltar && <button type="button" className="botao texto" onClick={aoVoltar}>Voltar</button>}
-      </div>
-    </form>
+    </>
+  );
+  return (
+    <Formulario className="cartao" erro={erro} final={<button className="botao principal"><Play /> Começar apresentação</button>}
+      aoVoltar={aoVoltar} aoEnviar={() => aoApresentar({ ...v, nome: v.nome.trim() })}
+      etapas={[
+        { chave: "loja", titulo: "Qual loja você vai visitar?", conteudo: loja },
+        { chave: "cara", titulo: "Deixe com a cara dela", apoio: "Se não tiver o logo agora, pode seguir sem ele.", conteudo: cara },
+      ]} />
   );
 }
 
@@ -121,7 +119,7 @@ export function Apresentar() {
         <h1>{editando ? "Prepare a visita" : "Suas visitas"}</h1>
         <p>{editando ? "A apresentação fica com o nome, o logo e a cor da loja." : "Toque em uma loja para apresentar."} Tudo fica só neste aparelho.</p>
         {editando ? (
-          <Formulario key={editando.id} visita={editando} aoVoltar={visitas.length ? () => setEditando(null) : undefined}
+          <FormVisita key={editando.id} visita={editando} aoVoltar={visitas.length ? () => setEditando(null) : undefined}
             aoApresentar={(v) => {
               gravar([v, ...visitas.filter((x) => x.id !== v.id)]);
               setEditando(null);

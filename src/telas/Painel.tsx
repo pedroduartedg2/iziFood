@@ -481,13 +481,13 @@ export function Painel(props: {
           <section className="cartao">
             <h1>{documentos.documentos ? "Atualize seu cadastro" : "Complete seu cadastro"}</h1>
             <p>{documentos.documentos ? documentos.pendencia : "Falta só isto para você poder fazer entregas."}</p>
-            {(perfil.veiculo === "moto" || perfil.veiculo === "carro") && (
-              <button className="botao secundario pequeno" onClick={() => setAba("perfil")}>Entrego de bicicleta ou a pé</button>
-            )}
             <FormDocumentos usuario={usuario} veiculo={perfil.veiculo} atual={documentos.documentos} aoSalvar={async () => {
               await Promise.all([recarregar(), recarregarDocumentos()]);
               window.scrollTo(0, 0);
             }} />
+            {(perfil.veiculo === "moto" || perfil.veiculo === "carro") && (
+              <button className="botao texto" onClick={() => setAba("perfil")}>Não tenho CNH: entrego de bicicleta ou a pé</button>
+            )}
           </section>
         </>
       );

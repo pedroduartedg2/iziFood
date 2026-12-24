@@ -1,6 +1,7 @@
 import { Check, Copy, Plus, Trash2 } from "lucide-react";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { BotaoAcao, Campo, Carregando, Janela } from "../componentes/Base";
+import { Formulario } from "../componentes/Formulario";
 import { CampoDinheiro, Escolha } from "../componentes/Campos";
 import { dia, paraCentavos, reais } from "../lib/formato";
 import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
@@ -112,9 +113,7 @@ function NovoCupom({ loja, aoCriar }: { loja: Loja; aoCriar: () => Promise<void>
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
 
-  async function criar(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const dados = new FormData(e.currentTarget);
+  async function criar(dados: FormData) {
     const texto = (nome: string) => String(dados.get(nome) ?? "").trim();
     const codigo = texto("codigo").toUpperCase();
     const valor = tipo === "valor" ? paraCentavos(texto("valor")) : Number(texto("valor"));
@@ -139,7 +138,7 @@ function NovoCupom({ loja, aoCriar }: { loja: Loja; aoCriar: () => Promise<void>
   }
 
   return (
-    <form onSubmit={criar}>
+    <Formulario erro={erro} ocupado={ocupado} botao="Criar cupom" aoEnviar={criar}>
       <Campo rotulo="Código" dica="É o que a pessoa digita na sacola.">
         {(id) => <input id={id} name="codigo" className="codigo" placeholder="Ex.: INSTA10" maxLength={20} autoComplete="off" autoCapitalize="characters" required />}
       </Campo>
@@ -162,8 +161,6 @@ function NovoCupom({ loja, aoCriar }: { loja: Loja; aoCriar: () => Promise<void>
         </div>
       </details>
       <small>O desconto sai do valor dos produtos e fica por conta da loja. A taxa do entregador não muda.</small>
-      {erro && <p className="erro" role="alert">{erro}</p>}
-      <button className="botao principal" disabled={ocupado}>Criar cupom</button>
-    </form>
+    </Formulario>
   );
 }

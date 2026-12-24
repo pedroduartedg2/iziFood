@@ -16,6 +16,21 @@ export function CampoTelefone(props: { rotulo?: string; nome?: string; inicial?:
   );
 }
 
+export function CampoSenha({ nova }: { nova?: boolean }) {
+  const [visivel, setVisivel] = useState(false);
+  return (
+    <Campo rotulo={nova ? "Crie uma senha" : "Senha"} dica={nova ? "No mínimo 8 caracteres." : undefined}>
+      {(id) => (
+        <span className="senha">
+          <input id={id} name="senha" type={visivel ? "text" : "password"} autoComplete={nova ? "new-password" : "current-password"}
+            autoCapitalize="none" minLength={nova ? 8 : undefined} required />
+          <button type="button" onClick={() => setVisivel(!visivel)}>{visivel ? "Esconder" : "Mostrar"}</button>
+        </span>
+      )}
+    </Campo>
+  );
+}
+
 /** Aceita "7", "7,5" ou "7,50" e mostra 7,00 ao sair do campo, para a pessoa conferir o que digitou. */
 export function EntradaDinheiro({ aoMudar, ...resto }: { aoMudar?: (texto: string) => void } & ComponentProps<"input">) {
   return (
@@ -50,12 +65,14 @@ export function Escolha<T extends string>(props: {
   valor: T;
   opcoes: readonly (readonly [T, ReactNode])[];
   aoMudar: (valor: T) => void;
+  /** Cartões com desenho, para uma escolha que merece destaque. */
+  cartoes?: boolean;
 }) {
   const nome = useId();
   return (
     <fieldset className="campo">
       <legend>{props.rotulo}</legend>
-      <div className="pilulas">
+      <div className={props.cartoes ? "pilulas cartoes-escolha" : "pilulas"}>
         {props.opcoes.map(([valor, texto]) => (
           <label key={valor}>
             <input type="radio" name={nome} checked={props.valor === valor} onChange={() => props.aoMudar(valor)} />

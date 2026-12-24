@@ -1,13 +1,18 @@
-import { Bike, Store } from "lucide-react";
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { Bike, Car, Footprints, Motorbike, Store } from "lucide-react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Campo } from "../componentes/Base";
 import { CampoCidade } from "../componentes/CampoCidade";
-import { CampoTelefone } from "../componentes/Campos";
+import { CampoDinheiro, CampoTelefone, Escolha } from "../componentes/Campos";
+import { type Etapa, Formulario } from "../componentes/Formulario";
 import { querCriar } from "../lib/convite";
 import { telefoneValido } from "../lib/formato";
 import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
-import { type Perfil, type Precos as TabelaPrecos, ROTULO_VEICULO } from "../lib/tipos";
+import { type Perfil, type Precos as TabelaPrecos, ROTULO_VEICULO, type Veiculo } from "../lib/tipos";
+import { CATEGORIAS } from "./Ajustes";
 import { descreverPrecos } from "./Plano";
+
+const DESENHOS: Record<Veiculo, ReactNode> = { moto: <Motorbike />, bicicleta: <Bike />, carro: <Car />, a_pe: <Footprints /> };
+const VEICULOS = (Object.keys(ROTULO_VEICULO) as Veiculo[]).map((v) => [v, <>{DESENHOS[v]} {ROTULO_VEICULO[v]}</>] as const);
 
 interface Props {
   usuario: string;
@@ -17,6 +22,8 @@ interface Props {
   sugestao?: Partial<Perfil>;
   /** Quando a tela já sabe o que a pessoa vai cadastrar. */
   tipo?: Perfil["tipo"];
+  /** Loja nova já sai com o catálogo criado: a última etapa pergunta o que ela vende e quanto é a entrega. */
+  comCatalogo?: boolean;
   /** Campos a mais, antes do botão. */
   children?: ReactNode;
   botao?: string;
@@ -27,24 +34,19 @@ export function FormPerfil(props: Props) {
   const { perfil } = props;
   const inicial = perfil ?? props.sugestao;
   const [tipo, setTipo] = useState<Perfil["tipo"] | null>(perfil?.tipo ?? props.tipo ?? querCriar());
+  const [veiculo, setVeiculo] = useState<Veiculo>(perfil?.veiculo ?? "moto");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const empresa = tipo === "empresa";
 
-  async function salvar(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const dados = new FormData(e.currentTarget);
+  async function salvar(dados: FormData) {
     const texto = (nome: string) => String(dados.get(nome) ?? "").trim();
-    const telefone = telefoneValido(texto("telefone"));
-    if (!telefone) return setErro("Digite o celular com DDD, por exemplo (11) 99999-0000.");
     const linha = {
       nome: texto("nome"),
-      telefone,
+      telefone: telefoneValido(texto("telefone"))!,
       cidade: texto("cidade"),
       uf: texto("uf"),
-      ...(empresa
-        ? { endereco: texto("endereco") }
-        : { veiculo: texto("veiculo"), placa: texto("placa").toUpperCase() || null }),
+      ...(empresa ? { endereco: texto("endereco") } : { veiculo, placa: texto("placa").toUpperCase() || null }),
     };
     setErro("");
     setOcupado(true);
@@ -54,7 +56,7 @@ export function FormPerfil(props: Props) {
       : empresa
         ? supabase.rpc("criar_empresa", {
             p_nome: linha.nome,
-            p_telefone: telefone,
+            p_telefone: linha.telefone,
             p_endereco: texto("endereco"),
             p_cidade: linha.cidade,
             p_uf: linha.uf,
@@ -65,57 +67,87 @@ export function FormPerfil(props: Props) {
     setOcupado(false);
   }
 
-  return (
-    <form onSubmit={salvar}>
-      {!perfil && !props.tipo && (
-        <>
-          <h1>Como você vai usar?</h1>
-          <div className="escolha" role="radiogroup" aria-label="Tipo de conta">
-            <button type="button" role="radio" aria-checked={empresa} onClick={() => setTipo("empresa")}>
-              <Store /> Tenho um negócio
-            </button>
-            <button type="button" role="radio" aria-checked={tipo === "entregador"} onClick={() => setTipo("entregador")}>
-              <Bike /> Faço entregas
-            </button>
-          </div>
-        </>
-      )}
-      {tipo && (
-        <>
-          <Campo rotulo={empresa ? "Nome do negócio" : "Seu nome"}>
-            {(id) => <input id={id} name="nome" defaultValue={inicial?.nome} minLength={2} maxLength={80} required />}
-          </Campo>
-          <CampoTelefone inicial={inicial?.telefone} />
-          {empresa ? (
-            <Campo rotulo="Endereço da coleta" dica="Rua, número e bairro. É para onde o entregador vai.">
-              {(id) => (
-                <input id={id} name="endereco" defaultValue={perfil?.endereco ?? ""} minLength={5} maxLength={200} required />
-              )}
-            </Campo>
-          ) : (
-            <div className="lado-a-lado">
-              <Campo rotulo="Veículo">
-                {(id) => (
-                  <select id={id} name="veiculo" defaultValue={perfil?.veiculo ?? "moto"}>
-                    {Object.entries(ROTULO_VEICULO).map(([valor, nome]) => (
-                      <option key={valor} value={valor}>{nome}</option>
-                    ))}
-                  </select>
-                )}
-              </Campo>
-              <Campo rotulo="Placa (se tiver)">
-                {(id) => <input id={id} name="placa" defaultValue={perfil?.placa ?? ""} maxLength={10} />}
-              </Campo>
-            </div>
+  if (!tipo) {
+    return (
+      <>
+        <h1>Como você vai usar?</h1>
+        <div className="escolha">
+          <button type="button" onClick={() => setTipo("empresa")}><Store /> Tenho um negócio</button>
+          <button type="button" onClick={() => setTipo("entregador")}><Bike /> Faço entregas</button>
+        </div>
+      </>
+    );
+  }
+
+  const quem = (
+    <>
+      <Campo rotulo={empresa ? "Nome do negócio" : "Seu nome"}>
+        {(id) => (
+          <input id={id} name="nome" defaultValue={inicial?.nome} minLength={2} maxLength={80} required
+            autoComplete={empresa ? "organization" : "name"} placeholder={empresa ? "Como os clientes conhecem" : undefined} />
+        )}
+      </Campo>
+      <CampoTelefone rotulo={empresa ? "Celular da loja, com DDD" : undefined} inicial={inicial?.telefone} />
+    </>
+  );
+  const onde = (
+    <>
+      <CampoCidade inicial={inicial} />
+      {empresa && (
+        <Campo rotulo="Rua, número e bairro" dica="É onde o entregador vai buscar os pedidos.">
+          {(id) => (
+            <input id={id} name="endereco" autoComplete="street-address" defaultValue={perfil?.endereco ?? ""} minLength={5} maxLength={200} required />
           )}
-          <CampoCidade inicial={inicial} />
-          {props.children}
-          {empresa && !perfil && <Precos />}
-          {erro && <p className="erro" role="alert">{erro}</p>}
-          <button className="botao principal" disabled={ocupado}>{props.botao ?? (perfil ? "Salvar alterações" : "Começar")}</button>
-        </>
+        </Campo>
       )}
-    </form>
+    </>
+  );
+  const comoEntrega = (
+    <>
+      <Escolha cartoes rotulo="Você entrega de" valor={veiculo} aoMudar={setVeiculo} opcoes={VEICULOS} />
+      {(veiculo === "moto" || veiculo === "carro") && (
+        <Campo rotulo="Placa (opcional)" dica="Ajuda a loja a reconhecer você.">
+          {(id) => (
+            <input id={id} name="placa" className="codigo" autoComplete="off" autoCapitalize="characters" placeholder="ABC1D23"
+              defaultValue={perfil?.placa ?? ""} maxLength={10} />
+          )}
+        </Campo>
+      )}
+    </>
+  );
+  const comum = { erro, ocupado, aoEnviar: salvar };
+
+  if (perfil) return <Formulario {...comum} botao="Salvar alterações">{quem}{!empresa && comoEntrega}{onde}</Formulario>;
+
+  const fim = <>{props.children}{empresa && <Precos />}</>;
+  const etapas: Etapa[] = empresa
+    ? [
+        { chave: "quem", titulo: "Qual é o seu negócio?", conteudo: quem },
+        { chave: "onde", titulo: "Onde ele fica?", conteudo: props.comCatalogo ? onde : <>{onde}{fim}</> },
+        ...(props.comCatalogo ? [{
+          chave: "vende", titulo: "O que você vende?", apoio: "Com isso, o link da sua loja já fica pronto.", conteudo: <><CamposVenda />{fim}</>,
+        }] : []),
+      ]
+    : [
+        { chave: "voce", titulo: "Quem é você?", conteudo: quem },
+        { chave: "como", titulo: "Como você entrega?", conteudo: comoEntrega },
+        { chave: "cidade", titulo: "Em qual cidade?", apoio: "Você recebe os pedidos das lojas dela.", conteudo: <>{onde}{fim}</> },
+      ];
+  return (
+    <Formulario key={tipo} {...comum} etapas={etapas} botao={props.botao ?? (empresa ? "Criar minha loja" : "Começar")}
+      aoVoltar={props.tipo ? undefined : () => setTipo(null)} />
+  );
+}
+
+/** O mínimo para a loja ter um link: o tipo e a taxa. O resto vem com um padrão e fica nos ajustes. */
+export function CamposVenda() {
+  const [categoria, setCategoria] = useState<string>(CATEGORIAS[0]!);
+  return (
+    <>
+      <Escolha rotulo="Tipo de loja" valor={categoria} aoMudar={setCategoria} opcoes={CATEGORIAS.map((c) => [c, c] as const)} />
+      <input type="hidden" name="categoria" value={categoria} />
+      <CampoDinheiro rotulo="Taxa de entrega" nome="taxa" dica="Se for grátis, coloque 0. Dá para mudar por bairro depois." />
+    </>
   );
 }
 

@@ -1,5 +1,6 @@
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Campo, Janela } from "../componentes/Base";
+import { Formulario } from "../componentes/Formulario";
 import { EscolherFoto } from "../componentes/Foto";
 import { CampoCor } from "../componentes/CampoCor";
 import { EditorCidades, lerCidades, linhasDeCidade } from "../componentes/EditorCidades";
@@ -63,12 +64,10 @@ export function JanelaAjuste({ qual, ...props }: Props & { qual: Ajuste }) {
 function FormAjuste(props: Props & { montar: (dados: FormData) => Partial<Loja> | Promise<Partial<Loja>>; children: ReactNode }) {
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
-  async function salvar(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function salvar(dados: FormData) {
     setErro("");
+    setOcupado(true);
     try {
-      const dados = new FormData(e.currentTarget);
-      setOcupado(true);
       const mudancas = await props.montar(dados);
       const { data, error } = await supabase.from("lojas").update(mudancas).eq("id", props.loja.id).select().single();
       if (error) throw new Error(mensagemDeErro(error));
@@ -78,13 +77,7 @@ function FormAjuste(props: Props & { montar: (dados: FormData) => Partial<Loja> 
       setOcupado(false);
     }
   }
-  return (
-    <form onSubmit={salvar}>
-      {props.children}
-      {erro && <p className="erro" role="alert">{erro}</p>}
-      <button className="botao principal" disabled={ocupado}>Salvar</button>
-    </form>
-  );
+  return <Formulario fixo erro={erro} ocupado={ocupado} botao="Salvar" aoEnviar={salvar}>{props.children}</Formulario>;
 }
 
 function Entrega(props: Props) {

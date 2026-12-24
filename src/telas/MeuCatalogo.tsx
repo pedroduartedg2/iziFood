@@ -1,14 +1,14 @@
 import { Plus, Share2 } from "lucide-react";
-import { type FormEvent, useState } from "react";
-import { BotaoAcao, Campo, Carregando, Vazio } from "../componentes/Base";
-import { CampoDinheiro } from "../componentes/Campos";
+import { useState } from "react";
+import { BotaoAcao, Carregando, Vazio } from "../componentes/Base";
+import { Formulario } from "../componentes/Formulario";
 import { Foto } from "../componentes/Foto";
 import { paraCentavos, reais } from "../lib/formato";
 import { mensagemDeErro, supabase } from "../lib/supabase";
 import type { Acesso, Loja, Perfil, Produto } from "../lib/tipos";
 import { criarLoja } from "../lib/unidades";
 import { type Catalogo, linkDaLoja } from "../lib/useCatalogo";
-import { CATEGORIAS } from "./Ajustes";
+import { CamposVenda } from "./FormPerfil";
 import { FormProduto } from "./FormProduto";
 
 export type Mostrar = (r: { titulo: string; corpo?: string; erro?: boolean }) => void;
@@ -36,6 +36,8 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
   const podeEditar = papel !== "atendente";
   const { loja, setLoja, produtos, setProdutos, falhou, recarregar } = props.catalogo;
   const [editando, setEditando] = useState<Produto | "novo" | null>(null);
+  /** Muda a cada produto novo, para o formulário recomeçar limpo. */
+  const [vez, setVez] = useState(0);
 
   if (loja === undefined) {
     return falhou ? (
@@ -92,12 +94,14 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
 
       {editando && (
         <FormProduto
+          key={vez}
           loja={perfil.id}
           produto={editando === "novo" ? null : editando}
           secoes={secoes}
           aoFechar={() => setEditando(null)}
-          aoSalvar={(recado) => {
-            setEditando(null);
+          aoSalvar={(recado, outro) => {
+            if (outro) setVez(vez + 1);
+            else setEditando(null);
             mostrar({ titulo: recado });
             void recarregar();
           }}
@@ -107,39 +111,26 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
   );
 }
 
-/** Só o indispensável. Link, Pix, horário e bairros já vêm com um padrão e ficam nos ajustes. */
 function CriarCatalogo({ perfil, aoCriar }: { perfil: Perfil; aoCriar: (l: Loja) => void }) {
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
 
-  async function criar(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const dados = new FormData(e.currentTarget);
-    const taxa = paraCentavos(String(dados.get("taxa")));
-    if (taxa === null) return setErro("Digite a taxa, por exemplo 8,00. Se for grátis, use 0.");
+  async function criar(dados: FormData) {
     setErro("");
     setOcupado(true);
     try {
-      aoCriar(await criarLoja(perfil, { categoria: String(dados.get("categoria")), taxa_centavos: taxa }));
-      return;
+      aoCriar(await criarLoja(perfil, { categoria: String(dados.get("categoria")), taxa_centavos: paraCentavos(String(dados.get("taxa")))! }));
     } catch (falha) {
       setErro((falha as Error).message);
+      setOcupado(false);
     }
-    setOcupado(false);
   }
 
   return (
     <section className="cartao">
       <h1>Crie seu catálogo</h1>
       <p>Você ganha um link para divulgar, e os pedidos caem direto aqui.</p>
-      <form onSubmit={criar}>
-        <Campo rotulo="Tipo de loja">
-          {(id) => <select id={id} name="categoria">{CATEGORIAS.map((c) => <option key={c}>{c}</option>)}</select>}
-        </Campo>
-        <CampoDinheiro rotulo="Taxa de entrega" nome="taxa" dica="Vai inteira para o entregador. Dá para mudar por bairro depois." />
-        {erro && <p className="erro" role="alert">{erro}</p>}
-        <button className="botao principal" disabled={ocupado}>Criar catálogo</button>
-      </form>
+      <Formulario erro={erro} ocupado={ocupado} botao="Criar catálogo" aoEnviar={criar}><CamposVenda /></Formulario>
     </section>
   );
 }

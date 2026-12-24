@@ -1,5 +1,6 @@
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { BotaoAcao, Campo, Janela } from "../componentes/Base";
+import { Formulario } from "../componentes/Formulario";
 import { chamar } from "../lib/supabase";
 import type { Loja } from "../lib/tipos";
 
@@ -27,10 +28,13 @@ export function JanelaFidelidade({ loja, aoSalvar, aoFechar }: { loja: Loja; aoS
 
   return (
     <Janela titulo="Cartão fidelidade" aoFechar={aoFechar}>
-      <form onSubmit={(e: FormEvent) => {
-        e.preventDefault();
-        void salvar(Number(pedidos), Number(porcento));
-      }}>
+      <Formulario erro={erro} ocupado={ocupado} aoEnviar={() => salvar(Number(pedidos), Number(porcento))}
+        final={(
+          <>
+            <button className="botao principal" disabled={ocupado}>{loja.fidelidade_pedidos ? "Salvar" : "Ligar cartão fidelidade"}</button>
+            {loja.fidelidade_pedidos && <BotaoAcao classe="texto" acao={() => salvar(null, null)}>Desligar</BotaoAcao>}
+          </>
+        )}>
         <p>O cliente junta pedidos e ganha um desconto. Não precisa de cartão nem de cadastro: a conta é pelo celular dele.</p>
         <div className="lado-a-lado junto">
           <Campo rotulo="A cada quantos pedidos">
@@ -44,15 +48,8 @@ export function JanelaFidelidade({ loja, aoSalvar, aoFechar }: { loja: Loja; aoS
           <p className="faixa">Quem receber {pedidos} pedidos ganha {porcento}% nos produtos do próximo.</p>
         )}
         <small>Contam os pedidos feitos pelo seu link e entregues. O prêmio vale uma vez, por 60 dias, e fica por conta da loja.</small>
-        {erro && <p className="erro" role="alert">{erro}</p>}
-        <div className="acoes">
-          <button className="botao principal" disabled={ocupado}>{loja.fidelidade_pedidos ? "Salvar" : "Ligar cartão fidelidade"}</button>
-          {loja.fidelidade_pedidos && (
-            <BotaoAcao classe="texto" acao={() => salvar(null, null)}>Desligar</BotaoAcao>
-          )}
-        </div>
         {loja.fidelidade_pedidos && <small>Se desligar, a contagem recomeça do zero. Quem já ganhou continua com o desconto.</small>}
-      </form>
+      </Formulario>
     </Janela>
   );
 }
