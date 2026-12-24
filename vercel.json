@@ -12,6 +12,6 @@
       }],
       "destination": "/api/previa?slug=:slug"
     },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|assets/).*)", "destination": "/index.html" }
   ]
 }

@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
 export const Carregando = ({ texto }: { texto?: string }) => (
@@ -71,14 +71,38 @@ export function BotaoAcao(props: { acao: () => Promise<void>; classe?: string; c
   );
 }
 
+/**
+ * O React já tirou a janela da tela. Ela volta por um instante, só como imagem, para terminar de fechar com calma.
+ * Quem está por baixo já pode ser tocado.
+ */
+function despedir(janela: HTMLDialogElement, lugar: Node | null, rolagem: number) {
+  if (janela.isConnected || !lugar?.isConnected || !janela.showPopover) return;
+  janela.inert = true;
+  janela.popover = "manual";
+  janela.classList.add("saindo");
+  janela.removeAttribute("aria-labelledby");
+  lugar.appendChild(janela);
+  janela.showPopover();
+  janela.setAttribute("open", "");
+  janela.scrollTop = rolagem;
+  const fim = () => janela.remove();
+  janela.addEventListener("animationend", (e) => e.target === janela && fim());
+  setTimeout(fim, 400);
+}
+
 /** espacada: para conteúdo solto, sem um formulário que já cuide dos espaços. */
 export function Janela(props: { titulo: string; espacada?: boolean; aoFechar: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
-  useEffect(() => {
+  useLayoutEffect(() => {
     const janela = ref.current!;
     janela.showModal();
-    return () => janela.close();
+    return () => {
+      const lugar = janela.parentNode;
+      const rolagem = janela.scrollTop;
+      janela.close();
+      queueMicrotask(() => despedir(janela, lugar, rolagem));
+    };
   }, []);
   return (
     <dialog

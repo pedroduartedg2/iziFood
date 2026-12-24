@@ -17,6 +17,14 @@ const Privacidade = lazy(() => import("./telas/Legal").then((m) => ({ default: m
 const Sobre = lazy(() => import("./telas/Sobre").then((m) => ({ default: m.Sobre })));
 const VoltaMercadoPago = lazy(() => import("./telas/MercadoPago").then((m) => ({ default: m.VoltaMercadoPago })));
 
+// Saiu versão nova com o app aberto, e a parte que faltava baixar não existe mais: recarrega, uma vez só.
+window.addEventListener("vite:preloadError", (e) => {
+  if (Date.now() - Number(sessionStorage.getItem("recarregou") ?? 0) < 30_000) return;
+  e.preventDefault();
+  sessionStorage.setItem("recarregou", String(Date.now()));
+  window.location.reload();
+});
+
 if ("serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js");
 
 createRoot(document.getElementById("root")!).render(

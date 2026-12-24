@@ -35,6 +35,8 @@ html:has(.sobre) { scroll-behavior: smooth; }
 .cena .gente { width: 78%; height: 440px; object-fit: cover; object-position: 50% 12%; border-radius: 28px 28px 0 0; }
 .cena .fone { position: absolute; left: 0; bottom: -56px; width: 178px; }
 .sobre .fone { border: 6px solid #1f0a33; border-radius: 26px; box-shadow: 0 24px 50px rgb(31 10 51 / .45); animation: chegar .7s .15s cubic-bezier(.2, .8, .2, 1) backwards; }
+/* A abertura já tem o próprio movimento. */
+.sobre main > * { animation: none; }
 @keyframes chegar { from { translate: 0 48px; opacity: 0; } }
 
 .sobre .aperto { display: grid; gap: 32px; padding-top: calc(var(--folga) + 40px); }

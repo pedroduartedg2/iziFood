@@ -18,6 +18,7 @@
   --verde: #1d7a46;
   --erro: #c81e1e;
   --raio: 14px;
+  --calma: cubic-bezier(.2, .8, .2, 1);
   color: var(--tinta);
   background: var(--fundo);
   font: 400 15px/1.45 "Inter Variable", system-ui, sans-serif;
@@ -189,6 +190,35 @@ dialog { width: min(560px, 100%); max-width: none; max-height: 92dvh; margin: au
 dialog.espacada[open] { display: grid; gap: 14px; align-content: start; }
 dialog.espacada > header { margin-bottom: 0; }
 dialog::backdrop { background: color-mix(in srgb, var(--tinta, #1f0a33) 60%, transparent); }
+/* ---------- movimento ---------- */
+/* O que entra na tela aparece subindo um pouco: aba, página, pedido que chegou. */
+main > *, .cartoes > *, .capa > div, .caixa { animation: surgir .32s var(--calma); }
+.carregando { animation: aparecer .3s .15s backwards; }
+.barra-sacola { animation: subir .3s var(--calma); }
+.pesquisavel ul { animation: abrir-lista .18s var(--calma); }
+/* O dedo sente que tocou. */
+.botao, .icone, .filtros button, .teclas button, .escolha button, .topo nav button, .linha, .chave { transition: background .15s, border-color .15s, color .15s, scale .15s var(--calma); }
+:is(.botao, .icone, .filtros button, .teclas button, .escolha button, .topo nav button):active:not(:disabled) { scale: .96; }
+:is(a.linha, button.linha):active { background: var(--lilas); }
+/* O que abre na própria página desce, em vez de pular. */
+@supports (interpolate-size: allow-keywords) {
+  :root { interpolate-size: allow-keywords; }
+  details::details-content { height: 0; opacity: 0; overflow: clip; overflow-clip-margin: 6px; transition: height .28s var(--calma), opacity .28s, content-visibility .28s allow-discrete; }
+  details[open]::details-content { height: auto; opacity: 1; }
+}
+@keyframes subir { from { translate: 0 100%; } }
+
+/* Abrir e fechar: sobe de baixo no celular, chega perto no computador. */
+dialog[open] { animation: janela-abrir .3s var(--calma); }
+dialog[open]::backdrop { animation: aparecer .3s ease-out; }
+dialog.saindo[open] { pointer-events: none; animation: janela-fechar .2s ease-in forwards; }
+dialog.saindo::backdrop { pointer-events: none; animation: sumir .2s ease-in forwards; }
+@keyframes janela-abrir { from { opacity: 0; translate: 0 18px; scale: .97; } }
+@keyframes janela-fechar { to { opacity: 0; translate: 0 10px; scale: .98; } }
+@keyframes aparecer { from { opacity: 0; } }
+@keyframes sumir { to { opacity: 0; } }
+@keyframes surgir { from { opacity: 0; translate: 0 10px; } }
+@keyframes abrir-lista { from { opacity: 0; translate: 0 -6px; } }
 dialog > header { position: sticky; top: 0; z-index: 1; margin: 0 -20px 8px; padding: 14px 12px 10px 20px; background: #fff; display: flex; align-items: center; justify-content: space-between; }
 dialog > .acoes { margin-top: 18px; }
 
@@ -517,6 +547,8 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
   .balcao { padding-bottom: 76px; }
   .balcao .barra-sacola { bottom: calc(65px + env(safe-area-inset-bottom)); padding-bottom: 12px; }
   dialog { margin-bottom: 0; border-radius: 20px 20px 0 0; }
+  @keyframes janela-abrir { from { translate: 0 100%; } }
+  @keyframes janela-fechar { to { translate: 0 100%; } }
 }
 @media (max-width: 959px) {
   .conta b { display: none; }
@@ -613,6 +645,6 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
   .comanda footer { font-size: 11pt; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { animation-duration: .01ms !important; transition: none !important; }
+  *, ::before, ::after, ::backdrop, ::details-content { animation-duration: .01ms !important; animation-delay: 0s !important; transition: none !important; }
   .giro { animation-duration: 3s !important; }
 }
