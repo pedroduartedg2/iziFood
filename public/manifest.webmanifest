@@ -7,7 +7,7 @@
   "display": "standalone",
   "background_color": "#7700b3",
   "theme_color": "#7700b3",
-  "description": "Peça nas lojas da sua cidade, receba pedidos ou faça entregas.",
+  "description": "Peça nas lojas da sua cidade e acompanhe a entrega até a porta.",
   "scope": "/",
   "icons": [
     { "src": "/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
@@ -15,7 +15,6 @@
     { "src": "/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Meus pedidos", "url": "/pedidos" },
-    { "name": "Painel da loja e do entregador", "short_name": "Painel", "url": "/painel" }
+    { "name": "Meus pedidos", "url": "/pedidos" }
   ]
 }

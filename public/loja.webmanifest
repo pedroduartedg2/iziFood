@@ -1,0 +1,17 @@
+{
+  "name": "iziFood Loja",
+  "short_name": "iziFood Loja",
+  "lang": "pt-BR",
+  "id": "/painel",
+  "start_url": "/painel",
+  "display": "standalone",
+  "background_color": "#c6f91f",
+  "theme_color": "#7700b3",
+  "description": "Receba os pedidos, cuide do cardápio e chame o entregador.",
+  "scope": "/",
+  "icons": [
+    { "src": "/icone-loja-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icone-loja-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icone-loja-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

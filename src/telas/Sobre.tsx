@@ -2,6 +2,7 @@ import { ArrowRight, Check, Plus } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { LinksLegais, Marca } from "../componentes/Base";
+import { Ir } from "../componentes/Ir";
 import { Simulador } from "../componentes/Simulador";
 import { reais } from "../lib/formato";
 import { usePrecos } from "../lib/usePrecos";
@@ -18,7 +19,7 @@ import telaNovo from "../imagens/tela-novo.webp";
 import telaOferta from "../imagens/tela-oferta.webp";
 import "./sobre.css";
 
-const CADASTRAR = "/painel?criar=loja";
+const CADASTRAR = { app: "loja", to: "/painel?criar=loja" } as const;
 
 const CONVERSA = ["Tem cardápio?", "Quanto fica a entrega no Centro?", "Fiz o Pix, caiu aí?", "Já saiu?"];
 
@@ -106,7 +107,7 @@ export function Sobre() {
             <h1>Vender por delivery ficou <em>izi</em></h1>
             <p>O cliente pede pelo link da sua loja. Você aceita com um toque, prepara e chama o motoboy. Tudo no mesmo celular.</p>
             <div className="chamadas">
-              <Link className="botao principal" to={CADASTRAR}>Cadastrar minha loja</Link>
+              <Ir className="botao principal" {...CADASTRAR}>Cadastrar minha loja</Ir>
               <a className="botao claro" href="#simular">Simular meu ganho</a>
             </div>
             <small>{gratis}</small>
@@ -200,7 +201,7 @@ export function Sobre() {
                 </p>
               </>
             ) : <p>O preço aparece no cadastro, antes de você confirmar.</p>}
-            <Link className="botao principal" to={CADASTRAR}>Cadastrar minha loja</Link>
+            <Ir className="botao principal" {...CADASTRAR}>Cadastrar minha loja</Ir>
           </div>
           <ul className="certos" aria-labelledby="sem-comissao">
             <li id="sem-comissao"><b>Não pagam comissão</b></li>
@@ -219,7 +220,7 @@ export function Sobre() {
               <li><Check />Quando a loja chama, o pedido já está pronto</li>
               <li><Check />Rota, contato do cliente e troco na mesma tela</li>
             </ul>
-            <Link className="botao escuro" to="/painel?criar=entregador">Quero entregar</Link>
+            <Ir className="botao escuro" app="entregador" to="/painel?criar=entregador">Quero entregar</Ir>
             <small>Para maiores de 18 anos. De moto ou carro, com CNH em dia.</small>
           </div>
           <img src={moto} alt="Ilustração de uma entregadora de capacete na moto, olhando o celular no guidão" width="900" height="1350" loading="lazy" />
@@ -249,14 +250,14 @@ export function Sobre() {
         <section className="fecho" ref={fim}>
           <h2>O próximo pedido pode vir pelo seu link</h2>
           <p>Crie a conta, monte o cardápio e envie para aprovação. Quando liberar, é só divulgar.</p>
-          <Link className="botao principal" to={CADASTRAR}>Cadastrar minha loja</Link>
+          <Ir className="botao principal" {...CADASTRAR}>Cadastrar minha loja</Ir>
           <small>{gratis}</small>
         </section>
       </main>
 
       <footer><Marca /><LinksLegais /></footer>
       <div className={barra ? "barra-fixa visivel" : "barra-fixa"} inert={!barra}>
-        <Link className="botao principal" to={CADASTRAR}>Cadastrar minha loja</Link>
+        <Ir className="botao principal" {...CADASTRAR}>Cadastrar minha loja</Ir>
       </div>
     </div>
   );

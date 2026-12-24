@@ -90,12 +90,14 @@ input::placeholder { color: #7d6a8f; }
 .tela-marca:has(.andamento) { justify-content: start; }
 .andamento ~ .acoes { margin-top: 4px; }
 .escolha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.escolha button {
+.escolha :is(button, a) {
   display: grid; justify-items: center; gap: 8px; padding: 18px 8px;
   border: 1.5px solid var(--linha); border-radius: var(--raio); font-weight: 600; font-size: .9rem;
+  color: inherit; text-align: center; text-decoration: none;
 }
+.escolha small { font-weight: 400; color: var(--cinza); }
 .escolha svg { width: 30px; height: 30px; color: var(--marca); }
-.escolha button:hover { border-color: var(--marca); background: var(--lilas); }
+.escolha :is(button, a):hover { border-color: var(--marca); background: var(--lilas); }
 
 /* Formulário em etapas: uma pergunta por vez. */
 .andamento { display: grid; gap: 6px; }
@@ -540,6 +542,11 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
 .marca { display: inline-flex; align-items: center; gap: .32em; font: 800 1.55rem/1 "Cairo Variable", system-ui, sans-serif; letter-spacing: -.02em; color: #4e0880; }
 .marca svg { width: auto; height: 1.12em; color: #7700b3; }
 .marca b { font-weight: inherit; color: #7700b3; }
+/* Loja ou Entrega: qual dos apps é este. */
+.marca em {
+  align-self: center; padding: .3em .55em; border-radius: 999px; background: var(--limao); color: #4e0880;
+  font: 700 .5em/1 "Inter Variable", system-ui, sans-serif; letter-spacing: 0;
+}
 .marca.grande { font-size: 2.4rem; }
 .marca.mini { font-size: 1rem; }
 .capa .foto { flex: none; width: 64px; height: 64px; border-radius: 16px; background: #fff; }

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { BotaoAcao, Janela, TelaMarca } from "../componentes/Base";
+import { Ir } from "../componentes/Ir";
 import { chamarPix, type ContaMp } from "../lib/mercadoPago";
 import { chamar } from "../lib/supabase";
 import type { Loja } from "../lib/tipos";
@@ -99,7 +100,7 @@ export function VoltaMercadoPago() {
     <TelaMarca>
       <h1>{titulo}</h1>
       <p>{texto}</p>
-      <Link className="botao principal" to="/painel">Voltar para a loja</Link>
+      <Ir app="loja" className="botao principal" to="/painel">Voltar para a loja</Ir>
     </TelaMarca>
   );
 }

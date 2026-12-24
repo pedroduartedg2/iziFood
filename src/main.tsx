@@ -1,11 +1,12 @@
 import "@fontsource-variable/cairo";
 import "@fontsource-variable/inter";
-import { lazy, StrictMode, Suspense } from "react";
+import { lazy, StrictMode, Suspense, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { Carregando } from "./componentes/Base";
 import "./estilo.css";
 import { abreNoPainel } from "./lib/aparelho";
+import { enderecoDo, ESTE_APP } from "./lib/apps";
 import "./lib/instalar"; // cedo, para não perder o aviso do navegador de que dá para instalar
 import { Acompanhar } from "./telas/cliente/Acompanhar";
 import { AreaDoCliente } from "./telas/cliente/AreaDoCliente";
@@ -38,22 +39,41 @@ if (window.location.search === "?app" && window.location.pathname === "/") {
   window.history.replaceState(null, "", abreNoPainel() ? "/painel" : "/");
 }
 
+/** Quem abre a página de uma loja no endereço do painel vai para o app de quem pede. */
+function NoAppDoCliente() {
+  useEffect(() => window.location.replace(enderecoDo("cliente") + window.location.pathname + window.location.search), []);
+  return <Carregando />;
+}
+
+const doCliente = (
+  <>
+    <Route element={<AreaDoCliente />}>
+      <Route path="/" element={<Inicio />} />
+      <Route path="/buscar" element={<Inicio />} />
+      <Route path="/pedidos" element={<Pedidos />} />
+      <Route path="/perfil" element={<Perfil />} />
+    </Route>
+    <Route path="/:slug" element={<PaginaLoja />} />
+    <Route path="/loja/:slug" element={<PaginaLoja />} />
+    <Route path="/pedido/:token" element={<Acompanhar />} />
+    <Route path="/sobre" element={<Sobre />} />
+    <Route path="/apresentar" element={<Apresentar />} />
+    <Route path="*" element={<Navigate to="/" replace />} />
+  </>
+);
+const doPainel = (
+  <>
+    <Route path="/" element={<Navigate to={`/painel${window.location.search}`} replace />} />
+    <Route path="*" element={<NoAppDoCliente />} />
+  </>
+);
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
       <Suspense fallback={<Carregando />}>
         <Routes>
-          <Route element={<AreaDoCliente />}>
-            <Route path="/" element={<Inicio />} />
-            <Route path="/buscar" element={<Inicio />} />
-            <Route path="/pedidos" element={<Pedidos />} />
-            <Route path="/perfil" element={<Perfil />} />
-          </Route>
-          <Route path="/:slug" element={<PaginaLoja />} />
-          <Route path="/loja/:slug" element={<PaginaLoja />} />
-          <Route path="/pedido/:token" element={<Acompanhar />} />
-          <Route path="/sobre" element={<Sobre />} />
-          <Route path="/apresentar" element={<Apresentar />} />
+          {ESTE_APP === "cliente" ? doCliente : doPainel}
           <Route path="/termos" element={<Termos />} />
           <Route path="/privacidade" element={<Privacidade />} />
           <Route path="/painel" element={<App />} />
@@ -61,7 +81,6 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/entrar/nova-senha" element={<NovaSenhaPorLink />} />
           <Route path="/convite/:token" element={<App />} />
           <Route path="/admin" element={<App admin />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
     </BrowserRouter>

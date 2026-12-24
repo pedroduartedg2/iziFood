@@ -1,8 +1,10 @@
 import { type ReactNode, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { Aceite, Campo, TelaMarca } from "../componentes/Base";
 import { CampoSenha } from "../componentes/Campos";
 import { Formulario } from "../componentes/Formulario";
+import { Ir } from "../componentes/Ir";
+import { PAINEL_ANTIGO } from "../lib/apps";
 import { VERSAO_TERMOS } from "../lib/legal";
 import { querCriar } from "../lib/convite";
 import { supabase } from "../lib/supabase";
@@ -31,7 +33,7 @@ const TEXTOS: Record<Modo, { titulo: string; botao: string }> = {
 export const Entrar = ({ aviso }: { aviso?: string }) => (
   <TelaMarca>
     <FormEntrar aviso={aviso} inicial={aviso || querCriar() ? "criar" : "entrar"} volta="/painel">
-      <Link className="botao texto" to="/">Quero fazer um pedido</Link>
+      <Ir app="cliente" className="botao texto" to="/">Quero fazer um pedido</Ir>
     </FormEntrar>
   </TelaMarca>
 );
@@ -115,7 +117,7 @@ export function NovaSenhaPorLink() {
         setEntrou(true);
         return "";
       }}
-      aoTerminar={() => void navegar("/painel", { replace: true })}
+      aoTerminar={() => void navegar(PAINEL_ANTIGO ? "/perfil" : "/painel", { replace: true })}
     />
   );
 }

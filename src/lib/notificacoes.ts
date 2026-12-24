@@ -1,3 +1,4 @@
+import { ICONE } from "./apps";
 import { chamar } from "./supabase";
 import type { Aviso } from "./tipos";
 
@@ -78,6 +79,6 @@ export async function alertar(aviso: Aviso) {
   await sw.showNotification(aviso.titulo, {
     body: aviso.corpo,
     tag: `${aviso.pedido_id}-${aviso.tipo}`,
-    icon: "/icone-192.png",
+    icon: ICONE,
   });
 }

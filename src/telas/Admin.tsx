@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { AcertosPendentes } from "../componentes/Acertos";
 import { BotaoAcao, Carregando, Janela, Marca, Vazio } from "../componentes/Base";
 import { Media } from "../componentes/Estrelas";
+import { Ir } from "../componentes/Ir";
 import { formatarTelefone, linkWhatsApp, quando } from "../lib/formato";
 import { chamar } from "../lib/supabase";
 import { simples } from "../lib/texto";
@@ -106,7 +107,7 @@ export function Admin({ usuario }: { usuario: string }) {
             <button className="botao secundario pequeno" onClick={() => setDocumentos(c)}>Ver CNH e dados</button>
           )}
           {c.loja_slug && (
-            <Link className="botao secundario pequeno" to={`/${c.loja_slug}`} target="_blank">Ver catálogo</Link>
+            <Ir app="cliente" className="botao secundario pequeno" to={`/${c.loja_slug}`} target="_blank">Ver catálogo</Ir>
           )}
         </div>
         <div className="acoes">

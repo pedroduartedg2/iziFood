@@ -5,7 +5,8 @@ import { BotaoAcao, Carregando, Janela, Marca, Vazio, LinksLegais } from "../com
 import { Acertos } from "../componentes/Acertos";
 import { Comanda, marcarImpressos, useImpressao, useImpressaoAutomatica } from "../componentes/Comanda";
 import { CartaoEntregador, CartaoLoja, cobranca, LinhaHistorico, type Online, trocoALevar } from "../componentes/CartaoPedido";
-import { CartaoInstalar, ConviteInstalar, InstalarParaAvisos } from "../componentes/Instalar";
+import { AppMudou, CartaoInstalar, ConviteInstalar, InstalarParaAvisos } from "../componentes/Instalar";
+import { Ir } from "../componentes/Ir";
 import { SeletorUnidade } from "../componentes/SeletorUnidade";
 import { gravarImpressao, gravarNoBalcao, lerImpressao, lerNoBalcao } from "../lib/aparelho";
 import { ehHoje, linkMapa, quando, reais } from "../lib/formato";
@@ -600,7 +601,7 @@ export function Painel(props: {
             setAberta={setContaAberta}
           >
             {administra && <Link className="botao secundario" to="/admin">Administrar o iziFood</Link>}
-            <Link className="botao secundario" to="/">Fazer um pedido</Link>
+            <Ir app="cliente" className="botao secundario" to="/">Fazer um pedido</Ir>
           </BotaoConta>
         </div>
       </header>
@@ -621,6 +622,7 @@ export function Painel(props: {
             <button className="botao principal pequeno" onClick={() => setPlanoAberto(true)}>Pagar</button>
           </div>
         )}
+        <AppMudou para={empresa ? "loja" : "entregador"} />
         {semConexao && <p className="faixa" role="status">Sem conexão. Os dados podem estar desatualizados.</p>}
         {notificacao === "pedir" && (
           <div className="faixa">

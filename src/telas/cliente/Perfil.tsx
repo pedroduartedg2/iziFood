@@ -1,4 +1,4 @@
-import { ChevronRight, ClipboardList, MapPin, Store } from "lucide-react";
+import { Bike, ChevronRight, ClipboardList, MapPin, Store } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { Avatar } from "../../componentes/Avatar";
@@ -6,8 +6,10 @@ import { BotaoAcao, Campo, Janela, LinksLegais } from "../../componentes/Base";
 import { CampoTelefone } from "../../componentes/Campos";
 import { Formulario } from "../../componentes/Formulario";
 import { CartaoInstalar } from "../../componentes/Instalar";
+import { Ir } from "../../componentes/Ir";
 import { Pesquisavel } from "../../componentes/Pesquisavel";
 import { type DadosCliente, gravarCliente, lerCliente } from "../../lib/aparelho";
+import { NOMES } from "../../lib/apps";
 import { guardarEntrega, sairDaConta } from "../../lib/conta";
 import { telefoneValido } from "../../lib/formato";
 import { JanelaConta } from "../Conta";
@@ -55,9 +57,14 @@ export function Perfil() {
           </button>
         </li>
         <li>
-          <Link className="linha" to="/painel">
-            <Store aria-hidden /><div><b>Tenho loja ou faço entregas</b><small>Abrir o painel ou se cadastrar</small></div><ChevronRight />
-          </Link>
+          <Ir app="loja" className="linha" to="/painel">
+            <Store aria-hidden /><div><b>Tenho uma loja</b><small>Entrar ou se cadastrar no {NOMES.loja}</small></div><ChevronRight />
+          </Ir>
+        </li>
+        <li>
+          <Ir app="entregador" className="linha" to="/painel">
+            <Bike aria-hidden /><div><b>Faço entregas</b><small>Entrar ou se cadastrar no {NOMES.entregador}</small></div><ChevronRight />
+          </Ir>
         </li>
       </ul>
       {usuario && <BotaoAcao classe="texto" acao={() => sairDaConta(usuario)}>Sair da conta</BotaoAcao>}

@@ -3,13 +3,19 @@
 
 import { CHAVE_PADRAO, URL_PADRAO } from "../src/projeto.js";
 
+// Os outros dois apps, pelo começo do endereço, como em src/lib/apps.ts.
+const APPS: Partial<Record<string, [string, string, string]>> = {
+  loja: ["iziFood Loja", "Receba os pedidos, cuide do cardápio e chame o entregador.", "/icone-loja-512.png"],
+  entrega: ["iziFood Entrega", "Receba as entregas das lojas da sua cidade.", "/icone-entrega-512.png"],
+};
+
 declare const process: { env: Record<string, string | undefined> };
 
 const escapar = (texto: string) =>
   texto.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export async function GET(pedido: Request): Promise<Response> {
-  const { searchParams, origin } = new URL(pedido.url);
+  const { searchParams, origin, hostname } = new URL(pedido.url);
   const slug = searchParams.get("slug") ?? "";
   const banco = process.env.VITE_SUPABASE_URL || URL_PADRAO;
   const chave = process.env.VITE_SUPABASE_KEY || CHAVE_PADRAO;
@@ -18,7 +24,11 @@ export async function GET(pedido: Request): Promise<Response> {
   let descricao = "Peça nas lojas da sua cidade.";
   let imagem = `${origin}/icone-512.png`;
   const divulgacao = slug === "sobre";
-  if (divulgacao) {
+  const app = APPS[hostname.split(".")[0] ?? ""];
+  if (app) {
+    [titulo, descricao] = app;
+    imagem = origin + app[2];
+  } else if (divulgacao) {
     titulo = "iziFood: vender por delivery ficou izi";
     descricao = "O cliente pede pelo link, você aceita com um toque e chama o motoboy. Cadastre sua loja.";
     imagem = `${origin}/previa-sobre.jpg`;

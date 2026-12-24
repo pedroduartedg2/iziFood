@@ -11,6 +11,21 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icone-192.png" />
     <link rel="apple-touch-icon" href="/icone-192.png" />
+    <meta name="apple-mobile-web-app-title" content="iziFood" />
+    <script>
+      // Antes de tudo, para o navegador já instalar o app certo. O resto está em src/lib/apps.ts.
+      (function () {
+        var app = { loja: ["loja", "iziFood Loja", "#7700b3"], entrega: ["entrega", "iziFood Entrega", "#1f0a33"] }[location.hostname.split(".")[0]];
+        if (!app) return;
+        var trocar = function (seletor, nome, valor) { document.querySelector(seletor)[nome] = valor; };
+        document.title = app[1];
+        trocar("link[rel=manifest]", "href", "/" + app[0] + ".webmanifest");
+        trocar("link[rel=icon]", "href", "/icone-" + app[0] + "-192.png");
+        trocar("link[rel=apple-touch-icon]", "href", "/icone-" + app[0] + "-192.png");
+        trocar("meta[name=apple-mobile-web-app-title]", "content", app[1]);
+        trocar("meta[name=theme-color]", "content", app[2]);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -5,6 +5,7 @@ import { EscolherFoto } from "../componentes/Foto";
 import { CampoCor } from "../componentes/CampoCor";
 import { EditorCidades, lerCidades, linhasDeCidade } from "../componentes/EditorCidades";
 import { CampoDinheiro, EditorOpcoes, Escolha, lerLinhas, novaLinha } from "../componentes/Campos";
+import { enderecoDo } from "../lib/apps";
 import { paraCentavos, reais } from "../lib/formato";
 import { enviarFoto } from "../lib/foto";
 import { normalizarChave, type TipoChave, tipoDaChave } from "../lib/pix";
@@ -243,7 +244,7 @@ function Dados(props: Props) {
       <Campo rotulo="Descrição curta (opcional)">
         {(id) => <input id={id} name="descricao" defaultValue={loja.descricao ?? ""} maxLength={160} placeholder="Ex.: hambúrguer na brasa" />}
       </Campo>
-      <Campo rotulo="Final do link" dica={`Fica ${window.location.host}/${loja.slug}. Se mudar, o link antigo para de funcionar.`}>
+      <Campo rotulo="Final do link" dica={`Fica ${enderecoDo("cliente").split("//")[1]}/${loja.slug}. Se mudar, o link antigo para de funcionar.`}>
         {(id) => <input id={id} name="slug" defaultValue={loja.slug} maxLength={40} required />}
       </Campo>
     </FormAjuste>

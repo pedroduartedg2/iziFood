@@ -2,11 +2,14 @@ import {
   Check, Compass, Copy, Download, EllipsisVertical, LogIn, type LucideIcon, MonitorDown, Share, Smartphone, SquarePlus, X,
 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import { gravarFechouInstalar } from "../lib/aparelho";
+import { gravarAbreNoPainel, gravarFechouInstalar } from "../lib/aparelho";
+import { ESTE_APP, type NomeApp, NOMES, PAINEL_ANTIGO } from "../lib/apps";
 import { caminho, instalarComUmToque, podeConvidar, useInstalacao } from "../lib/instalar";
 import { Janela } from "./Base";
+import { Ir } from "./Ir";
 
-type Para = "cliente" | "loja" | "entregador";
+type Para = NomeApp;
+const NOME = NOMES[ESTE_APP];
 
 const MOTIVO: Record<Para, string> = {
   cliente: "Peça com um toque e saiba na hora quando o pedido andar.",
@@ -33,19 +36,19 @@ function passos(para: Para): Passo[] {
     case "android": return [
       mais,
       [Download, "Toque em Instalar app", "Em alguns celulares, aparece como Adicionar à tela inicial."],
-      [Check, "Confirme em Instalar", "O ícone do iziFood fica junto dos seus outros apps."],
+      [Check, "Confirme em Instalar", `O ícone do ${NOME} fica junto dos seus outros apps.`],
     ];
     case "mac": return [
       [Share, "Abra o menu Arquivo", "Fica no alto da tela, com o Safari aberto."],
-      [SquarePlus, "Escolha Adicionar ao Dock", "O iziFood fica junto dos seus outros apps."],
+      [SquarePlus, "Escolha Adicionar ao Dock", `O ${NOME} fica junto dos seus outros apps.`],
     ];
     case "firefox": return [
-      [Compass, "Abra o iziFood no Chrome ou no Edge", "O Firefox do computador não instala apps de sites."],
+      [Compass, `Abra o ${NOME} no Chrome ou no Edge`, "O Firefox do computador não instala apps de sites."],
       [MonitorDown, "Clique no ícone de instalar", "Ele aparece no fim da barra de endereço."],
     ];
     default: return [
       [MonitorDown, "Clique no ícone de instalar", "Ele aparece no fim da barra de endereço, no Chrome e no Edge. Se já instalou, ali aparece Abrir no app."],
-      [Check, "Confirme em Instalar", "O iziFood abre numa janela só dele e fica junto dos seus outros programas."],
+      [Check, "Confirme em Instalar", `O ${NOME} abre numa janela só dele e fica junto dos seus outros programas.`],
     ];
   }
 }
@@ -53,7 +56,7 @@ function passos(para: Para): Passo[] {
 export function PassosInstalar({ para, aoFechar }: { para: Para; aoFechar: () => void }) {
   const [copiado, setCopiado] = useState(false);
   return (
-    <Janela espacada titulo="Instalar o app" aoFechar={aoFechar}>
+    <Janela espacada titulo={`Instalar o ${NOME}`} aoFechar={aoFechar}>
       <p>{MOTIVO[para]} É leve e não precisa de loja de apps.</p>
       <ol className="passos-instalar">
         {passos(para).map(([Icone, titulo, texto]) => (
@@ -80,6 +83,12 @@ function useInstalar(para: Para) {
   };
 }
 
+/** O painel no endereço antigo não instala nada: leva para o app novo. O iziFood daqui passa a ser só o de fazer pedidos. */
+function AbrirNovo({ para, classe }: { para: Para; classe: string }) {
+  return <Ir app={para} className={`botao ${classe}`} to="/painel" onClick={() => gravarAbreNoPainel(false)}>Abrir o {NOMES[para]}</Ir>;
+}
+const mudou = (para: Para) => PAINEL_ANTIGO && para !== "cliente";
+
 /** Flutua num canto, um pouco depois de a tela abrir. Quem fecha só vê de novo em duas semanas. */
 export function ConviteInstalar({ para }: { para: Para }) {
   const situacao = useInstalacao();
@@ -92,7 +101,7 @@ export function ConviteInstalar({ para }: { para: Para }) {
   }, []);
   return (
     <>
-      {hora && !fechado && podeConvidar(situacao) && (
+      {hora && !fechado && !mudou(para) && podeConvidar(situacao) && (
         <div className="convite-instalar">
           <button onClick={instalar}><Download aria-hidden /> Instalar o app</button>
           <button aria-label="Agora não" onClick={() => {
@@ -110,13 +119,25 @@ export function ConviteInstalar({ para }: { para: Para }) {
 export function CartaoInstalar({ para }: { para: Para }) {
   const situacao = useInstalacao();
   const { instalar, janela } = useInstalar(para);
+  if (mudou(para)) {
+    return (
+      <section className="cartao largo cartao-instalar">
+        <span><Smartphone aria-hidden /></span>
+        <div>
+          <h2>{para === "loja" ? "A loja" : "Quem entrega"} agora tem um app só seu</h2>
+          <p>Abra, entre com o mesmo e-mail e senha e instale. Depois, você pode apagar o ícone antigo.</p>
+        </div>
+        <AbrirNovo para={para} classe="principal" />
+      </section>
+    );
+  }
   if (situacao === "instalado") return null;
   return (
     <section className="cartao largo cartao-instalar">
       <span><Smartphone aria-hidden /></span>
       <div>
-        <h2>{situacao === "acabou" ? "App instalado" : "Tenha o iziFood no seu aparelho"}</h2>
-        <p>{situacao === "acabou" ? "Procure o ícone do iziFood junto dos seus outros apps." : MOTIVO[para]}</p>
+        <h2>{situacao === "acabou" ? "App instalado" : `Tenha o ${NOME} no seu aparelho`}</h2>
+        <p>{situacao === "acabou" ? `Procure o ícone do ${NOME} junto dos seus outros apps.` : MOTIVO[para]}</p>
       </div>
       {situacao !== "acabou" && <button className="botao principal" onClick={instalar}><Download /> Instalar o app</button>}
       {janela}
@@ -127,6 +148,7 @@ export function CartaoInstalar({ para }: { para: Para }) {
 /** No iPhone, aviso só chega com o app instalado. */
 export function InstalarParaAvisos({ para }: { para: Para }) {
   const { instalar, janela } = useInstalar(para);
+  if (mudou(para)) return null; // o aviso de que mudou já está na tela
   return (
     <div className="faixa">
       <Smartphone aria-hidden />
@@ -136,3 +158,12 @@ export function InstalarParaAvisos({ para }: { para: Para }) {
     </div>
   );
 }
+
+/** No alto do painel antigo, até a pessoa mudar. */
+export const AppMudou = ({ para }: { para: Para }) => mudou(para) && (
+  <div className="faixa">
+    <Smartphone aria-hidden />
+    <span>{para === "loja" ? "A loja" : "Quem entrega"} agora tem um app só seu.</span>
+    <AbrirNovo para={para} classe="secundario pequeno" />
+  </div>
+);

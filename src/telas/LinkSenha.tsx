@@ -1,6 +1,7 @@
 import { MessageCircle } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { BotaoAcao, Campo, Janela } from "../componentes/Base";
+import { enderecoDo } from "../lib/apps";
 import { supabase } from "../lib/supabase";
 
 /** Para quem esqueceu a senha: gera um link que a pessoa abre para criar outra. */
@@ -19,7 +20,7 @@ export function JanelaLinkSenha({ aoFechar }: { aoFechar: () => void }) {
     if (error || !data) {
       const corpo = await (error?.context as Response | undefined)?.json?.().catch(() => null);
       setErro(corpo?.erro ?? "Não deu certo agora. Confira sua internet e tente de novo.");
-    } else setLink(`${window.location.origin}/entrar/nova-senha#${data.codigo}`);
+    } else setLink(`${enderecoDo("cliente")}/entrar/nova-senha#${data.codigo}`);
     setOcupado(false);
   }
 

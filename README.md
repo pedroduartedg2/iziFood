@@ -102,6 +102,16 @@ As regras ficam em `supabase/migrations`. O app nunca escreve direto em `pedidos
 
 A hospedagem precisa devolver `index.html` para qualquer caminho. Para Vercel e Netlify isso já está configurado no repositório. O endereço oficial é `https://izifood.app`, ligado na Vercel e liberado no Supabase (Authentication > URL Configuration). `izifood.vercel.app` continua abrindo o mesmo app.
 
+São três apps no mesmo site, e o endereço diz qual é (`src/lib/apps.ts`):
+
+| Endereço | App | Manifesto |
+| --- | --- | --- |
+| `izifood.app` | iziFood, para quem pede | `public/manifest.webmanifest` |
+| `loja.izifood.app` | iziFood Loja | `public/loja.webmanifest` |
+| `entrega.izifood.app` | iziFood Entrega | `public/entrega.webmanifest` |
+
+Cada um é instalado separado, com nome, ícone, login e avisos próprios. Os três endereços ficam ligados ao mesmo projeto na Vercel, e os três entram em Redirect URLs no Supabase. No computador, use `localhost`, `loja.localhost` e `entrega.localhost`. Em qualquer outro endereço, tudo funciona junto, com o painel em `/painel`.
+
 O e-mail padrão do Supabase só chega para quem é da equipe do projeto. Para outras pessoas criarem conta, configure um SMTP próprio em Authentication ou, só para testar, desligue a confirmação de e-mail.
 
 ## Aprovar cadastros

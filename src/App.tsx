@@ -1,20 +1,25 @@
 import type { Session } from "@supabase/supabase-js";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { Carregando, TelaMarca } from "./componentes/Base";
+import { Ir } from "./componentes/Ir";
 import { gravarAbreNoPainel, gravarAcesso, gravarConvite, lerAcesso, lerConvite } from "./lib/aparelho";
-import { type Convite, textoDoConvite } from "./lib/convite";
+import { enderecoDo, ESTE_APP, NOMES, PAINEL_ANTIGO } from "./lib/apps";
+import { appDoConvite, type Convite, querCriar, textoDoConvite } from "./lib/convite";
 import { paraCentavos } from "./lib/formato";
-import { EH_IOS } from "./lib/instalar";
 import { chamar, supabase } from "./lib/supabase";
 import type { Acesso, Papel, Perfil } from "./lib/tipos";
 import { criarLoja } from "./lib/unidades";
+import { AbrirApp } from "./telas/AbrirApp";
 import { Admin } from "./telas/Admin";
 import { AceitarConvite } from "./telas/Convite";
 import { Entrar, NovaSenha } from "./telas/Entrar";
 import { ExcluirConta } from "./telas/ExcluirConta";
 import { FormPerfil } from "./telas/FormPerfil";
 import { Painel } from "./telas/Painel";
+
+const TIPO = { cliente: undefined, loja: "empresa", entregador: "entregador" } as const;
+const vizinho = ESTE_APP === "loja" ? "entregador" : "loja";
 
 /** Área da loja e do entregador. */
 export default function App({ admin = false }: { admin?: boolean }) {
@@ -85,14 +90,13 @@ export default function App({ admin = false }: { admin?: boolean }) {
   useEffect(() => {
     if (trabalha) gravarAbreNoPainel(true);
   }, [trabalha]);
-  // No iPhone, o app instalado não enxerga o que está guardado aqui: o começo dele precisa vir do manifesto.
+  // O convite se aceita no app em que a pessoa vai trabalhar.
+  const outroApp = convite && appDoConvite(convite) !== ESTE_APP && enderecoDo(appDoConvite(convite)) !== window.location.origin;
   useEffect(() => {
-    const manifesto = document.querySelector<HTMLLinkElement>("link[rel=manifest]");
-    if (!EH_IOS || !manifesto) return;
-    const antes = manifesto.href;
-    manifesto.href = "/painel.webmanifest";
-    return () => void (manifesto.href = antes);
-  }, []);
+    if (!outroApp) return;
+    gravarConvite("");
+    window.location.replace(`${enderecoDo(appDoConvite(convite))}/convite/${token}`);
+  }, [outroApp, convite, token]);
 
   const abrir = useCallback((id: string) => {
     gravarAcesso(id);
@@ -100,8 +104,9 @@ export default function App({ admin = false }: { admin?: boolean }) {
     window.scrollTo(0, 0);
   }, []);
 
-  if (sessao === undefined || convite === undefined) return <Carregando />;
+  if (sessao === undefined || convite === undefined || outroApp) return <Carregando />;
   if (recuperando && sessao) return <NovaSenha aoTerminar={() => setRecuperando(false)} />;
+  if (!sessao && !token && !admin && PAINEL_ANTIGO) return <AbrirApp criar={querCriar()} />;
   if (!sessao) return <Entrar aviso={convite ? textoDoConvite(convite) : undefined} />;
   if (admin) return <Admin usuario={sessao.user.id} />;
   if (!acessos) return <Carregando texto={falhou ? "Sem conexão. Tentando de novo..." : undefined} />;
@@ -135,11 +140,18 @@ export default function App({ admin = false }: { admin?: boolean }) {
     );
   }
 
-  const atual = acessos.find((a) => a.perfil.id === escolhido) ?? acessos[0];
+  const daqui = ESTE_APP === "cliente" ? acessos : acessos.filter((a) => (a.papel === "entregador") === (ESTE_APP === "entregador"));
+  const atual = daqui.find((a) => a.perfil.id === escolhido) ?? daqui[0];
+  if (!atual && PAINEL_ANTIGO) return <AbrirApp criar={querCriar()} />;
   if (!atual) {
     return (
       <TelaMarca>
-        <FormPerfil usuario={sessao.user.id} perfil={null} comCatalogo aoSalvar={async (perfil, dados) => {
+        {trabalha && (
+          <p className="faixa">
+            <span>Esta conta já usa o {NOMES[vizinho]}. Aqui, você cria {ESTE_APP === "loja" ? "uma loja" : "seu perfil de entregador"}.</span>
+          </p>
+        )}
+        <FormPerfil usuario={sessao.user.id} perfil={null} comCatalogo tipo={TIPO[ESTE_APP]} aoSalvar={async (perfil, dados) => {
           // Se o catálogo falhar, a loja já existe, e a aba Catálogo oferece criar de novo.
           const taxa = paraCentavos(String(dados.get("taxa") ?? ""));
           if (perfil.tipo === "empresa" && taxa !== null) {
@@ -148,7 +160,8 @@ export default function App({ admin = false }: { admin?: boolean }) {
           await carregar();
         }} />
         <div className="alternativas">
-          <Link className="botao texto" to="/">Só quero fazer pedidos</Link>
+          {ESTE_APP !== "cliente" && <Ir app={vizinho} className="botao texto" to="/painel">{ESTE_APP === "loja" ? "Faço entregas" : "Tenho uma loja"}</Ir>}
+          <Ir app="cliente" className="botao texto" to="/">Só quero fazer pedidos</Ir>
           <button className="botao texto" onClick={() => supabase.auth.signOut()}>Entrar com outra conta</button>
           <ExcluirConta usuario={sessao.user.id} />
         </div>
@@ -160,7 +173,7 @@ export default function App({ admin = false }: { admin?: boolean }) {
       key={atual.perfil.id}
       usuario={sessao.user.id}
       acesso={atual}
-      acessos={acessos}
+      acessos={daqui}
       abrir={abrir}
       recarregar={carregar}
     />

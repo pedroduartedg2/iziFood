@@ -1,3 +1,4 @@
+import { enderecoDo } from "./apps";
 import { chamar } from "./supabase";
 import type { Papel } from "./tipos";
 
@@ -11,10 +12,12 @@ export const textoDoConvite = (c: Convite) =>
     ? `${c.loja} convidou você para ser entregador fixo da loja.`
     : `${c.loja} convidou você para a equipe.`;
 
+export const appDoConvite = (c: Convite) => (c.papel === "entregador" ? "entregador" : "loja");
+
 /** Cria o link e abre o compartilhamento do celular. Devolve o link, para mostrar na tela. */
 export async function convidar(empresa: string, convite: Convite) {
   const token = await chamar<string>("criar_convite", { p_empresa_id: empresa, p_papel: convite.papel });
-  return `${window.location.origin}/convite/${token}`;
+  return `${enderecoDo(appDoConvite(convite))}/convite/${token}`;
 }
 
 /** Quem vem da página de divulgação já chega criando a conta certa: /painel?criar=loja ou ?criar=entregador. */
