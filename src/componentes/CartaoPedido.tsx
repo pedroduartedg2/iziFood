@@ -39,7 +39,11 @@ const Cobranca = ({ pedido }: { pedido: Pedido }) => {
   return <p className={cobrar ? "cobranca cobrar" : "cobranca"}>{texto}</p>;
 };
 
-function situacaoPix(p: Pedido, automatico: boolean) {
+function situacaoNoApp(p: Pedido, automatico: boolean) {
+  if (p.pagamento === "credito") {
+    if (p.pix_confirmado_em) return "Pago com cartão no app";
+    return p.confirmado_em ? "Esperando a pessoa pagar com cartão no app" : "Vai pagar com cartão no app quando você aceitar";
+  }
   if (p.pix_confirmado_em) return "Pix recebido";
   if (!p.confirmado_em) return "Vai pagar com Pix quando você aceitar";
   if (automatico && !p.pix_informado_em) return "Esperando o Pix. O iziFood confirma sozinho quando cair";
@@ -84,8 +88,8 @@ export function CartaoLoja(props: { pedido: Pedido; online: Online | null; pixAu
       {cliente.desconto_centavos > 0 && (
         <p className="cobranca">Cupom {cliente.cupom}, {reais(cliente.desconto_centavos)} de desconto já no total</p>
       )}
-      {p.pagamento === "pix" && p.origem !== "balcao"
-        ? <p className={p.pix_informado_em && !p.pix_confirmado_em ? "cobranca cobrar" : "cobranca"}>{situacaoPix(p, props.pixAutomatico)}</p>
+      {(p.pagamento === "pix" || p.pagamento === "credito") && p.origem !== "balcao"
+        ? <p className={p.pix_informado_em && !p.pix_confirmado_em ? "cobranca cobrar" : "cobranca"}>{situacaoNoApp(p, props.pixAutomatico)}</p>
         : <Cobranca pedido={p} />}
       <div className="pessoa">
         <div>

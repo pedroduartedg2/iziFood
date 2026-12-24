@@ -6,6 +6,8 @@ import { supabase } from "./supabase";
 export interface ContaMp {
   conta: string;
   ligada_em: string;
+  /** Aceita cartão de crédito no app. */
+  credito: boolean;
 }
 
 /** Função pix. Lança um Error com a mensagem em português que ela devolve. */
@@ -16,7 +18,7 @@ export async function chamarPix<T>(corpo: Record<string, unknown>): Promise<T> {
   const { erro } = (await error.context.json().catch(() => ({}))) as { erro?: string };
   throw new Recusa(erro ?? "Não deu certo agora. Tente de novo em instantes.");
 }
-class Recusa extends Error {}
+export class Recusa extends Error {}
 
 /** manual: o Pix automático não está disponível agora, e quem recebe confere no próprio banco. */
 export type Situacao = "carregando" | "esperando" | "manual" | "paga" | "fechada";

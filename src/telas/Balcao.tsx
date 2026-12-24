@@ -15,7 +15,7 @@ import type { Catalogo } from "../lib/useCatalogo";
 import { useLargo } from "../lib/useLargo";
 import { QrCode } from "./cliente/PagarPix";
 
-type Forma = Exclude<Pagamento, "pago">;
+type Forma = Exclude<Pagamento, "pago" | "credito">;
 type Recado = { titulo: string; corpo?: string };
 // Sem pagamento marcado de saída: no fim do dia, o caixa depende desta escolha.
 const EM_BRANCO = { nome: "", forma: "" as Forma | "depois" | "", recebido: "" };

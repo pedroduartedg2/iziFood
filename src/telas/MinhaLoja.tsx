@@ -92,7 +92,7 @@ export function MinhaLoja(props: {
                 .filter(([qual]) => dono || qual !== "pix")
                 .flatMap(([qual, titulo, resumo]) => [
                   linha(qual, titulo, resumo),
-                  qual === "pix" && (temMp || contaMp) && linha("mercado-pago", "Pix automático",
+                  qual === "pix" && (temMp || contaMp) && linha("mercado-pago", "Pix automático e cartão",
                     contaMp ? "Ligado. O pedido é confirmado sozinho" : "Pare de conferir o banco a cada pedido"),
                 ])}
               {loja && linha("cupons", "Cupons de desconto", "Crie um código para divulgar")}

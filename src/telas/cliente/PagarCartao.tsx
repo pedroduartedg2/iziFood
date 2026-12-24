@@ -1,0 +1,151 @@
+import { Lock } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { BotaoAcao } from "../../componentes/Base";
+import { abrirFormulario, type Brick, type DadosDoCartao, textoDaRecusa, useCartao } from "../../lib/cartao";
+import { reais } from "../../lib/formato";
+import { chamar, supabase } from "../../lib/supabase";
+import type { Acompanhamento } from "../../lib/tipos";
+
+/** O cartão é digitado no formulário do Mercado Pago, que fica dentro desta página. */
+export function PagarCartao({ token, pedido, cartao, aoMudar }: {
+  token: string;
+  pedido: Acompanhamento;
+  cartao: NonNullable<Acompanhamento["cartao"]>;
+  aoMudar: () => Promise<void>;
+}) {
+  const { situacao, codigo, motivo, pagar, conferir } = useCartao(token);
+  const [erro, setErro] = useState("");
+  const acabou = situacao === "paga" || situacao === "fechada";
+  useEffect(() => {
+    if (acabou) void aoMudar();
+  }, [acabou, aoMudar]);
+
+  if (situacao === "carregando" || acabou) {
+    return <p role="status">{acabou ? "Atualizando..." : "Abrindo o pagamento..."}</p>;
+  }
+  if (situacao === "analise") {
+    return (
+      <div className="pix">
+        <p className="valor">{reais(pedido.total_centavos)}</p>
+        <p className="esperando" role="status">O banco está analisando o pagamento. Quando responder, esta tela muda sozinha.</p>
+      </div>
+    );
+  }
+  if (situacao === "verificar" && codigo) {
+    return (
+      <div className="pix">
+        <p>O seu banco pediu uma confirmação. Siga os passos abaixo para terminar.</p>
+        <Confirmacao endereco={codigo} aoTerminar={conferir} />
+        <OutroJeito token={token} pedido={pedido} cartao={cartao} aoMudar={aoMudar} />
+      </div>
+    );
+  }
+  const podeDigitar = situacao === "pronto" && cartao.chave;
+  const recado = erro || (motivo && textoDaRecusa(motivo));
+  return (
+    <div className="pix">
+      <p className="valor">{reais(pedido.total_centavos)}</p>
+      {podeDigitar ? (
+        <>
+          {recado && <p className="erro" role="alert">{recado}</p>}
+          <Digitar key={cartao.chave} chave={cartao.chave!} centavos={pedido.total_centavos} aoEnviar={async (dados) => {
+            setErro("");
+            await pagar(dados).catch((e: Error) => {
+              setErro(e.message);
+              void conferir(); // a cobrança pode ter saído antes de a conexão cair
+            });
+          }} />
+        </>
+      ) : (
+        <p className="faixa" role="status">
+          {situacao === "limite" ? "Já foram muitas tentativas com cartão neste pedido." : "A loja não está recebendo cartão pelo app agora."} Escolha outro jeito de pagar.
+        </p>
+      )}
+      <OutroJeito token={token} pedido={pedido} cartao={cartao} aoMudar={aoMudar} aberto={!podeDigitar || Boolean(recado)} />
+    </div>
+  );
+}
+
+function Digitar({ chave, centavos, aoEnviar }: { chave: string; centavos: number; aoEnviar: (dados: DadosDoCartao) => Promise<void> }) {
+  const [estado, setEstado] = useState<"abrindo" | "aberto" | "falhou">("abrindo");
+  const [vez, setVez] = useState(0);
+  const enviar = useRef(aoEnviar);
+  useEffect(() => void (enviar.current = aoEnviar));
+
+  useEffect(() => {
+    let brick: Brick | undefined;
+    let saiu = false;
+    setEstado("abrindo");
+    const falhar = () => !saiu && setEstado("falhou");
+    // Quem entrou na conta não digita o e-mail de novo.
+    supabase.auth.getSession().then(({ data }) => abrirFormulario({
+      onde: "cartao-mp", chave, centavos, email: data.session?.user.email,
+      aoAbrir: () => !saiu && setEstado("aberto"),
+      aoFalhar: falhar,
+      // O formulário só serve uma vez: depois da resposta, abre outro limpo.
+      aoEnviar: async (dados) => {
+        await enviar.current(dados);
+        if (!saiu) setVez((v) => v + 1);
+      },
+    })).then((b) => (saiu ? b.unmount() : void (brick = b)), falhar);
+    return () => {
+      saiu = true;
+      brick?.unmount();
+    };
+  }, [chave, centavos, vez]);
+
+  return (
+    <>
+      {estado === "abrindo" && <p className="esperando" role="status">Abrindo o formulário do cartão...</p>}
+      {estado === "falhou" && (
+        <>
+          <p className="erro" role="alert">O formulário do cartão não abriu.</p>
+          <button className="botao secundario" onClick={() => setVez((v) => v + 1)}>Tentar de novo</button>
+        </>
+      )}
+      <div id="cartao-mp" hidden={estado === "falhou"} />
+      <small className="seguro"><Lock aria-hidden /> Crédito, à vista. O número do cartão vai direto para o Mercado Pago. A loja e o iziFood não veem.</small>
+    </>
+  );
+}
+
+/** A página do banco. Ela avisa quando a pessoa termina. */
+function Confirmacao({ endereco, aoTerminar }: { endereco: string; aoTerminar: () => Promise<void> }) {
+  useEffect(() => {
+    const ouvir = (e: MessageEvent) => {
+      if ((e.data as { status?: string } | null)?.status === "COMPLETE") void aoTerminar();
+    };
+    window.addEventListener("message", ouvir);
+    return () => window.removeEventListener("message", ouvir);
+  }, [aoTerminar]);
+  return <iframe className="confirmacao" src={endereco} title="Confirmação do banco" />;
+}
+
+function OutroJeito({ token, pedido, cartao, aoMudar, aberto = false }: {
+  token: string;
+  pedido: Acompanhamento;
+  cartao: NonNullable<Acompanhamento["cartao"]>;
+  aoMudar: () => Promise<void>;
+  aberto?: boolean;
+}) {
+  const [erro, setErro] = useState("");
+  const trocar = (p_pagamento: "pix" | "cartao") => async () => {
+    setErro("");
+    try {
+      await chamar("trocar_pagamento", { p_token: token, p_pagamento });
+    } catch (e) {
+      setErro((e as Error).message);
+    }
+    await aoMudar();
+  };
+  return (
+    <details open={aberto || undefined}>
+      <summary>Pagar de outro jeito</summary>
+      <div className="acoes">
+        {erro && <p className="erro" role="alert">{erro}</p>}
+        {cartao.tem_pix && <BotaoAcao classe="secundario" acao={trocar("pix")}>Pagar com Pix</BotaoAcao>}
+        <BotaoAcao classe="secundario" acao={trocar("cartao")}>Passar o cartão na {pedido.retirada ? "loja" : "entrega"}</BotaoAcao>
+      </div>
+    </details>
+  );
+}

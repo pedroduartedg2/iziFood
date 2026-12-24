@@ -10,23 +10,54 @@ export function JanelaMercadoPago(props: { loja: Loja; conta: ContaMp | null; ao
   const { loja, conta } = props;
   const [erro, setErro] = useState("");
   const [saindo, setSaindo] = useState(false);
+  const [cartao, setCartao] = useState(false);
   const tentar = async (acao: () => Promise<void>) => {
     setErro("");
     await acao().catch((e: Error) => setErro(e.message));
   };
 
+  const ligarCartao = (p_ligar: boolean) => tentar(async () => {
+    await chamar("ligar_credito", { p_empresa_id: loja.id, p_ligar });
+    await props.aoMudar();
+    setCartao(false);
+  });
+
+  if (cartao) {
+    return (
+      <Janela espacada titulo="Cartão de crédito no app" aoFechar={props.aoFechar}>
+        <p>O cliente paga à vista, no app, depois que você aceita o pedido. Antes de ligar, saiba:</p>
+        <ul className="lista-simples">
+          <li><b>Tem taxa.</b> Quem cobra é o Mercado Pago, em cada venda, e no cartão ela costuma ser maior que no Pix. A taxa e o prazo para receber estão no app deles.</li>
+          <li><b>O cliente pode contestar a compra no banco.</b> O valor fica preso até a decisão, e você pode ter que devolver. Guarde a prova da entrega.</li>
+          <li><b>O banco pode pedir uma confirmação ao cliente.</b> Isso ajuda a proteger você de cartão roubado.</li>
+          <li>Se você cancelar um pedido pago, o valor volta para o cartão do cliente.</li>
+          <li>A sua maquininha continua valendo na entrega.</li>
+        </ul>
+        {erro && <p className="erro" role="alert">{erro}</p>}
+        <div className="acoes">
+          <BotaoAcao classe="principal" acao={() => ligarCartao(true)}>Entendi, ligar o cartão</BotaoAcao>
+          <button className="botao texto" onClick={() => setCartao(false)}>Agora não</button>
+        </div>
+      </Janela>
+    );
+  }
   return (
-    <Janela espacada titulo="Pix automático" aoFechar={props.aoFechar}>
+    <Janela espacada titulo="Pix automático e cartão" aoFechar={props.aoFechar}>
       {conta ? (
         <>
           <p><b>Ligado na conta nº {conta.conta} do Mercado Pago</b></p>
           <p>O pedido é confirmado sozinho quando o Pix cai. Se você cancelar um pedido pago, o valor volta para o cliente.</p>
+          <p><b>Cartão de crédito no app: {conta.credito ? "ligado" : "desligado"}</b></p>
+          {conta.credito
+            ? <BotaoAcao classe="secundario" acao={() => ligarCartao(false)}>Desligar o cartão</BotaoAcao>
+            : <button className="botao principal" onClick={() => { setErro(""); setCartao(true); }}>Aceitar cartão no app</button>}
         </>
       ) : (
         <>
           <p>Ligue sua conta do Mercado Pago e pare de conferir o banco. Quando o Pix cai, o pedido é confirmado sozinho.</p>
           <ul className="lista-simples">
             <li>O dinheiro cai direto na sua conta do Mercado Pago.</li>
+            <li>Depois de ligar, você escolhe se também aceita cartão de crédito no app.</li>
             <li>O Mercado Pago cobra uma taxa por Pix recebido. Confira o valor no app deles.</li>
             <li>Sua conta lá precisa ter uma chave Pix cadastrada.</li>
             <li>Se você cancelar um pedido pago, o valor volta sozinho para o cliente.</li>
@@ -39,7 +70,7 @@ export function JanelaMercadoPago(props: { loja: Loja; conta: ContaMp | null; ao
           <BotaoAcao classe="secundario" acao={() => tentar(async () => {
             await chamar("desligar_mercado_pago", { p_empresa_id: loja.id });
             await props.aoMudar();
-          })}>Desligar</BotaoAcao>
+          })}>Desligar tudo</BotaoAcao>
         ) : loja.chave_pix ? (
           <button className="botao principal" disabled={saindo} onClick={() => {
             setSaindo(true);
@@ -55,7 +86,7 @@ export function JanelaMercadoPago(props: { loja: Loja; conta: ContaMp | null; ao
 }
 
 const FINS: Record<string, [string, string]> = {
-  ligado: ["Pix automático ligado", "A partir do próximo pedido, o pagamento é confirmado sozinho."],
+  ligado: ["Pix automático ligado", "A partir do próximo pedido, o pagamento é confirmado sozinho. Se quiser aceitar cartão no app, ligue em Loja, Pix automático e cartão."],
   aberto: ["Espere o Pix aberto", "Tem cliente pagando na conta que estava ligada. Tente trocar daqui a pouco."],
 };
 
@@ -63,7 +94,7 @@ const FINS: Record<string, [string, string]> = {
 export function VoltaMercadoPago() {
   const [dados] = useSearchParams();
   const [titulo, texto] = FINS[dados.get("fim") ?? ""]
-    ?? ["Não ligou desta vez", "Volte em Loja, Pix automático, e tente de novo."];
+    ?? ["Não ligou desta vez", "Volte em Loja, Pix automático e cartão, e tente de novo."];
   return (
     <TelaMarca>
       <h1>{titulo}</h1>

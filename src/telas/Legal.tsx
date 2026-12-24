@@ -73,9 +73,10 @@ export function Termos() {
         )],
         ["Pagamento do pedido", (
           <ul>
-            <li>Você paga direto à loja por Pix, ou na entrega com cartão ou dinheiro. O dinheiro não passa pelo iziFood.</li>
+            <li>Você paga direto à loja: por Pix, com cartão de crédito no app, se ela aceitar, ou na entrega com cartão ou dinheiro. O dinheiro não passa pelo iziFood.</li>
             <li>No Pix, a loja confere o pagamento antes de seguir com o pedido. Se ela ligou o Mercado Pago, a confirmação é automática. Confira o nome de quem recebe antes de pagar.</li>
-            <li>Se um pedido já pago for cancelado, quem devolve o valor é a loja. Com o Mercado Pago, a devolução é pedida na hora, e o app avisa se ela não der certo.</li>
+            <li>No cartão pelo app, a cobrança é à vista e sai depois que a loja aceita. Quem processa é o Mercado Pago, e o seu banco pode pedir uma confirmação.</li>
+            <li>Se um pedido já pago for cancelado, quem devolve o valor é a loja. Com o Mercado Pago, a devolução é pedida na hora, e o app avisa se ela não der certo. No cartão, o valor pode aparecer só na próxima fatura.</li>
           </ul>
         )],
         ["Para lojas", (
@@ -194,7 +195,7 @@ export function Privacidade() {
         )],
         ["O que não coletamos", (
           <p>
-            Não acompanhamos onde você está, não guardamos dados de cartão e não usamos rastreadores nem anúncios.
+            Não acompanhamos onde você está, não recebemos nem guardamos o número do seu cartão, e não usamos rastreadores nem anúncios.
           </p>
         )],
         ["Para que usamos", (
@@ -222,7 +223,7 @@ export function Privacidade() {
             <ul>
               <li><b>Supabase:</b> banco de dados, login, fotos e a CNH de quem entrega, com servidores em São Paulo.</li>
               <li><b>Vercel:</b> hospedagem do app e cidade aproximada do acesso.</li>
-              <li><b>Mercado Pago:</b> só nas lojas que ligaram a conta, para gerar e confirmar o Pix. Recebe o número e o valor do pedido. Seu nome, celular e endereço não são enviados. As faturas das lojas também são pagas por ele, e vão só o mês e o valor.</li>
+              <li><b>Mercado Pago:</b> só nas lojas que ligaram a conta, para cobrar e confirmar o pagamento. Recebe o número e o valor do pedido. Seu nome, celular e endereço não são enviados. Se você pagar com cartão pelo app, digita os dados num formulário deles, que também recebe seu e-mail, seu CPF e dados do navegador, para evitar fraude. O número do cartão vai direto para eles. O e-mail e o CPF passam pelo nosso servidor só para a cobrança, sem ficar guardados. As faturas das lojas também são pagas por ele, e vão só o mês e o valor.</li>
               <li><b>Apple, Google, Mozilla e Microsoft:</b> entrega das notificações, conforme o seu navegador. O conteúdo vai criptografado.</li>
               <li><b>Google Maps e WhatsApp:</b> só quando alguém toca para abrir a rota ou a conversa.</li>
             </ul>

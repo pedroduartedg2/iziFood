@@ -14,7 +14,7 @@ import { chamar } from "../../lib/supabase";
 import type { Cardapio } from "../../lib/tipos";
 import { podePedir, textoFechada } from "./PaginaLoja";
 
-type Pagar = "pix" | "cartao" | "dinheiro";
+type Pagar = "pix" | "credito" | "cartao" | "dinheiro";
 /** "Hoje", "Amanhã" ou "Sex, 25/12". */
 const nomeDoDia = (dia: string) => {
   const nome = marcado(`${dia}T12:00`).slice(0, -", 12:00".length);
@@ -279,10 +279,12 @@ export function Sacola(props: {
       )}
       <Escolha rotulo={porEtapas ? "Forma de pagamento" : "Como vai pagar?"} valor={pagamento} aoMudar={setPagamento} opcoes={[
         ...(loja.aceita_pix ? ([["pix", "Pix"]] as const) : []),
+        ...(loja.aceita_credito ? ([["credito", "Cartão no app"]] as const) : []),
         ["cartao", retirada ? "Cartão na loja" : "Cartão na entrega"],
         ["dinheiro", "Dinheiro"],
       ]} />
       {pagamento === "pix" && <small>Você paga quando a loja aceitar o pedido.</small>}
+      {pagamento === "credito" && <small>Crédito, à vista. Você coloca o cartão quando a loja aceitar o pedido.</small>}
       {pagamento === "dinheiro" && (
         <CampoDinheiro rotulo="Precisa de troco para quanto?" nome="troco" obrigatorio={false} vazio="Não preciso" />
       )}

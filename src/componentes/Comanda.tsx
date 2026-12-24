@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { gravarImpressos, lerImpressos } from "../lib/aparelho";
 import { formatarTelefone, marcado, reais } from "../lib/formato";
-import { paraDepois, type Pedido } from "../lib/tipos";
+import { faltaPagar, paraDepois, type Pedido } from "../lib/tipos";
 import { cobranca } from "./CartaoPedido";
 
 /** Guarda o pedido escolhido e abre a janela de impressão do aparelho quando a comanda já está na página. */
@@ -25,7 +25,7 @@ export function useImpressao() {
 
 const emPreparo = (p: Pedido) =>
   p.confirmado_em !== null && ["recebido", "buscando", "aceito", "na_loja"].includes(p.status) &&
-  (p.pagamento !== "pix" || p.pix_confirmado_em !== null) && !paraDepois(p);
+  !faltaPagar(p) && !paraDepois(p);
 
 /** Ao ligar, o que já está na cozinha não sai de novo. */
 export const marcarImpressos = (pedidos: Pedido[]) =>
@@ -47,7 +47,6 @@ export function useImpressaoAutomatica(ligada: boolean, pedidos: Pedido[] | null
 export function Comanda({ pedido: p }: { pedido: Pedido }) {
   const { cliente } = p;
   if (!cliente) return null;
-  const faltaPix = p.pagamento === "pix" && !p.pix_confirmado_em;
   return createPortal(
     <section className="comanda">
       <header>
@@ -62,7 +61,7 @@ export function Comanda({ pedido: p }: { pedido: Pedido }) {
         {p.origem !== "balcao" && <p><b>{cliente.nome}</b>{cliente.telefone && <><br />{formatarTelefone(cliente.telefone)}</>}</p>}
         {!p.retirada && <p>{cliente.endereco}{cliente.complemento && <><br /><b>{cliente.complemento}</b></>}</p>}
         {cliente.desconto_centavos > 0 && <p>Cupom {cliente.cupom}: - {reais(cliente.desconto_centavos)}</p>}
-        <p><b>Total {reais(cliente.valor_centavos)}</b><br />{faltaPix ? "Pix ainda não recebido" : cobranca(p).texto}</p>
+        <p><b>Total {reais(cliente.valor_centavos)}</b><br />{faltaPagar(p) ? `${p.pagamento === "pix" ? "Pix" : "Cartão"} ainda não recebido` : cobranca(p).texto}</p>
       </footer>
     </section>,
     document.body,

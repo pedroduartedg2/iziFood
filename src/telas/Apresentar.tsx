@@ -20,14 +20,14 @@ const ROTEIRO: [string, string][] = [
   ["Sua página", "A loja também aparece na lista do iziFood da cidade, mas o link é só dela. O cardápio da tela é de exemplo."],
   ["O pedido", "Se puder, faça um pedido de verdade em uma loja de teste e deixe a pessoa ouvir o celular tocar. No iPhone, o aviso só chega com o iziFood na Tela de Início."],
   ["A entrega", "Seja claro: a oferta de entregadores depende de quantos já se cadastraram na cidade. Com poucos, comece pelos da própria loja. A loja paga o entregador direto."],
-  ["O dinheiro", "O Pix que se confirma sozinho precisa de uma conta no Mercado Pago. Sem ela, a loja confere no banco e toca em Recebi o Pix. Cartão pelo app ainda não."],
+  ["O dinheiro", "O Pix que se confirma sozinho precisa de uma conta no Mercado Pago. Sem ela, a loja confere no banco e toca em Recebi o Pix. O cartão no app usa a mesma conta, tem taxa do Mercado Pago e fica desligado até o dono ligar."],
   ["Tudo junto", "Mostre só o que combina com o que a pessoa contou. Teste a impressora dela antes de prometer a comanda."],
   ["A conta", "Coloque os números que a loja falar, não os que você acha. Se der “ainda não compensa”, mostre assim mesmo: isso dá confiança. Não prometa pedido a mais."],
   ["O preço", "Diga o valor com calma e espere a reação antes de explicar mais."],
   ["Começar", "Crie a conta no celular do dono, não no seu. Cadastre um produto com foto antes de ir embora e combine o dia de voltar."],
 ];
 const PERGUNTAS: [string, string][] = [
-  ["Aceita cartão?", "Sim, na maquininha da loja, na entrega ou no balcão. Pelo app ainda não."],
+  ["Aceita cartão?", "Sim, na maquininha da loja, na entrega ou no balcão. Se ligar o Mercado Pago, também crédito à vista pelo app. Avise que tem taxa e que o cliente pode contestar a compra no banco."],
   ["Quem paga o entregador?", "A loja, direto para ele. O app mostra o valor antes do aceite, e o iziFood não desconta nada."],
   ["Preciso baixar na loja de apps?", "Não. Abre no navegador e pode ir para a Tela de Início do celular."],
   ["Emite nota fiscal?", "Ainda não. A loja continua emitindo por onde já emite."],

@@ -5,7 +5,7 @@ import { Avatar } from "../../componentes/Avatar";
 import { BotaoAcao, Carregando, LinksLegais, Marca, Vazio } from "../../componentes/Base";
 import { Media } from "../../componentes/Estrelas";
 import { ConviteInstalar } from "../../componentes/Instalar";
-import { etapas, faltaPix, mensagem } from "../../lib/acompanhamento";
+import { etapas, faltaPagar, mensagem } from "../../lib/acompanhamento";
 import { gravarPremio, gravarSacola, lerPedidos } from "../../lib/aparelho";
 import { useTema } from "../../lib/cores";
 import { dia, linkMapa, linkWhatsApp, marcado, quando, reais } from "../../lib/formato";
@@ -15,6 +15,7 @@ import { type Acompanhamento, finalizado, ROTULO_VEICULO } from "../../lib/tipos
 import { Avaliar } from "./Avaliar";
 import { AvisosDoPedido } from "./AvisosDoPedido";
 import { NavCliente } from "./NavCliente";
+import { PagarCartao } from "./PagarCartao";
 import { PagarPix, PagarPixAutomatico } from "./PagarPix";
 
 const INTERVALO = 10_000;
@@ -82,7 +83,7 @@ export function Acompanhar() {
 
   const { texto } = mensagem(pedido);
   const { nomes, feitas } = etapas(pedido);
-  const pagando = faltaPix(pedido) && pedido.pix;
+  const pagando = faltaPagar(pedido) && pedido.pix;
   const dadosDoPix = pagando && {
     pix: pagando, centavos: pedido.total_centavos, referencia: `PEDIDO${pedido.numero}`,
     informado: pedido.pix_informado, aoInformar: () => agir("informar_pix"),
@@ -127,7 +128,8 @@ export function Acompanhar() {
           {dadosDoPix && (pagando.automatico
             ? <PagarPixAutomatico alvo={{ token }} centavos={dadosDoPix.centavos} manual={<PagarPix {...dadosDoPix} />} aoPagar={atualizar} />
             : <PagarPix {...dadosDoPix} />)}
-          {!interrompido && !(pagando && !pedido.pix_informado) && (
+          {pedido.cartao && <PagarCartao token={token} pedido={pedido} cartao={pedido.cartao} aoMudar={atualizar} />}
+          {!interrompido && !(pagando && !pedido.pix_informado) && !pedido.cartao && (
             <ol className="etapas">
               {nomes.map((etapa, i) => (
                 <li key={etapa} className={i < feitas ? "feita" : ""} aria-current={i === feitas - 1 ? "step" : undefined}>
@@ -193,6 +195,7 @@ export function Acompanhar() {
           </dl>
           <p>
             {pedido.pagamento === "pix" ? (pedido.pix_confirmado ? "Pago com Pix" : "Pagamento com Pix")
+              : pedido.pagamento === "credito" ? (pedido.pix_confirmado ? "Pago com cartão no app" : "Pagamento com cartão no app")
               : `Pagar na ${pedido.retirada ? "loja" : "entrega"} com ${pedido.pagamento === "dinheiro" ? "dinheiro" : "cartão"}`}
             {pedido.troco_centavos && `, troco para ${reais(pedido.troco_centavos)}`}.
           </p>

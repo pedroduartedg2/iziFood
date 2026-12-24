@@ -1,0 +1,162 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { chamarPix, Recusa } from "./mercadoPago";
+
+/**
+ * pronto: pode digitar o cartão. verificar: o banco pediu uma confirmação. analise: esperando a resposta.
+ * limite: tentativas demais. indisponivel: a loja não recebe cartão agora.
+ */
+type Situacao = "carregando" | "pronto" | "verificar" | "analise" | "limite" | "indisponivel" | "paga" | "fechada";
+interface Estado {
+  situacao: Situacao;
+  /** Endereço da confirmação do banco. */
+  codigo?: string;
+  motivo?: string | null;
+}
+
+export interface DadosDoCartao {
+  token: string;
+  bandeira: string;
+  email: string;
+  documento?: { type: string; number: string };
+  aparelho?: string;
+}
+
+const MOTIVOS: [RegExp, string][] = [
+  [/insufficient|amount_limit/, "O cartão não tem limite para este valor."],
+  [/bad_filled|invalid_card_token/, "Algum dado do cartão não confere. Revise e tente de novo."],
+  [/call_for_authorize/, "O banco quer confirmar com você. Autorize no app do banco e tente de novo."],
+  [/card_disabled/, "Este cartão está bloqueado. Fale com o banco ou use outro."],
+  [/3ds|challenge|expired/, "A confirmação do banco não foi concluída. Tente de novo."],
+];
+export const textoDaRecusa = (motivo: string) =>
+  MOTIVOS.find(([regra]) => regra.test(motivo))?.[1] ?? "O banco não aprovou este cartão. Tente outro ou pague de outro jeito.";
+
+/** Acompanha o pagamento de um pedido no cartão, do formulário até a resposta. */
+export function useCartao(token: string) {
+  const [estado, setEstado] = useState<Estado>({ situacao: "carregando" });
+  const ocupado = useRef(false);
+
+  const conferir = useCallback(async () => {
+    if (ocupado.current) return;
+    ocupado.current = true;
+    try {
+      setEstado(await chamarPix<Estado>({ acao: "cartao", token }));
+    } catch (e) {
+      // Sem internet, a próxima volta tenta de novo.
+      if (e instanceof Recusa) setEstado((antes) => (antes.situacao === "carregando" ? { situacao: "indisponivel" } : antes));
+    } finally {
+      ocupado.current = false;
+    }
+  }, [token]);
+
+  /** Lança um Error se os dados não chegaram lá. */
+  const pagar = useCallback(async (cartao: DadosDoCartao) => {
+    ocupado.current = true;
+    try {
+      setEstado(await chamarPix<Estado>({ acao: "cartao", token, cartao }));
+    } finally {
+      ocupado.current = false;
+    }
+  }, [token]);
+
+  const { situacao } = estado;
+  const andando = situacao === "carregando" || situacao === "verificar" || situacao === "analise";
+  useEffect(() => {
+    if (!andando) return;
+    const seVisivel = () => document.visibilityState === "visible" && void conferir();
+    seVisivel();
+    const relogio = setInterval(seVisivel, situacao === "carregando" ? 2_000 : 5_000);
+    // Quem volta do app do banco quer a resposta na hora.
+    document.addEventListener("visibilitychange", seVisivel);
+    return () => {
+      clearInterval(relogio);
+      document.removeEventListener("visibilitychange", seVisivel);
+    };
+  }, [andando, situacao, conferir]);
+
+  return { ...estado, pagar, conferir };
+}
+
+// --------------------------------------------------------------- formulário do Mercado Pago (Card Payment Brick)
+
+interface Formulario {
+  token: string;
+  payment_method_id: string;
+  payer: { email?: string; identification?: { type?: string; number?: string } };
+}
+export interface Brick {
+  unmount: () => void;
+}
+interface MercadoPago {
+  bricks: () => { create: (tipo: "cardPayment", id: string, ajustes: object) => Promise<Brick> };
+}
+declare global {
+  interface Window {
+    MercadoPago?: new (chave: string, opcoes: { locale: string }) => MercadoPago;
+    MP_DEVICE_SESSION_ID?: string;
+  }
+}
+
+let script: Promise<void> | null = null;
+/** Só entra na página de quem vai pagar com cartão. */
+function carregarScript() {
+  script ??= new Promise<void>((pronto, falhou) => {
+    const novo = document.createElement("script");
+    novo.src = "https://sdk.mercadopago.com/js/v2";
+    novo.onload = () => pronto();
+    novo.onerror = () => {
+      novo.remove();
+      script = null;
+      falhou(new Error("O formulário do cartão não abriu."));
+    };
+    document.head.append(novo);
+  });
+  return script;
+}
+
+export async function abrirFormulario(p: {
+  /** id do elemento onde o formulário entra. */
+  onde: string;
+  chave: string;
+  centavos: number;
+  email?: string;
+  aoAbrir: () => void;
+  aoFalhar: () => void;
+  aoEnviar: (dados: DadosDoCartao) => Promise<void>;
+}): Promise<Brick> {
+  await carregarScript();
+  const cor = (nome: string) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
+  return new window.MercadoPago!(p.chave, { locale: "pt-BR" }).bricks().create("cardPayment", p.onde, {
+    initialization: { amount: p.centavos / 100, payer: p.email ? { email: p.email } : undefined },
+    customization: {
+      paymentMethods: { minInstallments: 1, maxInstallments: 1, types: { excluded: ["debit_card", "prepaid_card"] } },
+      visual: {
+        hideFormTitle: true,
+        texts: { formSubmit: "Pagar" },
+        style: {
+          customVariables: {
+            textPrimaryColor: cor("--tinta"), textSecondaryColor: cor("--cinza"),
+            formBackgroundColor: "#ffffff", inputBackgroundColor: "#ffffff",
+            baseColor: cor("--limao"), baseColorFirstVariant: cor("--limao-forte"), baseColorSecondVariant: cor("--limao-forte"),
+            buttonTextColor: cor("--sobre-limao"), outlinePrimaryColor: cor("--marca"), outlineSecondaryColor: cor("--borda"),
+            errorColor: cor("--erro"), borderRadiusSmall: "10px", borderRadiusMedium: "10px", borderRadiusLarge: "14px", formPadding: "0px",
+          },
+        },
+      },
+    },
+    callbacks: {
+      onReady: p.aoAbrir,
+      onError: (erro: { type?: string; message?: string }) => {
+        if (erro.type === "critical") p.aoFalhar();
+      },
+      onSubmit: ({ token, payment_method_id, payer }: Formulario) => {
+        const { type, number } = payer.identification ?? {};
+        return p.aoEnviar({
+          token, bandeira: payment_method_id, email: payer.email ?? p.email ?? "",
+          documento: type && number ? { type, number } : undefined,
+          aparelho: window.MP_DEVICE_SESSION_ID,
+        });
+      },
+    },
+  });
+}

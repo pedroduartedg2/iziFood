@@ -43,7 +43,7 @@ const DUVIDAS: [string, ReactNode][] = [
   ["Trabalho sem equipe. Serve para mim?", "Serve. Um celular basta para receber, preparar e acompanhar tudo. Gerente e atendente são opcionais."],
   ["Já tenho motoboy. Preciso usar os do iziFood?", "Não. Você pode levar os pedidos, chamar só os seus entregadores ou chamar quem estiver online na cidade."],
   ["Tem entregador na minha cidade?", "Depende de quantos já se cadastraram aí. Se ainda forem poucos, comece com os seus. É só enviar um convite pelo app."],
-  ["Como o dinheiro chega para mim?", "O Pix cai direto na sua chave. Cartão passa na sua maquininha, na entrega ou no balcão. O iziFood não segura o seu dinheiro. Se você ligar o Pix automático, que confirma o pagamento sozinho, o Mercado Pago cobra a taxa dele por Pix recebido."],
+  ["Como o dinheiro chega para mim?", "O Pix cai direto na sua chave. Cartão passa na sua maquininha, na entrega ou no balcão. O iziFood não segura o seu dinheiro. Se quiser o Pix que se confirma sozinho ou o cartão de crédito no app, você liga a sua conta do Mercado Pago, e ele cobra a taxa dele por venda."],
   ["O iziFood emite nota fiscal?", "Ainda não. Você continua emitindo por onde já emite, e baixa a planilha de vendas do mês para o contador."],
   ["E se eu quiser sair?", "Você exclui a conta pelo próprio app. Se houver fatura em aberto, ela continua valendo."],
 ];

@@ -12,7 +12,7 @@ import { ehHoje, linkMapa, quando, reais } from "../lib/formato";
 import { registrarAparelho, situacaoNotificacao, tocar } from "../lib/notificacoes";
 import type { ContaMp } from "../lib/mercadoPago";
 import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
-import { type Acesso, type Conta, type Fixo, finalizado, paraDepois, type Pedido, type Plano, ROTULO_PAPEL } from "../lib/tipos";
+import { type Acesso, type Conta, faltaPagar, type Fixo, finalizado, paraDepois, type Pedido, type Plano, ROTULO_PAPEL } from "../lib/tipos";
 import { useCatalogo } from "../lib/useCatalogo";
 import { useDados } from "../lib/useDados";
 import { Balcao, type Cobranca, CobrarPix, Receber } from "./Balcao";
@@ -235,14 +235,14 @@ export function Painel(props: {
     const cancelamento = cancelar(
       "Cancelar pedido",
       `Cancelar o pedido nº ${p.numero}?`,
-      p.pix_automatico ? `O Pix de ${valor} volta sozinho para quem pagou.`
+      p.pix_automatico ? `${p.pagamento === "credito" ? "O valor" : "O Pix"} de ${valor} volta sozinho para quem pagou.`
         : balcao ? (p.pago_em ? `Lembre de devolver ${valor}.` : "Ele sai da lista e não conta nas vendas.")
         : p.pix_confirmado_em
-        ? `Lembre de devolver o Pix de ${valor} para ${p.cliente?.nome}.`
+        ? `Lembre de devolver ${p.pagamento === "credito" ? "o valor" : "o Pix"} de ${valor} para ${p.cliente?.nome}.`
         : p.entregador_nome ? `${p.entregador_nome} será avisado na hora.` : "O cliente é avisado na hora.",
     );
     const recebido = p.status === "recebido";
-    const faltaPix = p.pagamento === "pix" && !p.pix_confirmado_em;
+    const falta = faltaPagar(p);
     const depois = marcados.includes(p);
     const todosDaCidade = (
       <BotaoAcao classe="secundario" acao={() => executar("chamar_entregador", id)}>
@@ -263,7 +263,7 @@ export function Painel(props: {
     );
     return (
       <>
-        {recebido && faltaPix && (
+        {recebido && falta && p.pagamento === "pix" && (
           <button className={contaMp && !p.pix_informado_em ? "botao secundario" : "botao principal"} onClick={() =>
             setConfirmacao({
               titulo: `O Pix de ${valor} caiu na sua conta?`,
@@ -274,10 +274,10 @@ export function Painel(props: {
             Recebi o Pix
           </button>
         )}
-        {depois && !faltaPix && (
+        {depois && !falta && (
           <BotaoAcao classe="secundario" acao={() => executar("preparar_agora", id)}>Preparar agora</BotaoAcao>
         )}
-        {p.retirada && !faltaPix && !depois && (p.pronto ? (
+        {p.retirada && !falta && !depois && (p.pronto ? (
           <button className="botao principal" onClick={() => {
             if (balcao && !p.pago_em) return setRecebendo(p);
             const { texto, cobrar } = cobranca(p);
@@ -291,7 +291,7 @@ export function Painel(props: {
             {balcao && !p.pago_em ? "Receber e entregar" : "Cliente retirou"}
           </button>
         ) : <BotaoAcao classe="principal" acao={() => executar("marcar_pronto", id)}>Pronto para retirar</BotaoAcao>)}
-        {recebido && !faltaPix && !p.retirada && !depois && (
+        {recebido && !falta && !p.retirada && !depois && (
           lojaLeva ? (
             <>
               {levar}
@@ -360,7 +360,7 @@ export function Painel(props: {
 
   /** No computador cada etapa é uma coluna. No celular viram uma lista só, na mesma ordem. */
   function quadro(itens: Pedido[]) {
-    const novo = (p: Pedido) => !p.confirmado_em || (p.pagamento === "pix" && !p.pix_confirmado_em);
+    const novo = (p: Pedido) => !p.confirmado_em || faltaPagar(p);
     const saindo = (p: Pedido) => p.pronto || p.status === "coletado";
     return (
       <div className="quadro">

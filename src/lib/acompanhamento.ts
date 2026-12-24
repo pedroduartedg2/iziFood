@@ -1,12 +1,15 @@
 import type { Acompanhamento } from "./tipos";
 
-export const faltaPix = (p: Acompanhamento) =>
-  p.pagamento === "pix" && p.status === "recebido" && p.confirmado && !p.pix_confirmado;
+/** Pix ou cartão no app: a loja aceitou, e falta a pessoa pagar. */
+export const faltaPagar = (p: Acompanhamento) =>
+  (p.pagamento === "pix" || p.pagamento === "credito") && p.status === "recebido" && p.confirmado && !p.pix_confirmado;
 
 /** O que o cliente lê em cada momento. */
 export function mensagem(p: Acompanhamento): { titulo: string; texto: string } {
   const entregador = p.entregador_nome || (p.entrega_propria ? p.loja_nome : "O entregador");
-  if (faltaPix(p)) {
+  const cartao = p.pagamento === "credito";
+  if (faltaPagar(p)) {
+    if (cartao) return { titulo: "Pedido aceito, falta pagar", texto: "Assim que o cartão for aprovado, a loja começa a preparar." };
     return p.pix_informado
       ? { titulo: "Conferindo seu Pix", texto: `${p.loja_nome} foi avisada e confirma assim que cair.` }
       : { titulo: "Pedido aceito, falta o Pix", texto: "Pague para a loja começar a preparar." };
@@ -34,10 +37,12 @@ export function mensagem(p: Acompanhamento): { titulo: string; texto: string } {
       return { titulo: "Não conseguimos entregar", texto: "Fale com a loja para resolver." };
     case "cancelado":
       if (p.pix_automatico) {
-        return { titulo: "Pedido cancelado", texto: "O Pix volta sozinho para a sua conta." };
+        return { titulo: "Pedido cancelado", texto: cartao
+          ? "O valor volta sozinho para o seu cartão. Pode aparecer só na próxima fatura."
+          : "O Pix volta sozinho para a sua conta." };
       }
       if (p.pix_confirmado || p.pix_informado) {
-        return { titulo: "Pedido cancelado", texto: "Fale com a loja para receber o Pix de volta." };
+        return { titulo: "Pedido cancelado", texto: `Fale com a loja para receber o ${cartao ? "valor" : "Pix"} de volta.` };
       }
       return p.confirmado
         ? { titulo: "Pedido cancelado", texto: "Se tiver dúvida, fale com a loja." }
@@ -47,13 +52,14 @@ export function mensagem(p: Acompanhamento): { titulo: string; texto: string } {
 
 /** Etapas do pedido e quantas já aconteceram. */
 export function etapas(p: Acompanhamento) {
-  const pix = p.pagamento === "pix";
+  const pix = p.pagamento === "pix" || p.pagamento === "credito";
+  const pago = p.pagamento === "credito" ? "Cartão aprovado" : "Pix recebido";
   if (p.retirada) {
-    const nomes = ["Pedido enviado", "Loja aceitou", ...(pix ? ["Pix recebido"] : []), "Pronto para buscar", "Retirado"];
+    const nomes = ["Pedido enviado", "Loja aceitou", ...(pix ? [pago] : []), "Pronto para buscar", "Retirado"];
     const feitas = p.status === "entregue" ? nomes.length : p.pronto ? nomes.length - 1 : !p.confirmado ? 1 : p.pix_confirmado ? 3 : 2;
     return { nomes, feitas };
   }
-  const nomes = ["Pedido enviado", "Loja aceitou", ...(pix ? ["Pix recebido"] : []), ...(p.entrega_propria ? [] : ["Entregador a caminho da loja"]), "Saiu para entrega", "Entregue"];
+  const nomes = ["Pedido enviado", "Loja aceitou", ...(pix ? [pago] : []), ...(p.entrega_propria ? [] : ["Entregador a caminho da loja"]), "Saiu para entrega", "Entregue"];
   const antes = pix ? 1 : 0;
   const feitas =
     p.status === "entregue" ? nomes.length

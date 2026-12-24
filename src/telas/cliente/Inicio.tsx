@@ -120,7 +120,7 @@ export function Inicio() {
 function SeusPedidos() {
   const { pedidos } = useArea();
   const repetir = useRepetir();
-  if (!pedidos) return <div className="esperando" role="status"><span className="so-leitor">Carregando seus pedidos</span></div>;
+  if (!pedidos) return <div className="vazio-pulsa" role="status"><span className="so-leitor">Carregando seus pedidos</span></div>;
   const andando = pedidos.filter((p) => !finalizado(p.status));
   const feitos = paraRepetir(pedidos);
   // Vêm do mais novo para o mais antigo: vale a primeira vez que cada loja aparece.

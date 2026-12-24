@@ -10,7 +10,8 @@ export type Status =
   | "cancelado";
 
 export type Veiculo = "moto" | "bicicleta" | "carro" | "a_pe";
-export type Pagamento = "pago" | "dinheiro" | "cartao" | "pix";
+/** cartao: na maquininha, ao receber. credito: no app, pelo Mercado Pago. */
+export type Pagamento = "pago" | "dinheiro" | "cartao" | "pix" | "credito";
 
 /** Tamanho, adicional ou bairro: um nome e um preço. */
 export interface Opcao {
@@ -126,6 +127,7 @@ export interface Pedido {
   /** null enquanto a loja não aceita um pedido do catálogo. */
   confirmado_em: string | null;
   pix_informado_em: string | null;
+  /** Vale também para o cartão no app. */
   pix_confirmado_em: string | null;
   /** O Mercado Pago confirmou, e o valor volta sozinho se o pedido for cancelado. */
   pix_automatico: boolean;
@@ -206,12 +208,15 @@ export const ROTULO_STATUS: Record<Status, string> = {
 /** Aceito e com hora marcada: ainda não é para preparar. */
 export const paraDepois = (p: Pedido) => p.status === "recebido" && p.confirmado_em !== null && p.agendado_para !== null && !p.lembrado_em;
 
+/** Vai pagar pelo app, e o pagamento ainda não caiu. */
+export const faltaPagar = (p: Pedido) => (p.pagamento === "pix" || p.pagamento === "credito") && !p.pix_confirmado_em;
+
 /** O que a loja lê no cartão: "recebido" muda de sentido conforme o pedido. */
 export function rotuloParaLoja(p: Pedido) {
   if (p.status === "aceito") return "Entregador a caminho";
   if (p.status !== "recebido") return ROTULO_STATUS[p.status];
   if (!p.confirmado_em) return "Pedido novo";
-  if (p.pagamento === "pix" && !p.pix_confirmado_em) return "Esperando o Pix";
+  if (faltaPagar(p)) return p.pagamento === "pix" ? "Esperando o Pix" : "Esperando o cartão";
   if (paraDepois(p)) return "Marcado";
   return p.retirada && p.pronto ? "Pronto para retirar" : "Em preparo";
 }
@@ -311,6 +316,8 @@ export interface Cardapio extends Omit<Loja, "id" | "chave_pix" | "fidelidade_pe
   fidelidade: { pedidos: number; porcento: number } | null;
   avaliacao: MediaPublica;
   aceita_pix: boolean;
+  /** Cartão de crédito no app. */
+  aceita_credito: boolean;
   tem_cupom: boolean;
   /** Só vem quando a loja aceita retirada. */
   endereco: string | null;
@@ -367,6 +374,8 @@ export interface Acompanhamento {
   pix_confirmado: boolean;
   /** Só vem quando é hora de pagar. */
   pix: { chave: string; nome: string; cidade: string; automatico: boolean } | null;
+  /** Idem, para o cartão no app. chave null: a loja desligou, e a pessoa paga de outro jeito. */
+  cartao: { chave: string | null; tem_pix: boolean } | null;
   /** Pago pelo Mercado Pago: se o pedido for cancelado, o valor volta sozinho. */
   pix_automatico: boolean;
   itens: {

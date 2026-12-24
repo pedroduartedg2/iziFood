@@ -19,7 +19,7 @@ interface Linha {
 }
 
 const ORIGEM = { catalogo: "Link da loja", balcao: "Balcão", manual: "Anotado" };
-const PAGAMENTO: Record<Pagamento, string> = { pago: "Pago antes", dinheiro: "Dinheiro", cartao: "Cartão", pix: "Pix" };
+const PAGAMENTO: Record<Pagamento, string> = { pago: "Pago antes", dinheiro: "Dinheiro", cartao: "Cartão", pix: "Pix", credito: "Cartão no app" };
 const COLUNAS = [
   "Data", "Hora", "Pedido", "Origem", "Tipo", "Pagamento", "Produtos", "Desconto", "Taxa de entrega", "Total", "Comissão iziFood",
 ];

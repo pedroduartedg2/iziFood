@@ -1,4 +1,4 @@
-// Tudo que fala com o Mercado Pago passa por aqui. As regras e o estado ficam no banco (migrations pix_automatico e fatura_automatica).
+// Tudo que fala com o Mercado Pago passa por aqui. As regras e o estado ficam no banco (migrations pix_automatico, fatura_automatica e cartao_no_app).
 // GET com ?code: a loja voltou da autorização. POST com x-signature: aviso do Mercado Pago.
 // POST com x-segredo: o banco. Outros POST: o app, com { acao }.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -54,28 +54,57 @@ interface Cobranca {
   fechar: boolean;
   /** O pedido foi cancelado: o que caiu volta para quem pagou. */
   devolver: boolean;
+  /** Cartão de crédito. O resto é Pix. */
+  credito: boolean;
+  loja_nome: string | null;
+  criada_em: string;
+}
+/** O que o formulário do Mercado Pago entrega no navegador. O número do cartão nunca passa por aqui, e nada disto é guardado. */
+interface Cartao {
+  token: string;
+  bandeira: string;
+  email: string;
+  documento?: { type: string; number: string };
+  /** Identifica o navegador para a análise de fraude deles. */
+  aparelho?: string;
 }
 interface Ordem {
   id: string;
   status: string;
   status_detail: string;
-  transactions?: { payments?: { date_of_expiration?: string; payment_method?: { qr_code?: string } }[] };
+  external_reference?: string;
+  transactions?: {
+    payments?: {
+      status?: string;
+      status_detail?: string;
+      date_of_expiration?: string;
+      payment_method?: { qr_code?: string; transaction_security?: { url?: string } };
+    }[];
+  };
 }
 
 /** O Mercado Pago entendeu o pedido e disse não. Tentar igual de novo não adianta. */
 class Recusado extends Error {
-  constructor(readonly status: number, texto: string) {
+  constructor(readonly status: number, readonly texto: string) {
     super(`Mercado Pago ${status}: ${texto.slice(0, 300)}`);
   }
 }
 
-async function mercadoPago<T>(caminho: string, opcoes: { acesso?: string; chave?: string; corpo?: unknown } = {}): Promise<T> {
+interface Opcoes {
+  acesso?: string;
+  /** Repetir com a mesma chave não cobra de novo. */
+  chave?: string;
+  corpo?: unknown;
+  aparelho?: string;
+}
+async function mercadoPago<T>(caminho: string, opcoes: Opcoes = {}): Promise<T> {
   const resposta = await fetch(MERCADO_PAGO + caminho, {
     method: opcoes.chave || opcoes.corpo ? "POST" : "GET",
     headers: {
       "content-type": "application/json",
       ...(opcoes.acesso && { authorization: `Bearer ${opcoes.acesso}` }),
       ...(opcoes.chave && { "x-idempotency-key": opcoes.chave }),
+      ...(opcoes.aparelho && { "x-meli-session-id": opcoes.aparelho }),
     },
     body: opcoes.corpo ? JSON.stringify(opcoes.corpo) : undefined,
     signal: AbortSignal.timeout(10_000),
@@ -90,9 +119,9 @@ async function mercadoPago<T>(caminho: string, opcoes: { acesso?: string; chave?
 }
 
 /** Conversa em nome de quem recebe. Se o acesso não vale mais, a ligação da loja cai e o dono é avisado. */
-async function comoConta<T>(c: Cobranca, conta: Conta, caminho: string, chave?: string, corpo?: unknown): Promise<T> {
+async function comoConta<T>(c: Cobranca, conta: Conta, caminho: string, opcoes: Opcoes = {}): Promise<T> {
   try {
-    return await mercadoPago<T>(caminho, { acesso: conta.acesso.access_token, chave, corpo });
+    return await mercadoPago<T>(caminho, { acesso: conta.acesso.access_token, ...opcoes });
   } catch (erro) {
     if (erro instanceof Recusado && erro.status === 401 && !c.fatura) {
       await rpc("mp_conta_caiu", { p_loja: c.loja, p_mp_usuario: c.mp_usuario });
@@ -119,8 +148,26 @@ function situacaoDa(o: Ordem): string | null {
   return o.status === "action_required" ? "esperando" : null;
 }
 
+/** No cartão, o banco pode aprovar na hora, recusar, pedir uma confirmação da pessoa ou deixar em análise. */
+function situacaoDoCartao(o: Ordem): string | null {
+  if (["failed", "expired"].includes(o.status) || /expired/.test(o.status_detail)) return "recusada";
+  if (["processing", "in_review", "created"].includes(o.status)) return "esperando";
+  return situacaoDa(o);
+}
+
 async function registrar(c: Cobranca, o: Ordem) {
   const pagamento = o.transactions?.payments?.[0];
+  if (c.credito) {
+    const situacao = situacaoDoCartao(o);
+    if (!situacao) return null;
+    const confirmar = pagamento?.payment_method?.transaction_security?.url;
+    await rpc("mp_resultado", {
+      p_id: c.id, p_situacao: situacao, p_mp_id: o.id,
+      p_codigo: o.status === "action_required" && confirmar?.startsWith("https://") ? confirmar : null,
+      p_motivo: situacao === "recusada" ? (pagamento?.status_detail ?? o.status_detail) : null,
+    });
+    return situacao;
+  }
   const codigo = pagamento?.payment_method?.qr_code ?? null;
   const situacao = situacaoDa(o);
   if (!situacao || (situacao === "esperando" && !codigo && !c.mp_id)) return null;
@@ -137,7 +184,7 @@ async function criar(id: string): Promise<boolean> {
     const conta = await contaDa(c);
     if (!conta) throw new Error("Conta desligada no meio do caminho");
     const valor = (c.centavos / 100).toFixed(2);
-    let ordem = await comoConta<Ordem>(c, conta, "/v1/orders", c.id, {
+    let ordem = await comoConta<Ordem>(c, conta, "/v1/orders", { chave: c.id, corpo: {
       type: "online",
       processing_mode: "automatic",
       external_reference: c.id,
@@ -148,7 +195,7 @@ async function criar(id: string): Promise<boolean> {
       transactions: {
         payments: [{ amount: valor, payment_method: { id: "pix", type: "bank_transfer" }, expiration_time: c.fatura ? "P1D" : "PT1H" }],
       },
-    });
+    } });
     // Eles podem criar primeiro e montar o código um instante depois.
     for (let i = 0; !(await registrar(c, ordem)); i++) {
       if (i === 4) throw new Error(`Sem código: ${ordem.status} ${ordem.status_detail}`);
@@ -169,16 +216,97 @@ async function criar(id: string): Promise<boolean> {
   return true;
 }
 
+/** Na fatura do cartão aparece o nome da loja: compra que a pessoa reconhece não vira contestação. */
+const nomeNaFatura = (loja: string | null) =>
+  (loja ?? "").normalize("NFD").replace(/[^A-Za-z0-9 ]/g, "").replace(/ +/g, " ").trim().slice(0, 13).trim() || "iziFood";
+
+async function criarNoCartao(id: string, cartao: Cartao) {
+  const c = await rpc<Cobranca>("mp_cobranca", { p_id: id });
+  const conta = await contaDa(c);
+  if (!conta) return void (await rpc("mp_resultado", { p_id: id, p_situacao: "cancelada" }));
+  const valor = (c.centavos / 100).toFixed(2);
+  const enviar = () => comoConta<Ordem>(c, conta, "/v1/orders", {
+    chave: c.id,
+    aparelho: cartao.aparelho,
+    corpo: {
+      type: "online",
+      processing_mode: "automatic",
+      capture_mode: "automatic_async",
+      external_reference: c.id,
+      description: `Pedido ${c.numero}`,
+      total_amount: valor,
+      payer: { email: cartao.email, ...(cartao.documento && { identification: cartao.documento }) },
+      // Se a compra parecer arriscada, o banco confirma com a pessoa. Confirmada, a fraude deixa de ser da loja.
+      config: { online: { transaction_security: { validation: "on_fraud_risk", liability_shift: "required" } } },
+      transactions: {
+        payments: [{
+          amount: valor,
+          payment_method: {
+            id: cartao.bandeira, type: "credit_card", token: cartao.token, installments: 1, statement_descriptor: nomeNaFatura(c.loja_nome),
+          },
+        }],
+      },
+    },
+  });
+  try {
+    // Caiu a conexão: a mesma chave traz a resposta da primeira vez, sem cobrar de novo.
+    const ordem = await enviar().catch((erro) => {
+      if (erro instanceof Recusado) throw erro;
+      return enviar();
+    });
+    await registrar(c, ordem);
+  } catch (erro) {
+    if (!(erro instanceof Recusado)) return void console.error("cartão sem resposta", id, erro); // acertar pergunta depois
+    // 402: a cobrança existe, e o cartão não passou.
+    const ordem = erro.status === 402 ? ordemRecusada(erro.texto) ?? (await procurar(c, conta).catch(() => null)) : null;
+    if (ordem && (await registrar(c, ordem))) return;
+    if (erro.status !== 402) console.error("cartão", id, erro);
+    await rpc("mp_resultado", { p_id: id, p_situacao: erro.status === 401 ? "cancelada" : "recusada" });
+  }
+  if ((await rpc<Cobranca>("mp_cobranca", { p_id: id })).fechar) await acertar(id);
+}
+
+function ordemRecusada(texto: string): Ordem | null {
+  try {
+    const { data } = JSON.parse(texto) as { data?: Ordem };
+    return data?.id && data.status ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A resposta se perdeu: procura pela nossa referência. */
+async function procurar(c: Cobranca, conta: Conta): Promise<Ordem | null> {
+  const criada = new Date(c.criada_em).getTime();
+  const busca = new URLSearchParams({
+    begin_date: new Date(criada - 3600_000).toISOString(),
+    end_date: new Date(criada + 86400_000).toISOString(),
+    external_reference: c.id,
+  });
+  const { data } = await comoConta<{ data?: Ordem[] }>(c, conta, `/v1/orders?${busca}`);
+  return data?.find((o) => o.external_reference === c.id) ?? null;
+}
+
 /** Deixa a cobrança igual ao que aconteceu: confere, fecha o que sobrou aberto e devolve o que não era para receber. */
 async function acertar(id: string) {
   const c = await rpc<Cobranca | null>("mp_cobranca", { p_id: id });
-  if (!c?.mp_id) return;
+  if (!c || (!c.mp_id && !c.credito)) return;
   const conta = await contaDa(c);
   if (!conta) {
     // Sem acesso não dá para perguntar. Encerra só o que já não muda mais.
     if (c.situacao === "paga" && c.devolver) await rpc("mp_resultado", { p_id: id, p_situacao: "nao_devolvida" });
     else if (c.vencida) await rpc("mp_resultado", { p_id: id, p_situacao: "vencida" });
+    else if (!c.mp_id) await rpc("mp_resultado", { p_id: id, p_situacao: "cancelada" });
     return;
+  }
+  if (!c.mp_id) {
+    const achada = await procurar(c, conta);
+    // Dois minutos depois de criada e ninguém conhece: a cobrança não chegou lá.
+    if (!achada) {
+      if (Date.now() - new Date(c.criada_em).getTime() < 120_000) return;
+      return void (await rpc("mp_resultado", { p_id: id, p_situacao: "cancelada" }));
+    }
+    c.mp_id = achada.id;
   }
   const caminho = `/v1/orders/${c.mp_id}`;
   let ordem: Ordem;
@@ -191,16 +319,18 @@ async function acertar(id: string) {
   }
   if (ordem.status === "action_required" && (c.fechar || c.vencida)) {
     try {
-      ordem = await comoConta<Ordem>(c, conta, `${caminho}/cancel`, `${c.id}-cancelar`);
-    } catch (erro) {
-      if (!(erro instanceof Recusado)) throw erro;
+      ordem = await comoConta<Ordem>(c, conta, `${caminho}/cancel`, { chave: `${c.id}-cancelar` });
+    } catch {
       ordem = await comoConta<Ordem>(c, conta, caminho); // pagou no último segundo
     }
+  }
+  if (ordem.status === "charged_back" || ordem.transactions?.payments?.[0]?.status === "charged_back") {
+    return void (await rpc("mp_contestada", { p_id: id }));
   }
   const situacao = await registrar(c, ordem);
   if (situacao !== "paga" || !c.devolver) return;
   try {
-    await comoConta(c, conta, `${caminho}/refund`, `${c.id}-devolver`);
+    await comoConta(c, conta, `${caminho}/refund`, { chave: `${c.id}-devolver` });
     await rpc("mp_resultado", { p_id: id, p_situacao: "devolvida" });
   } catch (erro) {
     console.error("devolver", c.id, erro);
@@ -239,7 +369,7 @@ async function linkParaLigar(estado: string) {
 }
 
 async function guardarAcesso(loja: string, corpo: Record<string, string>) {
-  const r = await mercadoPago<Acesso & { user_id: number; expires_in: number }>("/oauth/token", {
+  const r = await mercadoPago<Acesso & { user_id: number; expires_in: number; public_key?: string }>("/oauth/token", {
     corpo: { client_id: env("MP_CLIENT_ID"), client_secret: env("MP_CLIENT_SECRET"), ...corpo },
   });
   return rpc<boolean>("mp_guardar_conta", {
@@ -247,6 +377,7 @@ async function guardarAcesso(loja: string, corpo: Record<string, string>) {
     p_mp_usuario: String(r.user_id),
     p_acesso: { access_token: r.access_token, refresh_token: r.refresh_token },
     p_vence_em: new Date(Date.now() + r.expires_in * 1000).toISOString(),
+    p_chave_publica: r.public_key ?? null,
   });
 }
 
@@ -314,13 +445,26 @@ interface Resposta {
   id?: string;
   situacao: string;
   codigo?: string;
+  motivo?: string;
   criar?: boolean;
   conferir?: boolean;
 }
 
+function lerCartao(x: unknown): Cartao | null {
+  const c = x as Partial<Cartao> | null;
+  const texto = (v: unknown, regra: RegExp) => typeof v === "string" && regra.test(v);
+  if (!c || !texto(c.token, /^[\w-]{8,100}$/) || !texto(c.bandeira, /^[a-z_]{2,30}$/) || !texto(c.email, /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/)) return null;
+  const { type, number } = c.documento ?? {};
+  return {
+    token: c.token!, bandeira: c.bandeira!, email: c.email!.slice(0, 200),
+    ...(texto(type, /^[A-Z]{2,10}$/) && texto(number, /^[0-9A-Z]{5,20}$/) && { documento: { type: type!, number: number! } }),
+    ...(texto(c.aparelho, /^[\w:.-]{5,200}$/) && { aparelho: c.aparelho }),
+  };
+}
+
 async function pedidoDoApp(req: Request) {
   const corpo = (await req.json().catch(() => ({}))) as {
-    acao?: string; empresa?: string; token?: string; pedido?: string; fatura?: string;
+    acao?: string; empresa?: string; token?: string; pedido?: string; fatura?: string; cartao?: unknown;
   };
   if (corpo.acao === "estado") return responder(200, { disponivel: configurado(), faturas: Boolean(Deno.env.get("MP_ACCESS_TOKEN")) });
   if (!configurado()) return responder(503, { erro: "O Pix automático ainda não está disponível." });
@@ -340,6 +484,20 @@ async function pedidoDoApp(req: Request) {
   if (corpo.acao === "ligar") {
     const { data, recusa } = await comoPessoa<string>("ligar_mercado_pago", { p_empresa_id: corpo.empresa });
     return recusa ?? responder(200, { url: await linkParaLigar(data!) });
+  }
+  if (corpo.acao === "cartao") {
+    const cartao = corpo.cartao ? lerCartao(corpo.cartao) : null;
+    if (corpo.cartao && !cartao) return responder(400, { erro: "Confira os dados do cartão e tente de novo." });
+    const ver = (criar: boolean) => comoPessoa<Resposta>("pedir_cobranca_cartao", { p_token: corpo.token ?? null, p_criar: criar });
+    let r = await ver(Boolean(cartao));
+    if (r.data?.conferir) {
+      await acertar(r.data.id!).catch((erro) => console.error("conferir", erro));
+      r = await ver(false);
+    } else if (r.data?.criar) {
+      await criarNoCartao(r.data.id!, cartao!);
+      r = await ver(false);
+    }
+    return r.recusa ?? responder(200, { situacao: r.data!.situacao, codigo: r.data!.codigo, motivo: r.data!.motivo });
   }
   if (corpo.acao !== "cobrar") return responder(400, { erro: "Pedido inválido." });
 

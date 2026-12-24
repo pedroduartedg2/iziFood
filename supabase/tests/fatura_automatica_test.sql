@@ -68,9 +68,9 @@ select entrar('0a');
 select is(pedir_cobranca_fatura(fat()) ->> 'criar', 'true', 'o dono pede, e a função cria');
 select is(pedir_cobranca_fatura(fat()) ->> 'criar', 'false', 'sem criar duas vezes');
 reset role;
-select is(mp_cobranca((cob()).id) - 'id' - 'loja', jsonb_build_object('mp_id', null, 'situacao', 'criando', 'centavos', 11990,
+select is(mp_cobranca((cob()).id) - 'id' - 'loja' - 'criada_em', jsonb_build_object('mp_id', null, 'situacao', 'criando', 'centavos', 11990,
   'mp_usuario', 'izifood', 'numero', null, 'fatura', (select to_char(mes, 'MM/YYYY') from faturas), 'vencida', null,
-  'fechar', false, 'devolver', false), 'a função recebe o que precisa');
+  'fechar', false, 'devolver', false, 'credito', false, 'loja_nome', null), 'a função recebe o que precisa');
 select is(privado.tem_cobranca_aberta(i('a1')), false, 'fatura aberta não prende a conta da loja');
 select mp_resultado((cob()).id, 'esperando', 'ORD1', 'codigo-1', now() + interval '1 day');
 select entrar('0a');

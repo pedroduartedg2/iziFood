@@ -125,6 +125,7 @@ export function Apresentacao(props: { visita: Visita; precos: Tabela | null; aoS
           <div><dt>Pix na sua chave</dt><dd>O cliente recebe o código com o valor certo. Você confere e confirma.</dd></div>
           <div><dt>Pix que se confirma sozinho</dt><dd>Ligue a sua conta do Mercado Pago. Ele cobra a taxa dele por Pix recebido.</dd></div>
           <div><dt>Cartão e dinheiro</dt><dd>Na sua maquininha ou na mão, na entrega ou no balcão.</dd></div>
+          <div><dt>Cartão de crédito no app</dt><dd>Se você quiser, com a mesma conta do Mercado Pago, que cobra a taxa dele por venda.</dd></div>
         </dl>
       </>
     )],

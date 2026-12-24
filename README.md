@@ -32,7 +32,7 @@ Pedido do catálogo espera a loja aceitar ou recusar. Até lá, o cliente pode c
 
 Quem pediu pode ligar os avisos na página do pedido, sem conta, e recebe o andamento com o app fechado. O aparelho sai do banco quando o pedido termina.
 
-No Pix, o cliente recebe o código com o valor pronto quando a loja aceita, e o dinheiro cai direto na chave da loja. A loja confere no banco dela e toca em "Recebi o Pix". Só depois disso pode chamar o entregador. Se a loja ligar a conta dela do Mercado Pago, o pagamento se confirma sozinho e volta para o cliente quando um pedido pago é cancelado. Veja [Pix automático](#pix-automático).
+No Pix, o cliente recebe o código com o valor pronto quando a loja aceita, e o dinheiro cai direto na chave da loja. A loja confere no banco dela e toca em "Recebi o Pix". Só depois disso pode chamar o entregador. Se a loja ligar a conta dela do Mercado Pago, o pagamento se confirma sozinho e volta para o cliente quando um pedido pago é cancelado. Veja [Pix automático e cartão](#pix-automático-e-cartão).
 
 A entrega só aparece para os entregadores quando a loja toca em "Pronto, chamar entregador". Assim ninguém fica esperando na porta. O entregador pode desistir até a coleta (avisa a loja e chama outros).
 
@@ -70,7 +70,7 @@ Em `/admin`, na aba Cobrança, você define comissão, mensalidade ou as duas. T
 - A comissão é sobre os produtos de pedidos do catálogo entregues ou retirados, já com o desconto do cupom. Taxa de entrega e pedidos registrados à mão ou no balcão não entram.
 - Loja nova tem um período grátis, contado da aprovação. A mensalidade começa no primeiro mês inteiro depois dele.
 - A fatura fecha sozinha no dia 1º. O dono é avisado ao fechar, 3 dias antes, no dia do vencimento e no último dia da tolerância.
-- Com o segredo `MP_ACCESS_TOKEN` (veja Pix automático), a loja paga por Pix no painel, o dinheiro cai na sua conta do Mercado Pago e a fatura fica paga sozinha. Sem ele, a loja paga na sua chave Pix e toca em "Já paguei", e você confirma.
+- Com o segredo `MP_ACCESS_TOKEN` (veja Pix automático e cartão), a loja paga por Pix no painel, o dinheiro cai na sua conta do Mercado Pago e a fatura fica paga sozinha. Sem ele, a loja paga na sua chave Pix e toca em "Já paguei", e você confirma.
 - Passado o vencimento mais a tolerância, o catálogo da loja fecha até ela pagar.
 - Dá para combinar um preço diferente com uma loja, em Cadastros.
 
@@ -157,9 +157,9 @@ A resposta "não autorizado" nessa chamada é esperada. Os segredos nascem no se
 
 No iPhone, notificação só funciona com o app adicionado à Tela de Início (iOS 16.4 ou mais novo).
 
-## Pix automático
+## Pix automático e cartão
 
-Opcional. Cada loja liga a própria conta do Mercado Pago em Loja > Pix automático, e o dinheiro cai direto nela. Sem isso, o Pix continua conferido à mão, na chave da loja. O ajuste só aparece depois destes passos, feitos uma vez por quem opera o iziFood:
+Opcional. Cada loja liga a própria conta do Mercado Pago em Loja > Pix automático e cartão, e o dinheiro cai direto nela. Sem isso, o Pix continua conferido à mão, na chave da loja. O ajuste só aparece depois destes passos, feitos uma vez por quem opera o iziFood:
 
 1. Em https://www.mercadopago.com.br/developers/panel/app, crie uma aplicação com Checkout Transparente e a API de Orders.
 2. Nos detalhes da aplicação, coloque `https://SEU-PROJETO.supabase.co/functions/v1/pix` em URLs de redirecionamento e ligue o PKCE.
@@ -170,6 +170,12 @@ Opcional. Cada loja liga a própria conta do Mercado Pago em Loja > Pix automát
 A função `pix` é a única que fala com o Mercado Pago. Ela precisa ficar sem verificação de JWT, porque recebe os avisos dele, e confere a assinatura de cada um. O acesso de cada loja fica no Vault e é renovado sozinho. A cada 5 minutos o banco confere cobranças abertas e devoluções pendentes, para o caso de um aviso se perder. As rotinas usam `push_url` e `push_segredo`, então ligue o push antes.
 
 O código do pedido vale 1 hora, o da fatura vale 1 dia, e a tela do cliente pede outro se vencer. Se o Mercado Pago recusar ou estiver fora do ar, aparece o Pix na chave da loja. O endereço do site e o do Mercado Pago estão no começo de `supabase/functions/pix/index.ts`.
+
+### Cartão de crédito no app
+
+Usa a mesma conta, e cada loja decide: o dono liga na mesma janela, depois de ler sobre a taxa e a contestação. É só crédito, à vista. A pessoa paga quando a loja aceita o pedido, no formulário do Mercado Pago (Card Payment Brick), que entra na página só nessa hora. O número do cartão vai do navegador direto para eles. A função `pix` recebe um código de uso único, o e-mail e o CPF, repassa e não guarda.
+
+Se o banco pedir, a confirmação dele aparece dentro da tela do pedido. Recusado, a pessoa tenta outro cartão ou troca para Pix ou maquininha, até 5 tentativas por pedido. Compra contestada vira aviso para o dono.
 
 ## Testes
 
@@ -184,6 +190,6 @@ O GitHub faz o mesmo a cada envio (`.github/workflows/testes.yml`): monta o app 
 
 ## Ainda não tem
 
-- Cartão pelo app: passa na entrega.
+- Parcelar e guardar cartão: no app é só crédito, à vista, digitado a cada pedido.
 - Comissão retida na hora do pedido: ela vem na fatura do mês. Reter exige a divisão de pagamento do Mercado Pago.
 - Repasse da taxa ao entregador: a loja acerta com ele por fora.
