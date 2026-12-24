@@ -45,8 +45,8 @@ export function Apresentacao(props: { visita: Visita; precos: Tabela | null; aoS
       <>
         <div>
           <Logo visita={v} />
-          <h1>{v.nome}, com delivery próprio</h1>
-          <p>O cliente pede pelo link da sua loja. Você recebe, prepara e acompanha até a porta.</p>
+          <h1>{v.nome}: vender por delivery ficou fácil</h1>
+          <p>O cliente pede pelo link. Você aceita com um toque, prepara e chama o motoboy.</p>
           <span className="ap-por">Feito com <Marca /></span>
         </div>
         <img className="ap-foto" src={e.foto} alt="" />

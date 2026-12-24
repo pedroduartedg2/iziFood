@@ -63,7 +63,7 @@ export function Sobre() {
   }, [carregou]);
   useEffect(() => {
     const antes = document.title;
-    document.title = "iziFood: seu delivery, com o seu nome";
+    document.title = "iziFood: vender por delivery ficou fácil";
     // Sem isto, a rolagem suave da página faria a subida aparecer.
     const subir = () => window.scrollTo({ top: 0, behavior: "instant" });
     if (!window.location.hash) subir();
@@ -103,8 +103,8 @@ export function Sobre() {
       <main>
         <section className="abertura" ref={topo}>
           <div>
-            <h1>Seu delivery, com o seu nome</h1>
-            <p>O cliente pede pelo link da sua loja. A cozinha recebe na hora, e o motoboy só é chamado quando o pedido está pronto.</p>
+            <h1>Vender por delivery ficou <em>fácil</em></h1>
+            <p>O cliente pede pelo link da sua loja. Você aceita com um toque, prepara e chama o motoboy. Tudo no mesmo celular.</p>
             <div className="chamadas">
               <Link className="botao principal" to={CADASTRAR}>Cadastrar minha loja</Link>
               <a className="botao claro" href="#simular">Simular meu ganho</a>

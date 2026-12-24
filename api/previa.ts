@@ -19,8 +19,8 @@ export async function GET(pedido: Request): Promise<Response> {
   let imagem = `${origin}/icone-512.png`;
   const divulgacao = slug === "sobre";
   if (divulgacao) {
-    titulo = "iziFood: seu delivery, com o seu nome";
-    descricao = "Link próprio, pedidos na tela da cozinha e motoboy só com o pedido pronto. Cadastre sua loja.";
+    titulo = "iziFood: vender por delivery ficou fácil";
+    descricao = "O cliente pede pelo link, você aceita com um toque e chama o motoboy. Cadastre sua loja.";
     imagem = `${origin}/previa-sobre.jpg`;
   } else if (/^[a-z0-9-]{3,40}$/.test(slug)) {
     try {
