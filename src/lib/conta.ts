@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import {
   type DadosCliente, esquecerCliente, esquecerPedidos, gravarAbreNoPainel, gravarCliente, lerCliente, lerPedidos,
 } from "./aparelho";
+import { completarConta } from "./entrada";
 import { desligarAparelho } from "./notificacoes";
 import { chamar, supabase } from "./supabase";
 
@@ -34,6 +35,8 @@ export async function guardarEntrega(dados: Partial<DadosCliente>) {
 
 /** Junta o que está neste aparelho com o que está na conta. */
 export async function sincronizarConta() {
+  const { data } = await supabase.auth.getSession();
+  if (data.session) await completarConta(data.session.user).catch((e) => console.error("conta", e));
   const p_tokens = lerPedidos().map((p) => p.token);
   const [, daConta] = await Promise.all([
     p_tokens.length ? chamar("guardar_pedidos", { p_tokens }) : null,

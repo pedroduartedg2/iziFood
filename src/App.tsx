@@ -7,6 +7,7 @@ import { gravarAbreNoPainel, gravarAcesso, gravarConvite, lerAcesso, lerConvite 
 import { enderecoDo, ESTE_APP, NOMES, PAINEL_ANTIGO } from "./lib/apps";
 import { appDoConvite, type Convite, querCriar, textoDoConvite } from "./lib/convite";
 import { paraCentavos } from "./lib/formato";
+import { completarConta } from "./lib/entrada";
 import { chamar, supabase } from "./lib/supabase";
 import type { Acesso, Papel, Perfil } from "./lib/tipos";
 import { criarLoja } from "./lib/unidades";
@@ -58,6 +59,8 @@ export default function App({ admin = false }: { admin?: boolean }) {
 
   const carregar = useCallback(async () => {
     if (!usuario) return true;
+    const { data } = await supabase.auth.getSession();
+    if (data.session) await completarConta(data.session.user).catch((e) => console.error("conta", e));
     const [meu, equipe] = await Promise.all([
       supabase.from("perfis").select("*").eq("id", usuario).eq("tipo", "entregador").maybeSingle(),
       supabase.from("equipe").select("papel, empresa:perfis(*)").eq("usuario_id", usuario).order("criado_em"),

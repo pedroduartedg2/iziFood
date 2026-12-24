@@ -1,13 +1,14 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { useNavigate } from "react-router";
 import { Aceite, Campo, TelaMarca } from "../componentes/Base";
 import { CampoSenha } from "../componentes/Campos";
+import { EntrarCom } from "../componentes/EntrarCom";
 import { Formulario } from "../componentes/Formulario";
 import { Ir } from "../componentes/Ir";
 import { PAINEL_ANTIGO } from "../lib/apps";
 import { VERSAO_TERMOS } from "../lib/legal";
 import { querCriar } from "../lib/convite";
-import { supabase } from "../lib/supabase";
+import { supabase, VOLTA_COM_ERRO } from "../lib/supabase";
 
 export type Modo = "entrar" | "criar" | "recuperar";
 
@@ -42,8 +43,11 @@ export const Entrar = ({ aviso }: { aviso?: string }) => (
 export function FormEntrar({ aviso, inicial, volta, children }: { aviso?: string; inicial: Modo; volta: string; children?: ReactNode }) {
   const [modo, setModo] = useState(inicial);
   const [ocupado, setOcupado] = useState(false);
-  const [erro, setErro] = useState("");
+  const [erro, setErro] = useState(VOLTA_COM_ERRO ? traduzir() : "");
   const [recado, setRecado] = useState("");
+  /** Entrar pelo Google também cria a conta de quem ainda não tem. */
+  const [comProvedor, setComProvedor] = useState(false);
+  const aoTer = useCallback(() => setComProvedor(true), []);
   // Continua escrito ao trocar entre entrar, criar conta e recuperar a senha.
   const [digitado, setEmail] = useState("");
   const email = digitado.trim();
@@ -82,6 +86,7 @@ export function FormEntrar({ aviso, inicial, volta, children }: { aviso?: string
       <Formulario key={modo} erro={erro} ocupado={ocupado} botao={TEXTOS[modo].botao} aoEnviar={enviar}>
         {aviso && <p className="faixa">{aviso}</p>}
         <h1>{TEXTOS[modo].titulo}</h1>
+        {modo !== "recuperar" && <EntrarCom volta={volta} aoTer={aoTer} aoFalhar={() => setErro(traduzir())} />}
         <Campo rotulo="E-mail">
           {(id) => (
             <input id={id} name="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
@@ -91,7 +96,7 @@ export function FormEntrar({ aviso, inicial, volta, children }: { aviso?: string
         {modo !== "recuperar" && <CampoSenha nova={modo === "criar"} />}
         {recado && <p className="recado" role="status">{recado}</p>}
       </Formulario>
-      {modo === "criar" && <Aceite ao="Ao criar a conta" />}
+      {modo !== "recuperar" && (modo === "criar" || comProvedor) && <Aceite ao={modo === "criar" ? "Ao criar a conta" : "Ao continuar"} />}
       <div className="alternativas">
         {modo !== "entrar" && <button className="botao texto" onClick={() => trocar("entrar")}>Já tenho conta</button>}
         {modo !== "criar" && <button className="botao texto" onClick={() => trocar("criar")}>Criar conta</button>}

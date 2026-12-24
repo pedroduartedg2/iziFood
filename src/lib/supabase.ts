@@ -1,6 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
 import { CHAVE_PADRAO, URL_PADRAO } from "../projeto";
 
+/** A volta do Google ou do link do e-mail deu errado. Lido antes de o Supabase limpar o endereço. */
+export const VOLTA_COM_ERRO = /[#&?]error_code=(?!otp_expired)/.test(window.location.hash + window.location.search);
+
 export const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL || URL_PADRAO,
   import.meta.env.VITE_SUPABASE_KEY || CHAVE_PADRAO,
