@@ -56,7 +56,7 @@ function quemFoiChamado({ so_fixos }: Pedido, { fixos, todos }: Online) {
     if (!fixos) return "Nenhum dos seus entregadores está online agora. Se tiver pressa, chame todos da cidade.";
     return fixos === 1 ? "1 entregador seu foi avisado." : `${fixos} entregadores seus foram avisados.`;
   }
-  if (!todos) return "Nenhum entregador online agora. O pedido aparece assim que alguém entrar.";
+  if (!todos) return "Nenhum entregador online agora. Espere alguém entrar ou leve você mesmo.";
   return todos === 1 ? "1 entregador online foi avisado." : `${todos} entregadores online foram avisados.`;
 }
 
@@ -94,6 +94,7 @@ export function CartaoLoja(props: { pedido: Pedido; online: Online | null; pixAu
         </div>
         {cliente.telefone && <Contato nome={cliente.nome} telefone={cliente.telefone} />}
       </div>
+      {p.entrega_propria && <p className="observacao">Entrega feita pela loja.</p>}
       {p.entregador_nome && (
         <div className="pessoa entregador">
           <div>
@@ -177,7 +178,7 @@ export function LinhaHistorico({ pedido: p, papel }: { pedido: Pedido; papel: Pe
         <b>{empresa ? (p.cliente?.nome ?? p.destino_bairro) : `${p.loja_nome} → ${p.destino_bairro}`}</b>
         <small>
           nº {p.numero}, {quando(p.atualizado_em)}
-          {empresa && (p.origem === "balcao" ? ", balcão" : p.retirada ? ", retirada" : p.entregador_nome && `, com ${p.entregador_nome}`)}
+          {empresa && (p.origem === "balcao" ? ", balcão" : p.retirada ? ", retirada" : p.entrega_propria ? ", entrega da loja" : p.entregador_nome && `, com ${p.entregador_nome}`)}
           {p.devolver_centavos && !p.acertado_em && ", falta acertar o dinheiro"}
           {empresa && p.cliente?.nota && <>. Nota <span className="nota"><Star aria-hidden /> {p.cliente.nota}<span className="so-leitor"> de 5</span></span></>}
         </small>

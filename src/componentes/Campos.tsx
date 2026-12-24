@@ -33,11 +33,11 @@ export function EntradaDinheiro({ aoMudar, ...resto }: { aoMudar?: (texto: strin
   );
 }
 
-export function CampoDinheiro(props: { rotulo: string; nome: string; inicial?: number; dica?: string; obrigatorio?: boolean; vazio?: string }) {
+export function CampoDinheiro(props: { rotulo: string; nome: string; inicial?: number; dica?: string; obrigatorio?: boolean; vazio?: string; aoMudar?: (texto: string) => void }) {
   return (
     <Campo rotulo={props.rotulo} dica={props.dica}>
       {(id) => (
-        <EntradaDinheiro id={id} name={props.nome} required={props.obrigatorio ?? true} placeholder={props.vazio}
+        <EntradaDinheiro id={id} name={props.nome} required={props.obrigatorio ?? true} placeholder={props.vazio} aoMudar={props.aoMudar}
           defaultValue={props.inicial === undefined ? "" : editavel(props.inicial)} />
       )}
     </Campo>

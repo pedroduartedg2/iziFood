@@ -1,6 +1,7 @@
 import { Check, ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { simples } from "../lib/texto";
+import { Foto } from "./Foto";
 
 export interface Opcao {
   valor: string;
@@ -8,6 +9,8 @@ export interface Opcao {
   nome: string;
   /** Texto a mais na lista, que a busca também acha. */
   detalhe?: string;
+  /** Falta: lista sem fotos. null: esta opção ainda não tem. */
+  foto?: string | null;
 }
 
 /** Quem começa com o que foi digitado vem antes de quem só contém. */
@@ -103,6 +106,7 @@ export function Pesquisavel(props: {
                 escolher(o);
                 (document.activeElement as HTMLElement | null)?.blur(); // fecha o teclado do celular
               }}>
+              {o.foto !== undefined && <Foto caminho={o.foto} />}
               <span>{o.nome}{o.detalhe && <small>{o.detalhe}</small>}</span>
               {o.valor === valor && <Check aria-hidden />}
             </li>

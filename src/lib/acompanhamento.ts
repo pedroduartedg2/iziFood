@@ -5,7 +5,7 @@ export const faltaPix = (p: Acompanhamento) =>
 
 /** O que o cliente lê em cada momento. */
 export function mensagem(p: Acompanhamento): { titulo: string; texto: string } {
-  const entregador = p.entregador_nome || "O entregador";
+  const entregador = p.entregador_nome || (p.entrega_propria ? p.loja_nome : "O entregador");
   if (faltaPix(p)) {
     return p.pix_informado
       ? { titulo: "Conferindo seu Pix", texto: `${p.loja_nome} foi avisada e confirma assim que cair.` }

@@ -320,7 +320,9 @@ button.linha { width: 100%; text-align: left; align-items: center; }
 }
 .cidade > :last-child .pesquisavel ul { left: auto; right: 0; }
 .pesquisavel li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 8px 14px; cursor: pointer; }
-.pesquisavel li span { display: flex; align-items: baseline; gap: 10px; }
+.pesquisavel li > span:not([class]) { display: flex; flex: 1; align-items: baseline; gap: 10px; }
+.pesquisavel li .foto { width: 36px; height: 36px; border-radius: 9px; }
+.pesquisavel li .foto svg { width: 18px; color: inherit; }
 .pesquisavel li svg { color: var(--marca); }
 .pesquisavel :is(.marcada, li[role="option"]:hover) { background: var(--lilas); }
 .pesquisavel .nada { color: var(--cinza); cursor: default; }
@@ -455,7 +457,17 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
 .linha.com-rosto > div { flex: 1; }
 
 /* ---------- loja, equipe e cobrança ---------- */
-.unidade { font-weight: 700; }
+.unidade button {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 14px 6px 8px;
+  border: 1.5px solid var(--borda); border-radius: 12px; background: #fff; text-align: left;
+}
+.unidade b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.unidade button > svg { flex: none; width: 18px; color: var(--cinza); }
+.unidade .foto { width: 36px; height: 36px; border-radius: 9px; }
+.unidade .foto svg { width: 20px; color: #a893ba; }
+.unidade li { min-height: 56px; padding: 8px 14px 8px 8px; }
+.unidade li > svg { flex: none; width: 20px; }
+.unidade em { min-width: 24px; padding: 2px 7px; border-radius: 999px; background: var(--limao); color: var(--sobre-limao); font-style: normal; font-size: .8rem; font-weight: 700; text-align: center; }
 .link-loja { display: grid; justify-content: stretch; }
 .endereco-link { padding: 12px 14px; border-radius: 10px; background: var(--lilas); overflow-wrap: anywhere; }
 .marcar { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 500; }

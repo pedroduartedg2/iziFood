@@ -34,6 +34,7 @@ export async function copiarCatalogo(loja: Loja, produtos: Produto[], para: Perf
     minimo_centavos: loja.minimo_centavos,
     horarios: loja.horarios,
     retirada: loja.retirada,
+    entrega_propria: loja.entrega_propria,
     agenda: loja.agenda,
     chave_pix: loja.chave_pix,
     cor: loja.cor,

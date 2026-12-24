@@ -1,11 +1,15 @@
 import { type FormEvent, useState } from "react";
 import { Campo, Janela } from "../componentes/Base";
 import { CampoDinheiro, CampoTelefone, Escolha } from "../componentes/Campos";
+import { EscolherProduto } from "../componentes/EscolherProduto";
+import { ListaDeItens } from "../componentes/ListaDeItens";
+import { Pesquisavel } from "../componentes/Pesquisavel";
+import type { ItemSacola } from "../lib/aparelho";
 import { chaveCidade } from "../lib/cidades";
-import { paraCentavos, telefoneValido } from "../lib/formato";
-import { ondeEntrega, taxaDeEntrega } from "../lib/preco";
+import { paraCentavos, reais, telefoneValido } from "../lib/formato";
+import { ondeEntrega, precoDoItem, somarItem, taxaDeEntrega } from "../lib/preco";
 import { chamar } from "../lib/supabase";
-import type { Loja } from "../lib/tipos";
+import type { Loja, Produto } from "../lib/tipos";
 
 type Pagar = "pago" | "cartao" | "dinheiro";
 
@@ -14,6 +18,7 @@ export function NovoPedido(props: {
   empresa: string;
   local: { cidade: string; uf: string };
   loja: Loja | null;
+  produtos: Produto[];
   temFixos: boolean;
   aoFechar: () => void;
   aoCriar: (chamou: boolean) => void;
@@ -27,26 +32,49 @@ export function NovoPedido(props: {
   const [como, setComo] = useState<"entrega" | "retirada">("entrega");
   const retirada = como === "retirada";
   const [pagamento, setPagamento] = useState<Pagar>("pago");
-  const [quem, setQuem] = useState<"fixos" | "todos">(props.temFixos ? "fixos" : "todos");
+  const [quem, setQuem] = useState<"loja" | "fixos" | "todos">(props.loja?.entrega_propria ? "loja" : props.temFixos ? "fixos" : "todos");
+  const lojaLeva = quem === "loja";
+  const produtos = props.produtos.filter((p) => p.disponivel);
+  const [aMao, setAMao] = useState(!produtos.length);
+  const [itens, setItens] = useState<ItemSacola[]>([]);
+  const [escolhido, setEscolhido] = useState<Produto | null>(null);
   const [bairro, setBairro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   // Sem catálogo não há taxa combinada: a loja digita.
   const taxaPadrao = props.loja ? (taxaDeEntrega(local, bairro) ?? undefined) : undefined;
+  // O que a loja digitou por cima vale até mudar o endereço.
+  const [taxaDigitada, setTaxaDigitada] = useState<string | null>(null);
+  const taxaAtual = retirada ? 0 : taxaDigitada === null ? taxaPadrao : (paraCentavos(taxaDigitada) ?? undefined);
+  const porId = new Map(produtos.map((p) => [p.id, p]));
+  const subtotal = itens.reduce((soma, i) => soma + (precoDoItem(porId.get(i.produto_id), i) ?? 0) * i.quantidade, 0);
+  const total = !aMao && itens.length ? subtotal + (taxaAtual ?? 0) : undefined;
+
+  function adicionar(item: ItemSacola) {
+    setItens(somarItem(itens, item));
+    setEscolhido(null);
+    setErro("");
+  }
+  function tocar(id: string) {
+    const p = porId.get(id)!;
+    if (p.tamanhos.length > 1 || p.adicionais.length) return setEscolhido(p);
+    adicionar({ produto_id: p.id, quantidade: 1, observacao: "", tamanho: p.tamanhos[0]?.nome ?? null, adicionais: [] });
+  }
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const botao = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
-    const chamarAgora = !retirada && botao?.value !== "depois";
+    const chamarAgora = !retirada && !lojaLeva && botao?.value !== "depois";
     const dados = new FormData(e.currentTarget);
     const texto = (nome: string) => String(dados.get(nome) ?? "").trim();
     const telefone = telefoneValido(texto("telefone"));
     const valor = paraCentavos(texto("valor"));
     const taxa = retirada ? 0 : paraCentavos(texto("taxa"));
     const troco = texto("troco") ? paraCentavos(texto("troco")) : null;
+    if (!aMao && !itens.length) return setErro("Escolha pelo menos um produto.");
     if (!telefone && !(retirada && !texto("telefone"))) return setErro("Digite o celular do cliente com DDD.");
     if (valor === null) return setErro("Digite o total do pedido, por exemplo 49,90.");
-    if (taxa === null) return setErro("Digite quanto o entregador recebe, por exemplo 8,00.");
+    if (taxa === null) return setErro("Digite a taxa de entrega, por exemplo 8,00.");
     if (texto("troco") && (troco === null || troco < valor)) {
       return setErro("O troco precisa ser para um valor maior que o total.");
     }
@@ -57,6 +85,7 @@ export function NovoPedido(props: {
         p_empresa_id: props.empresa,
         p_retirada: retirada,
         p_so_fixos: quem === "fixos",
+        p_entrega_propria: lojaLeva,
         p_cliente_nome: texto("nome"),
         p_cliente_telefone: telefone,
         p_cliente_endereco: texto("endereco"),
@@ -64,6 +93,8 @@ export function NovoPedido(props: {
         p_cidade: retirada ? null : cidade,
         p_cliente_complemento: texto("complemento"),
         p_itens: texto("itens"),
+        p_lista: aMao ? null : itens,
+        p_observacao: texto("observacao"),
         p_valor_centavos: valor,
         p_taxa_centavos: taxa,
         p_pagamento: pagamento,
@@ -82,8 +113,32 @@ export function NovoPedido(props: {
       <form onSubmit={enviar}>
         <Escolha rotulo="Entrega ou retirada" valor={como} aoMudar={setComo}
           opcoes={[["entrega", "Entregar"], ["retirada", "Cliente busca"]]} />
-        <Campo rotulo="O que o cliente pediu">
-          {(id) => <textarea id={id} name="itens" rows={2} maxLength={2000} placeholder="Ex.: 2x X-Burger, 1x Guaraná" required />}
+        <div className="campo">
+          {aMao ? (
+            <Campo rotulo="O que o cliente pediu">
+              {(id) => <textarea id={id} name="itens" rows={2} maxLength={2000} placeholder="Ex.: 2x X-Burger, 1x Guaraná" required />}
+            </Campo>
+          ) : (
+            <>
+              <Campo rotulo="O que o cliente pediu">
+                {(id) => (
+                  <Pesquisavel id={id} valor="" vazio={itens.length ? "Adicionar outro produto" : "Escolha ou digite"}
+                    aoEscolher={tocar} opcoes={produtos.map((p) => ({
+                      valor: p.id, nome: p.nome, foto: p.foto, detalhe: `${p.tamanhos.length > 1 ? "a partir de " : ""}${reais(p.preco_centavos)}`,
+                    }))} />
+                )}
+              </Campo>
+              {itens.length > 0 && <ListaDeItens produtos={produtos} itens={itens} mudarItens={setItens} />}
+            </>
+          )}
+          {produtos.length > 0 && (
+            <button type="button" className="ligacao" onClick={() => { setAMao(!aMao); setErro(""); }}>
+              {aMao ? "Escolher do catálogo" : "Não está no catálogo? Escrever"}
+            </button>
+          )}
+        </div>
+        <Campo rotulo="Observação (opcional)">
+          {(id) => <input id={id} name="observacao" maxLength={300} autoComplete="off" placeholder="Ex.: sem cebola" />}
         </Campo>
         <div className="lado-a-lado">
           <Campo rotulo="Nome do cliente">
@@ -94,7 +149,7 @@ export function NovoPedido(props: {
         {!retirada && <>{cidades.length > 1 && (
           <Campo rotulo="Cidade">
             {(id) => (
-              <select id={id} value={cidade} onChange={(e) => { setCidade(e.target.value); setBairro(""); }}>
+              <select id={id} value={cidade} onChange={(e) => { setCidade(e.target.value); setBairro(""); setTaxaDigitada(null); }}>
                 {cidades.map((c) => <option key={c.chave} value={c.chave}>{c.cidade} - {c.uf}</option>)}
               </select>
             )}
@@ -106,7 +161,7 @@ export function NovoPedido(props: {
         <div className="lado-a-lado">
           <Campo rotulo="Bairro">
             {(id) => bairros.length ? (
-              <select id={id} name="bairro" value={bairro} onChange={(e) => setBairro(e.target.value)} required>
+              <select id={id} name="bairro" value={bairro} onChange={(e) => { setBairro(e.target.value); setTaxaDigitada(null); }} required>
                 <option value="" disabled>Escolha</option>
                 {bairros.map((b) => <option key={b.nome}>{b.nome}</option>)}
               </select>
@@ -116,21 +171,26 @@ export function NovoPedido(props: {
             {(id) => <input id={id} name="complemento" maxLength={200} autoComplete="off" />}
           </Campo>
         </div></>}
+        {!retirada && (
+          <Escolha rotulo="Quem leva" valor={quem} aoMudar={setQuem}
+            opcoes={[
+              ["loja", "Nós levamos"],
+              ...(props.temFixos ? [["fixos", "Meus entregadores"], ["todos", "Todos da cidade"]] as const : [["todos", "Entregador do iziFood"]] as const),
+            ]} />
+        )}
         <div className="lado-a-lado junto">
-          <CampoDinheiro rotulo="Total do pedido" nome="valor" />
-          {!retirada && <CampoDinheiro key={`${cidade} ${taxaPadrao}`} rotulo="Entregador recebe" nome="taxa" inicial={taxaPadrao} />}
+          {!retirada && <CampoDinheiro key={`${cidade} ${bairro} ${taxaPadrao}`} rotulo={lojaLeva ? "Taxa de entrega" : "Entregador recebe"} nome="taxa"
+            inicial={taxaPadrao} aoMudar={setTaxaDigitada} />}
+          <CampoDinheiro key={`total ${total}`} rotulo="Total do pedido" nome="valor" inicial={total}
+            dica={total === undefined ? undefined : retirada ? "Somado pelos produtos." : "Produtos mais a entrega."} />
         </div>
         <Escolha rotulo="Pagamento" valor={pagamento} aoMudar={setPagamento}
           opcoes={[["pago", "Já pagou"], ["cartao", "Cartão"], ["dinheiro", "Dinheiro"]]} />
         {pagamento === "dinheiro" && <CampoDinheiro rotulo="Troco para" nome="troco" obrigatorio={false} vazio="Sem troco" />}
 
-        {props.temFixos && !retirada && (
-          <Escolha rotulo="Quem entrega" valor={quem} aoMudar={setQuem}
-            opcoes={[["fixos", "Meus entregadores"], ["todos", "Todos da cidade"]]} />
-        )}
         {erro && <p className="erro" role="alert">{erro}</p>}
         <div className="acoes fixas">
-          {retirada ? <button className="botao principal" disabled={ocupado}>Salvar pedido</button> : (
+          {retirada || lojaLeva ? <button className="botao principal" disabled={ocupado}>Salvar pedido</button> : (
             <>
               <button className="botao principal" value="agora" disabled={ocupado}>Está pronto, chamar entregador</button>
               <button className="botao texto" value="depois" disabled={ocupado}>Ainda não está pronto, só salvar</button>
@@ -138,6 +198,7 @@ export function NovoPedido(props: {
           )}
         </div>
       </form>
+      {escolhido && <EscolherProduto produto={escolhido} aoFechar={() => setEscolhido(null)} aoAdicionar={adicionar} />}
     </Janela>
   );
 }

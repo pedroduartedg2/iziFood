@@ -5,8 +5,9 @@ import { BotaoAcao, Carregando, Janela, Marca, Vazio, LinksLegais } from "../com
 import { Acertos } from "../componentes/Acertos";
 import { Comanda, marcarImpressos, useImpressao, useImpressaoAutomatica } from "../componentes/Comanda";
 import { CartaoEntregador, CartaoLoja, cobranca, LinhaHistorico, type Online, trocoALevar } from "../componentes/CartaoPedido";
+import { SeletorUnidade } from "../componentes/SeletorUnidade";
 import { gravarImpressao, gravarNoBalcao, lerImpressao, lerNoBalcao } from "../lib/aparelho";
-import { ehHoje, quando, reais } from "../lib/formato";
+import { ehHoje, linkMapa, quando, reais } from "../lib/formato";
 import { registrarAparelho, situacaoNotificacao, tocar } from "../lib/notificacoes";
 import type { ContaMp } from "../lib/mercadoPago";
 import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
@@ -175,6 +176,34 @@ export function Painel(props: {
 
   const acerto = <Acertos pedidos={acertos} tipo={perfil.tipo} executar={executar} confirmar={setConfirmacao} />;
 
+  /** Na porta do cliente, quem leva é o entregador ou a própria loja. */
+  function encerramento(p: Pedido, semEntrega: string, encerrar: (entregue: boolean) => Promise<void>) {
+    const { texto, cobrar } = cobranca(p);
+    return (
+      <>
+        <button className="botao principal" onClick={() =>
+          setConfirmacao({
+            titulo: `Entregou para ${p.cliente?.nome ?? "o cliente"}?`,
+            texto: cobrar ? `${texto}. Só confirme depois de receber.` : "O pedido já está pago.",
+            botao: "Sim, entreguei",
+            acao: () => encerrar(true),
+          })}>
+          Entreguei
+        </button>
+        <button className="botao texto" onClick={() =>
+          setConfirmacao({
+            titulo: "Não conseguiu entregar?",
+            texto: `Tente ligar para o cliente antes. ${semEntrega}`,
+            botao: "Encerrar sem entregar",
+            perigo: true,
+            acao: () => encerrar(false),
+          })}>
+          Não consegui entregar
+        </button>
+      </>
+    );
+  }
+
   /** Sempre um botão principal: o próximo passo. */
   function acoesLoja(p: Pedido) {
     const id = { p_id: p.id };
@@ -193,7 +222,14 @@ export function Painel(props: {
         </>
       );
     }
-    if (p.status === "coletado") return null;
+    if (p.status === "coletado") {
+      return p.entrega_propria && (
+        <>
+          <a className="botao secundario" target="_blank" rel="noreferrer" href={linkMapa(p.cliente?.endereco ?? p.destino_bairro)}>Abrir rota no mapa</a>
+          {encerramento(p, "O cliente é avisado na hora.", (entregue) => executar("encerrar_entrega", { ...id, p_entregue: entregue }))}
+        </>
+      );
+    }
     const balcao = p.origem === "balcao";
     const cancelamento = cancelar(
       "Cancelar pedido",
@@ -211,6 +247,18 @@ export function Painel(props: {
       <BotaoAcao classe="secundario" acao={() => executar("chamar_entregador", id)}>
         {p.pronto ? "Chamar todos da cidade" : "Pronto, chamar todos da cidade"}
       </BotaoAcao>
+    );
+    const lojaLeva = recebido && (p.entrega_propria || Boolean(catalogo.loja?.entrega_propria));
+    const levar = (
+      <button className={lojaLeva ? "botao principal" : "botao secundario"} onClick={() =>
+        setConfirmacao({
+          titulo: "O pedido já está saindo?",
+          texto: `${p.cliente?.nome} é avisado agora que ele está a caminho.`,
+          botao: "Sim, saiu para entrega",
+          acao: () => executar("sair_para_entrega", id),
+        })}>
+        {lojaLeva ? "Saiu para entrega" : "Nós vamos levar"}
+      </button>
     );
     return (
       <>
@@ -243,16 +291,29 @@ export function Painel(props: {
           </button>
         ) : <BotaoAcao classe="principal" acao={() => executar("marcar_pronto", id)}>Pronto para retirar</BotaoAcao>)}
         {recebido && !faltaPix && !p.retirada && !depois && (
-          fixos.length ? (
+          lojaLeva ? (
+            <>
+              {levar}
+              {fixos.length > 0 && (
+                <BotaoAcao classe="secundario" acao={() => executar("chamar_entregador", { ...id, p_so_fixos: true })}>
+                  Pronto, chamar meus entregadores
+                </BotaoAcao>
+              )}
+              {fixos.length ? todosDaCidade
+                : <BotaoAcao classe="secundario" acao={() => executar("chamar_entregador", id)}>Pronto, chamar entregador</BotaoAcao>}
+            </>
+          ) : fixos.length ? (
             <>
               <BotaoAcao classe="principal" acao={() => executar("chamar_entregador", { ...id, p_so_fixos: true })}>
                 Pronto, chamar meus entregadores
               </BotaoAcao>
               {todosDaCidade}
+              {levar}
             </>
-          ) : <BotaoAcao classe="principal" acao={() => executar("chamar_entregador", id)}>Pronto, chamar entregador</BotaoAcao>
+          ) : <><BotaoAcao classe="principal" acao={() => executar("chamar_entregador", id)}>Pronto, chamar entregador</BotaoAcao>{levar}</>
         )}
         {p.status === "buscando" && p.so_fixos && todosDaCidade}
+        {p.status === "buscando" && levar}
         {cancelamento}
       </>
     );
@@ -291,32 +352,8 @@ export function Painel(props: {
           </>
         );
       }
-      default: {
-        const { texto, cobrar } = cobranca(p);
-        return (
-          <>
-            <button className="botao principal" onClick={() =>
-              setConfirmacao({
-                titulo: `Entregou para ${p.cliente?.nome ?? "o cliente"}?`,
-                texto: cobrar ? `${texto}. Só confirme depois de receber.` : "O pedido já está pago.",
-                botao: "Sim, entreguei",
-                acao: avancar("entregue"),
-              })}>
-              Entreguei
-            </button>
-            <button className="botao texto" onClick={() =>
-              setConfirmacao({
-                titulo: "Não conseguiu entregar?",
-                texto: "Tente ligar para o cliente antes. A loja será avisada para combinar a devolução.",
-                botao: "Encerrar sem entregar",
-                perigo: true,
-                acao: avancar("nao_entregue"),
-              })}>
-              Não consegui entregar
-            </button>
-          </>
-        );
-      }
+      default:
+        return encerramento(p, "A loja será avisada para combinar a devolução.", (entregue) => executar("avancar_entrega", { ...id, p_status: entregue ? "entregue" : "nao_entregue" }));
     }
   }
 
@@ -568,13 +605,7 @@ export function Painel(props: {
 
       <main className={empresa ? undefined : "estreito"}>
         {acessos.length > 1 && (
-          <select className="unidade" aria-label="Unidade" value={perfil.id} onChange={(e) => abrir(e.target.value)}>
-            {acessos.map((a) => (
-              <option key={a.perfil.id} value={a.perfil.id}>
-                {a.papel === "entregador" ? "Minhas entregas" : a.perfil.nome}
-              </option>
-            ))}
-          </select>
+          <SeletorUnidade acessos={acessos} atual={perfil.id} logoAtual={catalogo.loja?.logo} conta={conta} novos={novosPorUnidade} abrir={abrir} />
         )}
         {outrasComNovos.map(({ perfil: p }) => (
           <div key={p.id} className="faixa">
@@ -669,6 +700,7 @@ export function Painel(props: {
           local={perfil}
           temFixos={fixos.length > 0}
           loja={catalogo.loja ?? null}
+          produtos={catalogo.produtos}
           aoFechar={() => setCriando(false)}
           aoCriar={(chamou) => {
             setCriando(false);

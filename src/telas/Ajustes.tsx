@@ -91,13 +91,15 @@ function Entrega(props: Props) {
   const { loja, local } = props;
   const [cidades, setCidades] = useState(() => linhasDeCidade(loja.cidades));
   const [modo, setModo] = useState<"unica" | "bairro">(loja.bairros.length ? "bairro" : "unica");
+  const [quem, setQuem] = useState<"app" | "loja">(loja.entrega_propria ? "loja" : "app");
+  const propria = quem === "loja";
   const [bairros, setBairros] = useState(() => (loja.bairros.length ? loja.bairros.map(novaLinha) : [novaLinha()]));
   return (
     <FormAjuste {...props} montar={(dados) => {
       const minimo = String(dados.get("minimo") ?? "").trim();
       const minimoCentavos = minimo ? paraCentavos(minimo) : 0;
       if (minimoCentavos === null) throw new Error("Digite o pedido mínimo, por exemplo 20,00.");
-      const comuns = { minimo_centavos: minimoCentavos, retirada: dados.has("retirada"), cidades: lerCidades(cidades) };
+      const comuns = { minimo_centavos: minimoCentavos, retirada: dados.has("retirada"), entrega_propria: propria, cidades: lerCidades(cidades) };
       if (modo === "bairro") {
         const lista = lerLinhas(bairros);
         if (!lista.length) throw new Error("Adicione pelo menos um bairro.");
@@ -107,22 +109,29 @@ function Entrega(props: Props) {
       if (taxa === null) throw new Error("Digite a taxa, por exemplo 8,00. Se for grátis, use 0.");
       return { bairros: [], taxa_centavos: taxa, ...comuns };
     }}>
+      <div className="campo">
+        <Escolha rotulo="Quem leva os pedidos" valor={quem} aoMudar={setQuem}
+          opcoes={[["app", "Entregadores do iziFood"], ["loja", "A própria loja"]]} />
+        <small>{propria
+          ? "Você avisa quando sair e quando entregar, e o cliente acompanha. Se precisar, ainda dá para chamar um entregador."
+          : "Você chama quando o pedido fica pronto. Em qualquer pedido, dá para a loja levar."}</small>
+      </div>
       <Escolha rotulo={`Entrega em ${local.cidade}`} valor={modo} aoMudar={setModo}
         opcoes={[["unica", "Mesma taxa para todos"], ["bairro", "Taxa por bairro"]]} />
       {modo === "unica" ? (
-        <CampoDinheiro rotulo="Taxa de entrega" nome="taxa" inicial={loja.taxa_centavos} dica="Vai inteira para o entregador." />
+        <CampoDinheiro rotulo="Taxa de entrega" nome="taxa" inicial={loja.taxa_centavos} dica={propria ? "Fica com a loja quando ela mesma leva." : "Vai inteira para o entregador."} />
       ) : (
         <div className="campo">
           <span>Bairros que você atende</span>
           <EditorOpcoes linhas={bairros} aoMudar={setBairros} exemplo="Ex.: Centro" botao="Bairro" />
-          <small>A taxa vai inteira para o entregador. Quem mora em outro bairro não consegue pedir.</small>
+          <small>{propria ? "A taxa fica com a loja quando ela mesma leva." : "A taxa vai inteira para o entregador."} Quem mora em outro bairro não consegue pedir.</small>
         </div>
       )}
       <div className="campo">
         <span>Entrega em outras cidades (opcional)</span>
         <EditorCidades local={local} linhas={cidades} aoMudar={setCidades} />
         <small>{cidades.length
-          ? "A taxa vai inteira para o entregador e precisa pagar a ida e a volta."
+          ? `${propria ? "A taxa" : "A taxa vai inteira para o entregador e"} precisa pagar a ida e a volta.`
           : `Atende uma cidade perto de ${local.cidade}? Coloque aqui, com a taxa dela.`}</small>
       </div>
       <CampoDinheiro rotulo="Pedido mínimo (opcional)" nome="minimo" obrigatorio={false} vazio="Sem mínimo"

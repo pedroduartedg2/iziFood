@@ -19,8 +19,8 @@ O cliente pede pelo catálogo da loja, a loja aceita e chama um entregador, e o 
 | `buscando` | loja chama entregador | entregadores online da cidade |
 | `aceito` | entregador aceita | loja |
 | `na_loja` | entregador chega para coletar | loja |
-| `coletado` | entregador sai com o pedido | loja |
-| `entregue` ou `nao_entregue` | entregador encerra | loja |
+| `coletado` | entregador ou a própria loja sai com o pedido | loja, se foi o entregador |
+| `entregue` ou `nao_entregue` | quem levou encerra | loja, se foi o entregador |
 | `cancelado` | loja cancela, até a coleta | entregador |
 
 Quem escolhe buscar na loja não paga taxa nem passa por entregador: a loja marca "Pronto para retirar", o cliente é avisado, e ela encerra em "Cliente retirou". A loja liga a retirada em Entrega e retirada.
@@ -32,6 +32,10 @@ Quem pediu pode ligar os avisos na página do pedido, sem conta, e recebe o anda
 No Pix, o cliente recebe o código com o valor pronto quando a loja aceita, e o dinheiro cai direto na chave da loja. A loja confere no banco dela e toca em "Recebi o Pix". Só depois disso pode chamar o entregador. Se a loja ligar a conta dela do Mercado Pago, o pagamento se confirma sozinho e volta para o cliente quando um pedido pago é cancelado. Veja [Pix automático](#pix-automático).
 
 A entrega só aparece para os entregadores quando a loja toca em "Pronto, chamar entregador". Assim ninguém fica esperando na porta. O entregador pode desistir até a coleta (avisa a loja e chama outros).
+
+A loja também pode levar por conta própria. Em Loja > Entrega e retirada, ela escolhe quem leva os pedidos. Com "A própria loja", o botão principal do pedido vira "Saiu para entrega", e ela mesma encerra em "Entreguei". Nas outras, "Nós vamos levar" aparece em cada pedido, inclusive depois de já ter chamado entregador e ninguém ter aceitado. A taxa fica com a loja, e não há acerto de dinheiro.
+
+Em "Novo pedido", a loja escolhe os produtos do catálogo, e o total soma os itens e a entrega. Dá para mudar o total ou escrever à mão o que não está no catálogo.
 
 Antes de aceitar, o entregador vê só a loja, o bairro (e a cidade, se for outra), a taxa e a forma de pagamento. Nome, telefone e endereço do cliente aparecem no aceite e somem quando a entrega termina.
 

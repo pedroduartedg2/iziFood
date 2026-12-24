@@ -135,6 +135,8 @@ export interface Pedido {
   so_fixos: boolean;
   /** O cliente busca no balcão: sem entregador e sem taxa. */
   retirada: boolean;
+  /** A própria loja leva, ou disse ao criar que vai levar. */
+  entrega_propria: boolean;
   empresa_id: string;
   loja_nome: string;
   loja_telefone: string;
@@ -240,6 +242,8 @@ export interface Loja {
   /** "#c62828". null: o roxo do iziFood. */
   cor: string | null;
   retirada: boolean;
+  /** A loja costuma levar sem chamar entregador. Em cada pedido dá para mudar. */
+  entrega_propria: boolean;
   /** Aceita pedido com hora marcada. Precisa do horário automático. */
   agenda: boolean;
   /** null: sem cartão fidelidade. */
@@ -332,6 +336,8 @@ export interface Acompanhamento {
   entregador_foto: string | null;
   /** Idem. null também com menos de 5 notas. */
   entregador_nota: number | null;
+  /** A própria loja leva, ou costuma levar. */
+  entrega_propria: boolean;
   retirada: boolean;
   loja_endereco: string | null;
   /** "2026-12-24T19:00", no fuso da loja. */

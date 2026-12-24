@@ -83,6 +83,7 @@ export function Termos() {
             <li>Siga as regras sanitárias, fiscais e de defesa do consumidor. Bebida alcoólica só para maiores de 18 anos.</li>
             <li>O desconto dos cupons que você cria e do cartão fidelidade fica por sua conta. A taxa do entregador não diminui.</li>
             <li>O valor da entrega é pago pela loja ao entregador, do jeito que os dois combinarem.</li>
+            <li>Você também pode levar o pedido por conta própria. Nesse caso, a taxa fica com você, e a entrega e quem a faz são responsabilidade sua.</li>
             <li>Quando o cliente paga em dinheiro na entrega, o entregador desconta a taxa dele e devolve o resto, com o troco que você mandou. Confirme no app assim que receber.</li>
             <li>A média das notas dos clientes aparece no seu catálogo a partir de 5 notas.</li>
             <li>Quem é dono da loja responde pelas pessoas que convida para a equipe.</li>

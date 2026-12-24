@@ -9,7 +9,7 @@ function pedidoDeTeste(perfil: Perfil): Pedido {
   const agora = new Date().toISOString();
   return {
     id: "teste", origem: "manual", pago_em: null, confirmado_em: agora, pix_informado_em: null, pix_confirmado_em: null, pix_automatico: false, numero: 0,
-    status: "recebido", pronto: false, so_fixos: false, retirada: true, agendado_para: null, lembrado_em: null, empresa_id: perfil.id, loja_nome: perfil.nome,
+    status: "recebido", pronto: false, so_fixos: false, retirada: true, entrega_propria: false, agendado_para: null, lembrado_em: null, empresa_id: perfil.id, loja_nome: perfil.nome,
     loja_telefone: perfil.telefone, loja_endereco: "", destino_bairro: "", taxa_centavos: 0, pagamento: "pago",
     entregador_id: null, entregador_nome: null, entregador_telefone: null, entregador_veiculo: null, entregador_placa: null, entregador_nota: null,
   troco_da_loja: null, devolver_centavos: null, devolvido_em: null, contestado_em: null, acertado_em: null,

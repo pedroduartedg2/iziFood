@@ -26,11 +26,11 @@ function etapas(p: Acompanhamento) {
     const feitas = p.status === "entregue" ? nomes.length : p.pronto ? nomes.length - 1 : !p.confirmado ? 1 : p.pix_confirmado ? 3 : 2;
     return { nomes, feitas };
   }
-  const nomes = ["Pedido enviado", "Loja aceitou", ...(pix ? ["Pix recebido"] : []), "Entregador a caminho da loja", "Saiu para entrega", "Entregue"];
+  const nomes = ["Pedido enviado", "Loja aceitou", ...(pix ? ["Pix recebido"] : []), ...(p.entrega_propria ? [] : ["Entregador a caminho da loja"]), "Saiu para entrega", "Entregue"];
   const antes = pix ? 1 : 0;
   const feitas =
-    p.status === "entregue" ? 5 + antes
-    : p.status === "coletado" ? 4 + antes
+    p.status === "entregue" ? nomes.length
+    : p.status === "coletado" ? nomes.length - 1
     : p.status === "aceito" || p.status === "na_loja" ? 3 + antes
     : !p.confirmado ? 1
     : pix && p.pix_confirmado ? 3 : 2;
