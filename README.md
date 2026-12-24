@@ -7,6 +7,7 @@ O cliente pede pelo catálogo da loja, a loja aceita e chama um entregador, e o 
 | `/` | cliente: lista de lojas |
 | `/nome-da-loja` | cliente: cardápio e sacola, é o link que a loja divulga |
 | `/sobre` | página para divulgar: explica o iziFood para loja, entregador e cliente |
+| `/apresentar` | representante: prepara a visita e apresenta com o nome, o logo e a cor da loja. Fica só no aparelho dele |
 | `/pedido/...` | cliente: acompanha o pedido, sem precisar de conta |
 | `/painel` | loja e entregador, com login |
 | `/convite/...` | quem foi chamado para a equipe ou para ser entregador fixo |

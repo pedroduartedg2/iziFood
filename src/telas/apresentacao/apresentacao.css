@@ -1,0 +1,126 @@
+/* Apresentação do representante: uma tela por vez, com a cor da loja visitada. */
+.ap-logo { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 1px 6px rgb(0 0 0 / .18); }
+.ap-logo img { width: 100%; height: 100%; object-fit: contain; }
+.ap-logo b { display: grid; place-items: center; width: 100%; height: 100%; background: var(--lilas); color: var(--marca-escura); font: 800 1.6rem/1 "Cairo Variable", sans-serif; }
+.ap-visita { display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 14px; }
+.ap-visita > button:first-child { flex: 1; display: flex; align-items: center; gap: 14px; min-width: 0; min-height: 60px; text-align: left; }
+.ap-visita > button span:last-child { display: grid; min-width: 0; }
+.ap-roteiro dl { display: grid; gap: 14px; }
+.ap-roteiro dt { font-weight: 700; }
+.ap-roteiro dd { margin: 0; color: var(--cinza); }
+
+.apresentacao { position: fixed; inset: 0; z-index: 5; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: var(--fundo); font-size: clamp(1.05rem, 1.35vw, 1.3rem); line-height: 1.5; }
+.ap-trilho { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; overscroll-behavior: contain; }
+.ap-tela { flex: 0 0 100%; overflow: hidden auto; scroll-snap-align: start; scroll-snap-stop: always; }
+.ap-tela > div { display: grid; align-content: center; gap: clamp(28px, 4vw, 72px); min-height: 100%; padding: calc(clamp(28px, 5vw, 72px) + env(safe-area-inset-top)) max(22px, calc(50vw - 600px)) clamp(28px, 4vw, 56px); }
+.ap-tela > div > div { display: grid; gap: 20px; align-content: center; min-width: 0; }
+.ap-tela h1 { font-size: clamp(2.5rem, 6.4vw, 5.2rem); line-height: 1.02; letter-spacing: -.035em; text-wrap: balance; overflow-wrap: anywhere; }
+.ap-tela h2 { font-size: clamp(1.95rem, 4vw, 3.4rem); line-height: 1.1; letter-spacing: -.025em; text-wrap: balance; overflow-wrap: anywhere; }
+.ap-tela h3 { margin: 0; font-size: 1.3rem; }
+.ap-tela p { max-width: 46ch; text-wrap: pretty; }
+.ap-tela dd { margin: 0; }
+.ap-tela dt { font-weight: 700; }
+.capa.ap-tela, .capa.ap-tela > div { max-width: none; }
+.capa.ap-tela { padding: 0; }
+.capa.ap-tela > div { margin: 0; }
+.forte { background: var(--marca-escura); color: #fff; }
+.ap-tela.clara { background: #fff; }
+.ap-tela.lilas { background: var(--lilas); }
+.ap-tela.capa .principal { background: var(--sobre-capa); color: var(--capa); }
+
+.capa .ap-logo { width: clamp(84px, 11vw, 132px); height: clamp(84px, 11vw, 132px); border-radius: 26px; }
+.capa .ap-logo b { font-size: clamp(2.6rem, 5vw, 4rem); }
+.ap-por { display: flex; align-items: center; gap: 10px; }
+.ap-por .marca, .ap-por .marca * { color: inherit; }
+.ap-foto { width: 100%; height: clamp(220px, 38dvh, 620px); object-fit: cover; border-radius: 28px; }
+.ap-cem { padding: clamp(22px, 3vw, 40px); border-radius: 28px; background: var(--lilas); }
+.ap-cem b { font: 800 clamp(4rem, 11vw, 7.5rem)/1 "Cairo Variable", sans-serif; letter-spacing: -.04em; color: var(--marca); }
+.ap-cem > i { display: block; height: 18px; border-radius: 0 5px 5px 0; background: var(--borda); }
+.ap-cem > i i { display: block; height: 100%; border-radius: 0 5px 5px 0; background: var(--marca); transform-origin: left; }
+.ap-conversa { display: grid; gap: 12px; justify-items: start; align-content: center; font-size: 1.15em; }
+.ap-conversa li { padding: 12px 20px; border-radius: 5px 22px 22px; background: var(--lilas); font-weight: 500; }
+.ap-conversa li:nth-child(even) { margin-left: 34px; }
+.ap-endereco { max-width: 100% !important; font: 800 clamp(1.15rem, 2.5vw, 1.9rem)/1.5 "Cairo Variable", sans-serif; overflow-wrap: anywhere; }
+.ap-endereco b { padding: 0 .3em; border-radius: .25em; background: #fff; color: var(--marca-escura); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.ap-certos { display: grid; gap: 12px; }
+.ap-certos li { display: flex; gap: 12px; }
+.ap-certos svg { width: 22px; height: 22px; margin-top: 3px; }
+.ap-lista { display: grid; gap: 0; align-content: center; }
+.ap-lista > div { padding: 14px 0; border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
+.ap-lista dt { font-size: 1.12em; }
+.ap-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 24px 48px; }
+.ap-grade > div { display: grid; gap: 4px; align-content: start; }
+.ap-grade dt { font-size: 1.12em; color: var(--marca-escura); }
+.ap-valores { display: flex; flex-wrap: wrap; gap: 16px 40px; }
+.ap-valores span { display: grid; }
+.ap-valores b { font: 800 clamp(2.7rem, 6vw, 4.4rem)/1.05 "Cairo Variable", sans-serif; letter-spacing: -.035em; color: var(--destaque, var(--limao)); }
+.ap-passos { display: grid; gap: 14px; counter-reset: passo; }
+.ap-passos li { counter-increment: passo; display: block; position: relative; padding-left: 46px; min-height: 34px; }
+.ap-passos li::before { content: counter(passo); position: absolute; left: 0; top: -2px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--sobre-capa); color: var(--capa); font-weight: 800; }
+.ap-cadastro { justify-items: center; text-align: center; }
+.ap-qr { width: min(270px, 62vw); height: auto; border-radius: 20px; }
+
+/* Celular de exemplo. */
+.ap-fone { display: grid; gap: 10px; justify-items: center; margin: 0; }
+.ap-fone figcaption { font-size: .82rem; opacity: .8; }
+.ap-fone > div { width: min(300px, 78vw); border: 7px solid #17131a; border-radius: 34px; background: var(--fundo); color: var(--tinta); overflow: hidden; box-shadow: 0 22px 50px rgb(0 0 0 / .28); font-size: .92rem; line-height: 1.35; }
+.ap-fone > div > div { display: flex; flex-direction: column; height: 520px; }
+.ap-fone small { font-size: .8rem; }
+.ap-topo { display: grid; gap: 2px; padding: 22px 16px 16px; background: var(--capa); color: var(--sobre-capa); }
+.ap-topo small { color: inherit; }
+.ap-topo > b { margin-top: 8px; font: 800 1.3rem/1.15 "Cairo Variable", sans-serif; overflow-wrap: anywhere; }
+.ap-topo .ap-logo { width: 54px; height: 54px; border-radius: 14px; }
+.ap-topo .ap-logo b { font-size: 1.5rem; }
+.ap-corpo { flex: 1; display: grid; gap: 8px; align-content: start; padding: 14px 12px; overflow: hidden; }
+.ap-corpo h4 { margin: 0; font: 800 1.05rem/1.2 "Cairo Variable", sans-serif; }
+.ap-item { display: flex; justify-content: space-between; gap: 10px; padding: 10px; border: 1px solid var(--linha); border-radius: 12px; background: #fff; }
+.ap-item span { display: grid; gap: 1px; }
+.ap-item img { flex: none; width: 84px; height: 84px; border-radius: 10px; object-fit: cover; }
+.ap-barra { display: flex; justify-content: space-between; margin: 0 12px 14px; padding: 13px 16px; border-radius: 13px; background: var(--limao); color: var(--sobre-limao); font-weight: 700; }
+.ap-aviso { display: flex; align-items: center; gap: 12px; margin: 16px 12px 4px; padding: 12px 14px; border-radius: 14px; background: var(--tinta); color: #fff; }
+.ap-aviso span { display: grid; }
+.ap-aviso small { color: inherit; }
+.ap-pedido { display: grid; gap: 8px; padding: 16px; border: 2px solid var(--marca); border-radius: 16px; background: #fff; }
+.ap-linha { display: flex; justify-content: space-between; font-size: 1.08rem; }
+.ap-pedido small { display: flex; align-items: center; gap: 6px; }
+.ap-pedido small svg { width: 16px; }
+.ap-pago { color: var(--verde) !important; font-weight: 700; }
+.ap-pedido i { margin-top: 8px; padding: 13px; border-radius: 13px; background: var(--limao); color: var(--sobre-limao); font-style: normal; font-weight: 700; text-align: center; }
+.ap-etapas { display: grid; padding: 6px; }
+.ap-etapas li { position: relative; display: flex; align-items: center; gap: 12px; padding: 11px 0; font-weight: 600; color: var(--cinza); }
+.ap-etapas i { z-index: 1; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--linha); }
+.ap-etapas svg { width: 16px; }
+.ap-etapas .feita { color: var(--tinta); }
+.ap-etapas .feita i { background: var(--marca); color: #fff; }
+.ap-etapas li + li::before { content: ""; position: absolute; left: 12px; top: -12px; height: 24px; width: 2px; background: var(--linha); }
+.ap-etapas .feita + .feita::before { background: var(--marca); }
+.ap-nota { display: grid; gap: 8px; justify-items: center; padding: 16px; border-radius: 14px; background: var(--lilas); font-weight: 600; }
+.ap-nota svg { width: 24px; height: 24px; fill: var(--marca); color: var(--marca); }
+
+.ap-controle { position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 14px calc(8px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--linha); color: var(--tinta); font-size: 1rem; }
+.ap-controle > span { flex: 1; display: flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; }
+.ap-controle > span b { overflow: hidden; text-overflow: ellipsis; }
+.ap-controle .botao { min-height: 46px; font-size: .95rem; }
+.ap-controle > i { position: absolute; inset: -3px 0 auto; height: 3px; background: var(--marca); transform-origin: left; transition: scale .35s var(--calma); }
+
+/* Cada tela entra em sequência quando chega à vista. */
+@media (prefers-reduced-motion: no-preference) {
+  .ap-tela:not(.vista) > div > * { opacity: 0; }
+  .vista > div > * { animation: ap-entrar .55s var(--calma) backwards; }
+  .vista > div > :nth-child(2) { animation-delay: .14s; }
+  .vista .ap-cem > i i { animation: ap-encher .9s .3s var(--calma) backwards; }
+  .vista :is(.ap-conversa li, .ap-lista > div, .ap-grade > div, .ap-item, .ap-certos li, .ap-passos li) { animation: ap-entrar .45s calc(.2s + var(--n, 0) * .08s) var(--calma) backwards; }
+  .vista .ap-aviso { animation: descer .4s .5s var(--calma) backwards; }
+  .vista :is(li, div):nth-child(2) { --n: 1; } .vista :is(li, div):nth-child(3) { --n: 2; }
+  .vista :is(li, div):nth-child(4) { --n: 3; } .vista :is(li, div):nth-child(5) { --n: 4; } .vista :is(li, div):nth-child(6) { --n: 5; }
+}
+@media (prefers-reduced-motion: reduce) { .ap-trilho { scroll-behavior: auto; } }
+@keyframes ap-entrar { from { opacity: 0; translate: 0 26px; } }
+@keyframes ap-encher { from { scale: 0 1; } }
+
+@media (min-width: 860px) {
+  .ap-tela:not(.larga) > div { grid-template-columns: 1.15fr 1fr; align-items: center; }
+  .ap-foto { height: min(64dvh, 620px); }
+}
+@media (max-width: 640px) { .ap-fone > div { zoom: .84; } .ap-tela.larga > div { padding-inline: 14px; gap: 18px; } }
+@media (max-width: 420px) { .ap-controle { padding-inline: 8px; gap: 2px; } .ap-controle > span small { display: none; } }

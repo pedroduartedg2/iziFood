@@ -2,9 +2,9 @@ import { ArrowRight, Check, Plus } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { LinksLegais, Marca } from "../componentes/Base";
+import { Simulador } from "../componentes/Simulador";
 import { reais } from "../lib/formato";
-import { chamar } from "../lib/supabase";
-import type { Precos } from "../lib/tipos";
+import { usePrecos } from "../lib/usePrecos";
 import burger from "../imagens/burger.webp";
 import dona from "../imagens/dona.webp";
 import dono from "../imagens/dono.webp";
@@ -48,56 +48,13 @@ const DUVIDAS: [string, ReactNode][] = [
   ["E se eu quiser sair?", "Você exclui a conta pelo próprio app. Se houver fatura em aberto, ela continua valendo."],
 ];
 
-type Tabela = Precos & { dias_gratis: number };
-const inteiro = (centavos: number) => reais(Math.round(centavos / 100) * 100).replace(/,00$/, "");
-
-function Regua(props: { rotulo: string; valor: number; texto: string; de: number; ate: number; passo: number; aoMudar: (n: number) => void }) {
-  return (
-    <label className="regua">
-      <span>{props.rotulo}<b aria-hidden>{props.texto}</b></span>
-      <input type="range" min={props.de} max={props.ate} step={props.passo} value={props.valor} aria-valuetext={props.texto}
-        style={{ "--parte": `${((props.valor - props.de) / (props.ate - props.de)) * 100}%` } as React.CSSProperties}
-        onChange={(e) => props.aoMudar(Number(e.target.value))} />
-    </label>
-  );
-}
-
-function Conta({ precos }: { precos: Tabela }) {
-  const [pedidos, setPedidos] = useState(200);
-  const [valor, setValor] = useState(45);
-  const [atual, setAtual] = useState(20);
-  const vendas = pedidos * valor * 100;
-  const aqui = precos.mensalidade_centavos + (vendas * precos.comissao_bps) / 10000;
-  const la = (vendas * atual) / 100;
-  const sobra = la - aqui;
-  return (
-    <div className="conta-sobre">
-      <h3>Faça a conta da sua loja</h3>
-      <Regua rotulo="Pedidos por mês" valor={pedidos} texto={String(pedidos)} de={20} ate={1000} passo={10} aoMudar={setPedidos} />
-      <Regua rotulo="Valor médio, sem a entrega" valor={valor} texto={`R$ ${valor}`} de={10} ate={150} passo={5} aoMudar={setValor} />
-      <Regua rotulo="Comissão que você paga hoje" valor={atual} texto={`${atual}%`} de={0} ate={35} passo={1} aoMudar={setAtual} />
-      <dl>
-        <div><dt>Hoje, só de comissão</dt><dd>{inteiro(la)}</dd></div>
-        <div><dt>No iziFood, com a mensalidade</dt><dd>{inteiro(aqui)}</dd></div>
-      </dl>
-      <p className="sobra" aria-live="polite">
-        {sobra > 0 ? <>Ficam <b>{inteiro(sobra)}</b> a mais por mês na sua loja.</>
-          : atual === 0 ? <>Por <b>{inteiro(aqui / pedidos)}</b> por pedido, o iziFood cuida de tudo, do link à entrega.</>
-          : <>Com esses números, o que você usa hoje sai mais barato.</>}
-      </p>
-    </div>
-  );
-}
-
 /** Página para divulgar: explica o iziFood para a loja, para quem entrega e para quem pede. */
 export function Sobre() {
-  const [precos, setPrecos] = useState<Tabela | null>(null);
+  const { precos, carregou } = usePrecos();
   const [barra, setBarra] = useState(false);
   const topo = useRef<HTMLElement>(null);
   const fim = useRef<HTMLElement>(null);
 
-  const [carregou, setCarregou] = useState(false);
-  useEffect(() => void chamar<Tabela>("precos").then(setPrecos, () => {}).finally(() => setCarregou(true)), []);
   // Links como /sobre#entregar. A página chega depois do endereço, então o navegador não acha a seção
   // sozinho, e o preço muda a altura do que vem antes dela.
   useEffect(() => {
@@ -135,6 +92,7 @@ export function Sobre() {
         <Link to="/" aria-label="Página inicial"><Marca /></Link>
         <nav aria-label="Nesta página">
           <a href="#como-funciona">Como funciona</a>
+          <a href="#simular">Simular</a>
           <a href="#preco">Preço</a>
           <a href="#entregar">Quero entregar</a>
           <a href="#duvidas">Dúvidas</a>
@@ -149,7 +107,7 @@ export function Sobre() {
             <p>O cliente pede pelo link da sua loja. A cozinha recebe na hora, e o motoboy só é chamado quando o pedido está pronto.</p>
             <div className="chamadas">
               <Link className="botao principal" to={CADASTRAR}>Cadastrar minha loja</Link>
-              <a className="botao claro" href="#como-funciona">Ver como funciona</a>
+              <a className="botao claro" href="#simular">Simular meu ganho</a>
             </div>
             <small>{gratis}</small>
           </div>
@@ -220,6 +178,16 @@ export function Sobre() {
           <dl>{MAIS.map(([titulo, texto]) => <div key={titulo}><dt>{titulo}</dt><dd>{texto}</dd></div>)}</dl>
         </section>
 
+        {precos && (
+          <section className="simular" id="simular">
+            <header>
+              <h2>Quanto fica a mais na sua loja?</h2>
+              <p>Escolha como você vende hoje e mexa nos números. A conta muda na hora.</p>
+            </header>
+            <Simulador precos={precos} />
+          </section>
+        )}
+
         <section className="preco-sobre" id="preco">
           <div>
             <h2>{precos?.dias_gratis ? `Comece com ${precos.dias_gratis} dias grátis` : "Quanto custa"}</h2>
@@ -232,15 +200,14 @@ export function Sobre() {
                 </p>
               </>
             ) : <p>O preço aparece no cadastro, antes de você confirmar.</p>}
-            <p className="sem-comissao">Não pagam comissão:</p>
-            <ul className="certos">
-              <li><Check />A taxa de entrega</li>
-              <li><Check />As vendas do balcão</li>
-              <li><Check />Os pedidos que você registra à mão</li>
-            </ul>
             <Link className="botao principal" to={CADASTRAR}>Cadastrar minha loja</Link>
           </div>
-          {precos && <Conta precos={precos} />}
+          <ul className="certos" aria-labelledby="sem-comissao">
+            <li id="sem-comissao"><b>Não pagam comissão</b></li>
+            <li><Check />A taxa de entrega</li>
+            <li><Check />As vendas do balcão</li>
+            <li><Check />Os pedidos que você registra à mão</li>
+          </ul>
         </section>
 
         <section className="entregar" id="entregar">

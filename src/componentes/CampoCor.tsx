@@ -9,7 +9,7 @@ const PRONTAS = [
 ] as const;
 
 /** Cor da página da loja. null: o roxo do iziFood. */
-export function CampoCor(props: { valor: string | null; aoMudar: (cor: string | null) => void; logo: string | null; novoLogo: File | null }) {
+export function CampoCor(props: { valor: string | null; aoMudar: (cor: string | null) => void; logo: string | null; novoLogo: File | null; nome?: string }) {
   const { valor, aoMudar, logo, novoLogo } = props;
   const [doLogo, setDoLogo] = useState<string | null>(null);
   useEffect(() => {
@@ -49,7 +49,7 @@ export function CampoCor(props: { valor: string | null; aoMudar: (cor: string | 
         <button type="button" className="ligacao" onClick={() => aoMudar(doLogo)}>Usar a cor do logo</button>
       )}
       <div className="previa-cor" style={valor ? (tema(valor) as CSSProperties) : undefined} aria-hidden>
-        <b>Sua loja</b>
+        <b>{props.nome ?? "Sua loja"}</b>
         <span><i><ShoppingBag /> Ver sacola</i></span>
       </div>
       <small>É assim que o cliente vê a sua página e o pedido.</small>

@@ -1,0 +1,38 @@
+/* Usado na página de divulgação e na apresentação do representante. */
+.simulador { display: grid; overflow: clip; border: 1px solid var(--linha); border-radius: 28px; background: #fff; color: var(--tinta); }
+.simulador > div { display: grid; gap: 18px; align-content: start; min-width: 0; padding: clamp(20px, 3vw, 36px); }
+.simulador .pilulas { flex-wrap: nowrap; }
+.simulador .pilulas label { flex: 1 1 0; }
+.simulador .pilulas span { height: 100%; }
+.movimentos { display: flex; gap: 6px; }
+.movimentos button { flex: 1 1 auto; min-height: 40px; padding: 6px 8px; border-radius: 999px; background: var(--lilas); font-size: .87rem; font-weight: 600; white-space: nowrap; transition: background .15s, color .15s, scale .15s; }
+.movimentos button:active { scale: .96; }
+.movimentos [aria-pressed="true"] { background: var(--marca); color: #fff; }
+.regua { display: grid; gap: 4px; }
+.regua span { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; font-size: .98rem; }
+.regua b { white-space: nowrap; font-weight: 800; color: var(--marca); font-variant-numeric: tabular-nums; }
+.regua input { appearance: none; min-height: 40px; padding: 0; border: 0; background: none; cursor: pointer; }
+.regua input::-webkit-slider-runnable-track { height: 8px; border-radius: 8px; background: linear-gradient(90deg, var(--marca) var(--parte), var(--linha) var(--parte)); }
+.regua input::-moz-range-track { height: 8px; border-radius: 8px; background: linear-gradient(90deg, var(--marca) var(--parte), var(--linha) var(--parte)); }
+.regua input::-webkit-slider-thumb { appearance: none; width: 28px; height: 28px; margin-top: -10px; border: 4px solid #fff; border-radius: 50%; background: var(--marca); box-shadow: 0 2px 8px rgb(31 10 51 / .4); }
+.regua input::-moz-range-thumb { width: 20px; height: 20px; border: 4px solid #fff; border-radius: 50%; background: var(--marca); box-shadow: 0 2px 8px rgb(31 10 51 / .4); }
+.simulador .resultado { gap: 22px; align-content: center; background: var(--marca-escura); color: #fff; }
+/* No celular, o número acompanha a tela enquanto a pessoa mexe nas réguas. */
+.ganho { position: sticky; top: var(--grudar, 0px); z-index: 1; display: grid; gap: 2px; min-height: 8.6rem; max-width: none !important; align-content: center; padding: 14px clamp(20px, 3vw, 36px); background: var(--marca-escura); color: #fff; }
+.ganho b { font: 800 clamp(2.7rem, 9vw, 4.6rem)/1.05 "Cairo Variable", sans-serif; letter-spacing: -.035em; color: var(--destaque, var(--limao)); font-variant-numeric: tabular-nums; }
+.ganho .menor { font-size: clamp(1.9rem, 6vw, 2.6rem); color: #fff; }
+.resultado dl { display: grid; gap: 14px; }
+.simulador .resultado dt { font-weight: 500; color: #fff; }
+.simulador .resultado dd { margin: 0; font-weight: 700; color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.resultado dl > div { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; }
+.barras-taxas i { grid-column: 1 / -1; height: 14px; border-radius: 0 4px 4px 0; background: rgb(255 255 255 / .45); transition: width .35s var(--calma); }
+.barras-taxas .nossa i { background: var(--destaque, var(--limao)); }
+.linhas-conta { gap: 10px !important; padding-top: 16px; border-top: 1px solid rgb(255 255 255 / .22); }
+.resultado ul { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid rgb(255 255 255 / .22); }
+.resultado small { font-size: .84rem; line-height: 1.5; color: #fff; opacity: .82; }
+@media (min-width: 860px) {
+  .simulador { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; }
+  .mexer { grid-area: 1 / 1 / 3; }
+  .ganho { position: static; grid-area: 1 / 2; padding-top: 32px; }
+  .simulador .resultado { padding-top: 10px; align-content: start; }
+}
