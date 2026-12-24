@@ -26,8 +26,8 @@ export async function chamar<T = void>(funcao: string, parametros: Record<string
   return data as T;
 }
 
-/** produtos: fotos e logos das lojas. pessoas: a foto de cada conta. cnh: privado, só abre com link temporário. */
-export type Balde = BaldePublico | "cnh";
+/** produtos: fotos e logos das lojas. pessoas: a foto de cada conta. cnh: privado, só abre com link temporário. material: privado, do representante. */
+export type Balde = BaldePublico | "cnh" | "material";
 export type BaldePublico = "produtos" | "pessoas";
 
 export const urlDaFoto = (caminho: string, balde: BaldePublico = "produtos") =>

@@ -24,6 +24,7 @@ const Perfil = lazy(() => import("./telas/cliente/Perfil").then((m) => ({ defaul
 const Termos = lazy(() => import("./telas/Legal").then((m) => ({ default: m.Termos })));
 const Privacidade = lazy(() => import("./telas/Legal").then((m) => ({ default: m.Privacidade })));
 const Apresentar = lazy(() => import("./telas/Apresentar").then((m) => ({ default: m.Apresentar })));
+const Representante = lazy(() => import("./telas/Representante").then((m) => ({ default: m.Representante })));
 const Sobre = lazy(() => import("./telas/Sobre").then((m) => ({ default: m.Sobre })));
 const VoltaMercadoPago = lazy(() => import("./telas/MercadoPago").then((m) => ({ default: m.VoltaMercadoPago })));
 
@@ -61,6 +62,7 @@ const doCliente = (
     <Route path="/pedido/:token" element={<Acompanhar />} />
     <Route path="/sobre" element={<Sobre />} />
     <Route path="/apresentar" element={<Apresentar />} />
+    <Route path="/representante" element={<Representante />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </>
 );

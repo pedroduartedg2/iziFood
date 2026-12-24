@@ -1,0 +1,169 @@
+import type { Session } from "@supabase/supabase-js";
+import { Bike, Calculator, Download, FileText, MessageCircle, Play, Send, Store, UtensilsCrossed } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
+import { BotaoAcao, Carregando, Marca, TelaMarca, Vazio } from "../componentes/Base";
+import { enderecoDo } from "../lib/apps";
+import { completarConta } from "../lib/entrada";
+import { type Area, baixarMaterial, linkDoMaterial, type Material } from "../lib/material";
+import { chamar, supabase } from "../lib/supabase";
+import { usePrecos } from "../lib/usePrecos";
+import { FormEntrar, NovaSenha } from "./Entrar";
+import { descreverPrecos } from "./Plano";
+
+const LINKS = [
+  { Icone: Calculator, nome: "Simulador", para: "Mande depois da visita, para a loja fazer a conta", link: `${enderecoDo("cliente")}/sobre#simular`, texto: "Veja quanto o iziFood custa para a sua loja" },
+  { Icone: Store, nome: "Cadastrar loja", para: "Abra no celular do dono e crie a conta junto", link: `${enderecoDo("loja")}/?criar=loja`, texto: "Cadastre sua loja no iziFood" },
+  { Icone: Bike, nome: "Cadastrar entregador", para: "De moto ou carro, precisa da CNH digital em PDF", link: `${enderecoDo("entregador")}/?criar=entregador`, texto: "Cadastre-se para fazer entregas com o iziFood" },
+  { Icone: UtensilsCrossed, nome: "Loja de demonstração", para: "Para ver o cardápio como o cliente vê", link: `${enderecoDo("cliente")}/izi-burger`, texto: "Veja como fica o cardápio de uma loja no iziFood" },
+];
+
+/** No celular o PDF vai direto para o WhatsApp. No computador, baixa. */
+const MANDA_ARQUIVO = Boolean(navigator.canShare?.({ files: [new File(["x"], "x.pdf", { type: "application/pdf" })] }));
+
+/** Área do representante de vendas. Só abre para o e-mail que quem opera o iziFood liberou. */
+export function Representante() {
+  const [sessao, setSessao] = useState<Session | null | undefined>();
+  const [recuperando, setRecuperando] = useState(false);
+  const [area, setArea] = useState<Area | null | undefined>();
+  const [falhou, setFalhou] = useState(false);
+  const usuario = sessao?.user.id;
+
+  useEffect(() => {
+    const antes = document.title;
+    document.title = "Área do representante";
+    const { data } = supabase.auth.onAuthStateChange((evento, nova) => {
+      setSessao(nova);
+      if (evento === "PASSWORD_RECOVERY") setRecuperando(true);
+    });
+    return () => {
+      document.title = antes;
+      data.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    setArea(undefined);
+    if (!usuario) return;
+    let vivo = true;
+    const buscar = async () => {
+      const { data } = await supabase.auth.getSession();
+      if (data.session) await completarConta(data.session.user).catch((e) => console.error("conta", e));
+      try {
+        const nova = await chamar<Area | null>("area_do_representante");
+        if (vivo) setArea(nova);
+      } catch {
+        if (!vivo) return;
+        setFalhou(true);
+        setTimeout(() => vivo && void buscar(), 3000);
+      }
+    };
+    void buscar();
+    return () => { vivo = false; };
+  }, [usuario]);
+
+  if (sessao === undefined) return <Carregando />;
+  if (recuperando && sessao) return <NovaSenha aoTerminar={() => setRecuperando(false)} />;
+  if (!sessao) {
+    return (
+      <TelaMarca>
+        <FormEntrar aviso="Área do representante. Entre com o e-mail que o iziFood liberou." inicial="entrar" volta="/representante" />
+      </TelaMarca>
+    );
+  }
+  if (area === undefined) return <Carregando texto={falhou ? "Sem conexão. Tentando de novo..." : undefined} />;
+  if (!area) {
+    return (
+      <TelaMarca>
+        <h1>Acesso não liberado</h1>
+        <p>Esta área é só do representante do iziFood. A conta {sessao.user.email} ainda não está na lista. Peça para liberarem este e-mail.</p>
+        <button className="botao principal" onClick={() => void supabase.auth.signOut()}>Entrar com outra conta</button>
+        <Link className="botao texto" to="/">Ir para o iziFood</Link>
+      </TelaMarca>
+    );
+  }
+  return <Dentro area={area} />;
+}
+
+function Dentro({ area }: { area: Area }) {
+  const { precos } = usePrecos();
+  return (
+    <div className="painel">
+      <header className="topo">
+        <Link to="/" aria-label="Página inicial"><Marca /></Link>
+        <button className="botao texto rp-sair" onClick={() => void supabase.auth.signOut()}>Sair</button>
+      </header>
+      <main className="estreito">
+        <h1>{area.nome ? `Oi, ${area.nome.split(" ")[0]}` : "Área do representante"}</h1>
+        <section className="rp-visita">
+          <h2>Vai visitar uma loja?</h2>
+          <p>Coloque o nome, o logo e a cor dela, e apresente como se já estivesse pronta.</p>
+          <Link className="botao principal" to="/apresentar"><Play /> Preparar visita</Link>
+        </section>
+        <h2>Documentos</h2>
+        {area.materiais.length
+          ? <ul className="linhas">{area.materiais.map((m) => <Documento key={m.id} material={m} />)}</ul>
+          : <Vazio titulo="Nenhum documento ainda">Quando o iziFood colocar, aparece aqui.</Vazio>}
+        <h2>Links para usar na rua</h2>
+        <ul className="linhas">
+          {LINKS.map(({ Icone, nome, para, link, texto }) => (
+            <li key={nome} className="linha rp-linha">
+              <Icone aria-hidden />
+              <a href={link} target="_blank" rel="noreferrer"><b>{nome}</b><span>{para}</span></a>
+              <a className="icone" href={`https://wa.me/?text=${encodeURIComponent(`${texto}: ${link}`)}`} target="_blank" rel="noreferrer"
+                aria-label={`Enviar ${nome} pelo WhatsApp`}><MessageCircle /></a>
+            </li>
+          ))}
+        </ul>
+        {precos && (
+          <section className="cartao">
+            <h2>Preço de hoje</h2>
+            <p>{precos.dias_gratis > 0 && `${precos.dias_gratis} dias grátis. Depois, `}{descreverPrecos(precos)}.</p>
+            <small>Taxa de entrega, vendas do balcão e pedidos registrados à mão não pagam comissão.</small>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function Documento({ material }: { material: Material }) {
+  const [link, setLink] = useState("");
+  const [recado, setRecado] = useState("");
+  const pronto = useRef<File | null>(null);
+  const renovar = useCallback(() => void linkDoMaterial(material.arquivo).then((novo) => novo && setLink(novo), () => {}), [material.arquivo]);
+  // O link vence em 1 hora: ganha outro quando a pessoa volta para a página.
+  useEffect(() => {
+    renovar();
+    const voltou = () => document.visibilityState === "visible" && renovar();
+    document.addEventListener("visibilitychange", voltou);
+    return () => document.removeEventListener("visibilitychange", voltou);
+  }, [renovar]);
+
+  async function mandar() {
+    setRecado("");
+    try {
+      pronto.current ??= await baixarMaterial(material);
+      if (MANDA_ARQUIVO) return await navigator.share({ files: [pronto.current] });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(pronto.current);
+      a.download = pronto.current.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+    } catch (e) {
+      const { name, message } = e as Error;
+      // Fechar a janela de compartilhar também cai aqui, e não é erro.
+      if (name === "AbortError") return;
+      // Demorou para baixar, e o celular pede um novo toque para abrir o WhatsApp.
+      setRecado(name === "NotAllowedError" ? "Pronto. Toque em enviar de novo." : message);
+    }
+  }
+
+  return (
+    <li className="linha rp-linha">
+      <FileText aria-hidden />
+      <a href={link || undefined} target="_blank" rel="noreferrer"><b>{material.titulo}</b><span role="status">{recado || "Toque para abrir"}</span></a>
+      <BotaoAcao classe="secundario pequeno" acao={mandar}>{MANDA_ARQUIVO ? <><Send /> Enviar</> : <><Download /> Baixar</>}</BotaoAcao>
+    </li>
+  );
+}

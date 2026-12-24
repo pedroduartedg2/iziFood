@@ -1,4 +1,4 @@
-import { Bike, ChevronRight, KeyRound, Receipt, Store } from "lucide-react";
+import { Bike, Briefcase, ChevronRight, KeyRound, Receipt, Store } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { AcertosPendentes } from "../componentes/Acertos";
@@ -10,6 +10,7 @@ import { chamar } from "../lib/supabase";
 import { simples } from "../lib/texto";
 import { type Perfil, type Precos, ROTULO_VEICULO } from "../lib/tipos";
 import { Cobranca, JanelaPreco } from "./AdminCobranca";
+import { Representantes } from "./AdminRepresentantes";
 import { BotaoConta } from "./Conta";
 import { JanelaDocumentos } from "./Documentos";
 import { JanelaLinkSenha } from "./LinkSenha";
@@ -34,7 +35,7 @@ export function Admin({ usuario }: { usuario: string }) {
   const [lista, setLista] = useState<Cadastro[] | null>(null);
   const [erro, setErro] = useState("");
   const [busca, setBusca] = useState("");
-  const [aba, setAba] = useState<Perfil["tipo"] | "cobranca">("empresa");
+  const [aba, setAba] = useState<Perfil["tipo"] | "cobranca" | "vendas">("empresa");
   const [preco, setPreco] = useState<Cadastro | null>(null);
   const [documentos, setDocumentos] = useState<Cadastro | null>(null);
   const [senha, setSenha] = useState(false);
@@ -135,7 +136,7 @@ export function Admin({ usuario }: { usuario: string }) {
         <Marca />
         {lista && (
           <nav aria-label="Principal">
-            {([["empresa", "Lojas", Store], ["entregador", "Entregadores", Bike], ["cobranca", "Cobrança", Receipt]] as const).map(([valor, nome, Icone]) => {
+            {([["empresa", "Lojas", Store], ["entregador", "Entregadores", Bike], ["cobranca", "Cobrança", Receipt], ["vendas", "Vendas", Briefcase]] as const).map(([valor, nome, Icone]) => {
               const novos = paraAprovar.filter((c) => c.tipo === valor).length;
               return (
                 <button key={valor} aria-current={aba === valor ? "page" : undefined} onClick={() => { setAba(valor); setBusca(""); }}>
@@ -151,7 +152,7 @@ export function Admin({ usuario }: { usuario: string }) {
       </header>
       <main>
         {erro && <p className="faixa" role="status">{erro}</p>}
-        {lista && aba === "cobranca" ? <Cobranca /> : !lista ? !erro && <Carregando /> : (
+        {lista && aba === "cobranca" ? <Cobranca /> : lista && aba === "vendas" ? <Representantes /> : !lista ? !erro && <Carregando /> : (
           <>
             <h1>Para aprovar</h1>
             {pendentes.length

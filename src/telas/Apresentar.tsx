@@ -114,7 +114,7 @@ export function Apresentar() {
 
   return (
     <div className="painel">
-      <header className="topo"><Link to="/" aria-label="Página inicial"><Marca /></Link></header>
+      <header className="topo"><Link to="/representante" aria-label="Área do representante"><Marca /></Link></header>
       <main className="estreito">
         <h1>{editando ? "Prepare a visita" : "Suas visitas"}</h1>
         <p>{editando ? "A apresentação fica com o nome, o logo e a cor da loja." : "Toque em uma loja para apresentar."} Tudo fica só neste aparelho.</p>
