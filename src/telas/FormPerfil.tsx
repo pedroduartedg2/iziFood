@@ -3,6 +3,7 @@ import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { Campo } from "../componentes/Base";
 import { CampoCidade } from "../componentes/CampoCidade";
 import { CampoTelefone } from "../componentes/Campos";
+import { querCriar } from "../lib/convite";
 import { telefoneValido } from "../lib/formato";
 import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
 import { type Perfil, type Precos as TabelaPrecos, ROTULO_VEICULO } from "../lib/tipos";
@@ -25,7 +26,7 @@ interface Props {
 export function FormPerfil(props: Props) {
   const { perfil } = props;
   const inicial = perfil ?? props.sugestao;
-  const [tipo, setTipo] = useState<Perfil["tipo"] | null>(perfil?.tipo ?? props.tipo ?? null);
+  const [tipo, setTipo] = useState<Perfil["tipo"] | null>(perfil?.tipo ?? props.tipo ?? querCriar());
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const empresa = tipo === "empresa";

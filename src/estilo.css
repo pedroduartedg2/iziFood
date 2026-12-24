@@ -486,7 +486,7 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
 .marca.grande { font-size: 2.4rem; }
 .marca.mini { font-size: 1rem; }
 .capa .foto { flex: none; width: 64px; height: 64px; border-radius: 16px; background: #fff; }
-.assinatura { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 24px 0 0; font-size: .85rem; color: var(--cinza); }
+.assinatura { text-decoration: none; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 24px 0 0; font-size: .85rem; color: var(--cinza); }
 .legais { display: flex; justify-content: center; gap: 8px; font-size: .85rem; color: var(--cinza); }
 .legais a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; }
 .aceite { text-align: center; }

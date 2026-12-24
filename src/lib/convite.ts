@@ -16,3 +16,9 @@ export async function convidar(empresa: string, convite: Convite) {
   const token = await chamar<string>("criar_convite", { p_empresa_id: empresa, p_papel: convite.papel });
   return `${window.location.origin}/convite/${token}`;
 }
+
+/** Quem vem da página de divulgação já chega criando a conta certa: /painel?criar=loja ou ?criar=entregador. */
+export function querCriar() {
+  const tipo = new URLSearchParams(window.location.search).get("criar");
+  return tipo === "loja" ? "empresa" : tipo === "entregador" ? "entregador" : null;
+}

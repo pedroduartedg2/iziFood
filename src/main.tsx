@@ -14,6 +14,7 @@ const App = lazy(() => import("./App"));
 const NovaSenhaPorLink = lazy(() => import("./telas/Entrar").then((m) => ({ default: m.NovaSenhaPorLink })));
 const Termos = lazy(() => import("./telas/Legal").then((m) => ({ default: m.Termos })));
 const Privacidade = lazy(() => import("./telas/Legal").then((m) => ({ default: m.Privacidade })));
+const Sobre = lazy(() => import("./telas/Sobre").then((m) => ({ default: m.Sobre })));
 const VoltaMercadoPago = lazy(() => import("./telas/MercadoPago").then((m) => ({ default: m.VoltaMercadoPago })));
 
 if ("serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js");
@@ -27,6 +28,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/:slug" element={<PaginaLoja />} />
           <Route path="/loja/:slug" element={<PaginaLoja />} />
           <Route path="/pedido/:token" element={<Acompanhar />} />
+          <Route path="/sobre" element={<Sobre />} />
           <Route path="/termos" element={<Termos />} />
           <Route path="/privacidade" element={<Privacidade />} />
           <Route path="/painel" element={<App />} />

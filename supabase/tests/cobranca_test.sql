@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(28);
+select plan(29);
 
 create function entrar(id text) returns void language sql as $$
   select set_config('request.jwt.claims',
@@ -54,6 +54,10 @@ select admin_decidir(id, 'aprovado') from u;
 select admin_decidir('00000000-0000-0000-0000-000000000001', 'aprovado');
 select admin_salvar_cobranca(4900, 800, 30, 10, 5, 'izi@teste.dev', 'iziFood', 'São Paulo');
 select is((select precos()), '{"mensalidade_centavos": 4900, "comissao_bps": 800, "dias_gratis": 30}'::jsonb, 'preço novo vale');
+reset role;
+set local role anon;
+select is((select precos() ->> 'mensalidade_centavos'), '4900', 'e aparece para quem ainda não tem conta');
+reset role;
 select entrar('0a');
 select is((select count(*)::int from avisos where tipo = 'preco'), 1, 'loja é avisada da mudança');
 select ok((select cobranca_da_loja((select id from u)) ->> 'gratis_ate') is not null, 'aprovada começa no período grátis');

@@ -176,7 +176,7 @@ function Conteudo({ slug }: { slug: string }) {
               </ul>
             </section>
           ))}
-          <p className="assinatura">Pedidos pelo <Marca tamanho="mini" /></p>
+          <Link className="assinatura" to="/sobre">Pedidos pelo <Marca tamanho="mini" /></Link>
           <LinksLegais />
         </div>
         {largo && (

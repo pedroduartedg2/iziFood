@@ -17,7 +17,12 @@ export async function GET(pedido: Request): Promise<Response> {
   let titulo = "iziFood";
   let descricao = "Peça nas lojas da sua cidade.";
   let imagem = `${origin}/icone-512.png`;
-  if (/^[a-z0-9-]{3,40}$/.test(slug)) {
+  const divulgacao = slug === "sobre";
+  if (divulgacao) {
+    titulo = "iziFood: seu delivery, com o seu nome";
+    descricao = "Link próprio, pedidos na tela da cozinha e motoboy só com o pedido pronto. Cadastre sua loja.";
+    imagem = `${origin}/previa-sobre.jpg`;
+  } else if (/^[a-z0-9-]{3,40}$/.test(slug)) {
     try {
       const resposta = await fetch(`${banco}/rest/v1/rpc/ver_loja`, {
         method: "POST",
@@ -38,7 +43,7 @@ export async function GET(pedido: Request): Promise<Response> {
 
   const etiquetas = { title: titulo, description: descricao, image: imagem, url: `${origin}/${slug}`, type: "website" };
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${escapar(titulo)}</title>
-<meta name="description" content="${escapar(descricao)}"><meta name="twitter:card" content="summary">
+<meta name="description" content="${escapar(descricao)}"><meta name="twitter:card" content="${divulgacao ? "summary_large_image" : "summary"}">
 ${Object.entries(etiquetas).map(([k, v]) => `<meta property="og:${k}" content="${escapar(v)}">`).join("\n")}
 </head><body><h1>${escapar(titulo)}</h1><p>${escapar(descricao)}</p></body></html>`;
   return new Response(html, {

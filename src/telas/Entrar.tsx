@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Aceite, Campo, TelaMarca } from "../componentes/Base";
 import { VERSAO_TERMOS } from "../lib/legal";
+import { querCriar } from "../lib/convite";
 import { supabase } from "../lib/supabase";
 
 type Modo = "entrar" | "criar" | "recuperar";
@@ -26,7 +27,7 @@ const TEXTOS: Record<Modo, { titulo: string; botao: string }> = {
 
 /** aviso: por que a pessoa caiu aqui, quando veio de um convite. */
 export function Entrar({ aviso }: { aviso?: string }) {
-  const [modo, setModo] = useState<Modo>(aviso ? "criar" : "entrar");
+  const [modo, setModo] = useState<Modo>(aviso || querCriar() ? "criar" : "entrar");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const [recado, setRecado] = useState("");

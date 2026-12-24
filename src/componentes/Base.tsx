@@ -20,7 +20,7 @@ export const Marca = ({ tamanho }: { tamanho?: "grande" | "mini" }) => (
 );
 
 export const LinksLegais = () => (
-  <p className="legais"><Link to="/termos">Termos de uso</Link><Link to="/privacidade">Privacidade</Link></p>
+  <p className="legais"><Link to="/sobre">Sobre</Link><Link to="/termos">Termos de uso</Link><Link to="/privacidade">Privacidade</Link></p>
 );
 
 /** Abre em outra aba, para não perder o que a pessoa já preencheu. */
