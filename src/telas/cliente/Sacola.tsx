@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Aceite, BotaoAcao, Campo, Janela } from "../../componentes/Base";
+import { CamposEndereco } from "../../componentes/CamposEndereco";
 import { CampoDinheiro, CampoTelefone, Escolha } from "../../componentes/Campos";
 import { Formulario } from "../../componentes/Formulario";
 import { ListaDeItens } from "../../componentes/ListaDeItens";
@@ -11,6 +12,7 @@ import { guardarEntrega } from "../../lib/conta";
 import { formatarTelefone, marcado, paraCentavos, reais, telefoneValido } from "../../lib/formato";
 import { type CupomUsado, descontoDoCupom, ondeEntrega, precoDoItem, taxaDeEntrega } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
+import { mesmoNome } from "../../lib/texto";
 import type { Cardapio } from "../../lib/tipos";
 import { podePedir, textoFechada } from "./PaginaLoja";
 
@@ -197,26 +199,30 @@ export function Sacola(props: {
         </>
       ) : editando ? (
         <>
-          {cidades.length > 1 && (
-            <Campo rotulo="Cidade">
-              {(id) => (
-                <select id={id} value={cidade} onChange={(e) => { setCidade(e.target.value); setBairro(""); }} required>
-                  <option value="" disabled>Escolha</option>
-                  {cidades.map((c) => (
-                    <option key={c.chave} value={c.chave}>
-                      {c.cidade} - {c.uf}{!c.bairros.length && ` (${c.taxa ? reais(c.taxa) : "grátis"})`}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Campo>
-          )}
-          <Campo rotulo="Rua e número" dica={cidades.length > 1 ? undefined : `Entrega em ${loja.cidade} - ${loja.uf}.`}>
-            {(id) => (
-              <input id={id} name="endereco" autoComplete="address-line1" defaultValue={aproveita ? cliente.endereco : ""} minLength={5}
-                maxLength={100} required />
+          <CamposEndereco inicial={aproveita ? cliente.endereco : ""} dica={cidades.length > 1 ? undefined : `Entrega em ${loja.cidade} - ${loja.uf}.`}
+            aoAchar={(achado) => {
+              const local = cidades.find((c) => c.chave === chaveCidade(achado.cidade, achado.uf));
+              if (!local) return `${loja.nome} não entrega em ${achado.cidade} - ${achado.uf}.`;
+              setCidade(local.chave);
+              // Com lista de bairros, só vale um dela: a taxa depende disso.
+              const naLista = local.bairros.find((b) => mesmoNome(b.nome, achado.bairro))?.nome ?? "";
+              if (achado.bairro || local.chave !== cidade) setBairro(local.bairros.length ? naLista : achado.bairro);
+            }}>
+            {cidades.length > 1 && (
+              <Campo rotulo="Cidade">
+                {(id) => (
+                  <select id={id} value={cidade} onChange={(e) => { setCidade(e.target.value); setBairro(""); }} required>
+                    <option value="" disabled>Escolha</option>
+                    {cidades.map((c) => (
+                      <option key={c.chave} value={c.chave}>
+                        {c.cidade} - {c.uf}{!c.bairros.length && ` (${c.taxa ? reais(c.taxa) : "grátis"})`}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Campo>
             )}
-          </Campo>
+          </CamposEndereco>
           <div className="lado-a-lado">
             <Campo rotulo="Bairro">
               {(id) => bairros.length ? (

@@ -225,6 +225,7 @@ export function Privacidade() {
               <li><b>Vercel:</b> hospedagem do app e cidade aproximada do acesso.</li>
               <li><b>Mercado Pago:</b> só nas lojas que ligaram a conta, para cobrar e confirmar o pagamento. Recebe o número e o valor do pedido. Seu nome, celular e endereço não são enviados. Se você pagar com cartão pelo app, digita os dados num formulário deles, que também recebe seu e-mail, seu CPF e dados do navegador, para evitar fraude. O número do cartão vai direto para eles. O e-mail e o CPF passam pelo nosso servidor só para a cobrança, sem ficar guardados. As faturas das lojas também são pagas por ele, e vão só o mês e o valor.</li>
               <li><b>Apple, Google, Mozilla e Microsoft:</b> entrega das notificações, conforme o seu navegador. O conteúdo vai criptografado.</li>
+              <li><b>BrasilAPI e ViaCEP:</b> só quando alguém digita um CEP para preencher o endereço. Recebem o CEP, sem nome nem celular.</li>
               <li><b>Google Maps e WhatsApp:</b> só quando alguém toca para abrir a rota ou a conversa.</li>
             </ul>
             <p>Algumas dessas empresas são estrangeiras e podem tratar dados fora do Brasil.</p>

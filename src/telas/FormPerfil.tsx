@@ -2,6 +2,7 @@ import { Bike, Car, Footprints, Motorbike, Store } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Campo } from "../componentes/Base";
 import { CampoCidade } from "../componentes/CampoCidade";
+import { CamposEndereco } from "../componentes/CamposEndereco";
 import { CampoDinheiro, CampoTelefone, Escolha } from "../componentes/Campos";
 import { type Etapa, Formulario } from "../componentes/Formulario";
 import { querCriar } from "../lib/convite";
@@ -37,6 +38,8 @@ export function FormPerfil(props: Props) {
   const [veiculo, setVeiculo] = useState<Veiculo>(perfil?.veiculo ?? "moto");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
+  /** A cidade que veio do CEP. */
+  const [achada, setAchada] = useState<{ cidade: string; uf: string } | null>(null);
   const empresa = tipo === "empresa";
 
   async function salvar(dados: FormData) {
@@ -90,16 +93,15 @@ export function FormPerfil(props: Props) {
       <CampoTelefone rotulo={empresa ? "Celular da loja, com DDD" : undefined} inicial={inicial?.telefone} />
     </>
   );
+  const campoCidade = <CampoCidade key={achada && `${achada.cidade} ${achada.uf}`} inicial={achada ?? inicial} />;
   const onde = (
     <>
-      <CampoCidade inicial={inicial} />
-      {empresa && (
-        <Campo rotulo="Rua, número e bairro" dica="É onde o entregador vai buscar os pedidos.">
-          {(id) => (
-            <input id={id} name="endereco" autoComplete="street-address" defaultValue={perfil?.endereco ?? ""} minLength={5} maxLength={200} required />
-          )}
-        </Campo>
-      )}
+      {empresa ? (
+        <CamposEndereco comBairro inicial={perfil?.endereco} dica="Onde o entregador busca os pedidos."
+          aoAchar={(achado) => void setAchada(achado)}>
+          {campoCidade}
+        </CamposEndereco>
+      ) : campoCidade}
     </>
   );
   const comoEntrega = (

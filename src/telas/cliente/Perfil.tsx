@@ -2,7 +2,8 @@ import { Bike, ChevronRight, ClipboardList, MapPin, Store } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { Avatar } from "../../componentes/Avatar";
-import { BotaoAcao, Campo, Janela, LinksLegais } from "../../componentes/Base";
+import { BotaoAcao, Campo, Janela } from "../../componentes/Base";
+import { CamposEndereco } from "../../componentes/CamposEndereco";
 import { CampoTelefone } from "../../componentes/Campos";
 import { Formulario } from "../../componentes/Formulario";
 import { CartaoInstalar } from "../../componentes/Instalar";
@@ -10,6 +11,7 @@ import { Ir } from "../../componentes/Ir";
 import { Pesquisavel } from "../../componentes/Pesquisavel";
 import { type DadosCliente, gravarCliente, lerCliente } from "../../lib/aparelho";
 import { NOMES } from "../../lib/apps";
+import { chaveCidade } from "../../lib/cidades";
 import { guardarEntrega, sairDaConta } from "../../lib/conta";
 import { telefoneValido } from "../../lib/formato";
 import { JanelaConta } from "../Conta";
@@ -68,7 +70,6 @@ export function Perfil() {
         </li>
       </ul>
       {usuario && <BotaoAcao classe="texto" acao={() => sairDaConta(usuario)}>Sair da conta</BotaoAcao>}
-      <LinksLegais />
 
       {aberta === "conta" && usuario && (
         <JanelaConta usuario={usuario} conta={conta} papeis={[]} aoMudar={recarregarConta} aoFechar={() => setAberta("")} />
@@ -81,6 +82,7 @@ export function Perfil() {
 function DadosDeEntrega({ dados, aoFechar }: { dados: Partial<DadosCliente>; aoFechar: () => void }) {
   const { cidades, cidade: atual, usuario } = useArea();
   const [cidade, setCidade] = useState(dados.cidade ?? atual);
+  const [bairro, setBairro] = useState(dados.bairro ?? "");
   const [ocupado, setOcupado] = useState(false);
   return (
     <Janela titulo="Dados de entrega" aoFechar={aoFechar}>
@@ -102,20 +104,24 @@ function DadosDeEntrega({ dados, aoFechar }: { dados: Partial<DadosCliente>; aoF
           </Campo>
           <CampoTelefone rotulo="Seu celular" inicial={dados.telefone} />
         </div>
-        {cidades.length > 0 && (
-          <Campo rotulo="Cidade">
-            {(id) => (
-              <Pesquisavel id={id} valor={cidade} vazio="Digite para achar" required aoEscolher={setCidade}
-                opcoes={cidades.map(([valor, nome]) => ({ valor, nome }))} />
-            )}
-          </Campo>
-        )}
-        <Campo rotulo="Rua e número">
-          {(id) => <input id={id} name="endereco" autoComplete="address-line1" defaultValue={dados.endereco} minLength={5} maxLength={100} required />}
-        </Campo>
+        <CamposEndereco inicial={dados.endereco} aoAchar={(achado) => {
+          const chave = chaveCidade(achado.cidade, achado.uf);
+          if (cidades.length && !cidades.some(([c]) => c === chave)) return `Ainda não temos lojas que entregam em ${achado.cidade} - ${achado.uf}.`;
+          setCidade(chave);
+          if (achado.bairro) setBairro(achado.bairro);
+        }}>
+          {cidades.length > 0 && (
+            <Campo rotulo="Cidade">
+              {(id) => (
+                <Pesquisavel id={id} valor={cidade} vazio="Digite para achar" required aoEscolher={setCidade}
+                  opcoes={cidades.map(([valor, nome]) => ({ valor, nome }))} />
+              )}
+            </Campo>
+          )}
+        </CamposEndereco>
         <div className="lado-a-lado">
           <Campo rotulo="Bairro">
-            {(id) => <input id={id} name="bairro" defaultValue={dados.bairro} minLength={2} maxLength={60} required />}
+            {(id) => <input id={id} name="bairro" value={bairro} onChange={(e) => setBairro(e.target.value)} minLength={2} maxLength={60} required />}
           </Campo>
           <Campo rotulo="Complemento (opcional)">
             {(id) => <input id={id} name="complemento" placeholder="Apto, bloco, referência" defaultValue={dados.complemento} maxLength={200} />}

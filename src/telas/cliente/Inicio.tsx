@@ -1,7 +1,7 @@
 import { ChevronRight, Search, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { Carregando, LinksLegais, Vazio } from "../../componentes/Base";
+import { Carregando, Vazio } from "../../componentes/Base";
 import { Media } from "../../componentes/Estrelas";
 import { Foto } from "../../componentes/Foto";
 import { chaveCidade } from "../../lib/cidades";
@@ -112,7 +112,6 @@ export function Inicio() {
         <Achados texto={texto} cidade={cidade}
           lojas={daCidade.filter((l) => acha(texto, `${l.nome} ${l.categoria} ${l.descricao ?? ""}`))} lista={lista} />
       ))}
-      <LinksLegais />
     </main>
   );
 }

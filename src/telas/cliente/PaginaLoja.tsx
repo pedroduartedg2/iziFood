@@ -1,7 +1,7 @@
 import { ArrowLeft, Gift, ShoppingBag } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
-import { Carregando, LinksLegais, Marca, TelaMarca, Vazio } from "../../componentes/Base";
+import { Carregando, Rodape, TelaMarca, Vazio } from "../../componentes/Base";
 import { EscolherProduto } from "../../componentes/EscolherProduto";
 import { Media } from "../../componentes/Estrelas";
 import { Foto } from "../../componentes/Foto";
@@ -224,8 +224,6 @@ function Conteudo({ slug }: { slug: string }) {
               </ul>
             </section>
           ))}
-          <Link className="assinatura" to="/sobre">Pedidos pelo <Marca tamanho="mini" /></Link>
-          <LinksLegais />
         </div>
         {largo && (
           <aside className="cartao" aria-label="Sua sacola">
@@ -236,6 +234,7 @@ function Conteudo({ slug }: { slug: string }) {
           </aside>
         )}
       </main>
+      <Rodape assinado />
 
       {!largo && quantidade > 0 && (
         <div className="barra-sacola">

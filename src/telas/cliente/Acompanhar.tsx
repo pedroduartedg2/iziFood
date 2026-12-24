@@ -2,7 +2,7 @@ import { Check, Clock, Gift, MapPin, MessageCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Avatar } from "../../componentes/Avatar";
-import { BotaoAcao, Carregando, LinksLegais, Marca, Vazio } from "../../componentes/Base";
+import { BotaoAcao, Carregando, Marca, Rodape, Vazio } from "../../componentes/Base";
 import { Media } from "../../componentes/Estrelas";
 import { ConviteInstalar } from "../../componentes/Instalar";
 import { etapas, faltaPagar, mensagem } from "../../lib/acompanhamento";
@@ -200,8 +200,8 @@ export function Acompanhar() {
             {pedido.troco_centavos && `, troco para ${reais(pedido.troco_centavos)}`}.
           </p>
         </section>
-        <LinksLegais />
       </main>
+      <Rodape />
       <ConviteInstalar para="cliente" />
     </div>
   );

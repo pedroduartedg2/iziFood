@@ -2,7 +2,7 @@ import { Check, ChevronDown, MapPin } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useOutletContext } from "react-router";
 import { Avatar } from "../../componentes/Avatar";
-import { Carregando, Janela, Marca } from "../../componentes/Base";
+import { Carregando, Janela, Marca, Rodape } from "../../componentes/Base";
 import { BotaoLocalizacao } from "../../componentes/BotaoLocalizacao";
 import { ConviteInstalar } from "../../componentes/Instalar";
 import { sincronizarConta, useSessao } from "../../lib/conta";
@@ -73,6 +73,7 @@ export function AreaDoCliente() {
         </div>
       </header>
       <Suspense fallback={<Carregando />}><Outlet context={contexto} /></Suspense>
+      <Rodape />
       {pathname !== "/perfil" && <ConviteInstalar para="cliente" />}
 
       {entrando && (

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Campo, Janela } from "../componentes/Base";
+import { CamposEndereco } from "../componentes/CamposEndereco";
 import { CampoDinheiro, CampoTelefone, Escolha } from "../componentes/Campos";
 import { type Etapa, Formulario } from "../componentes/Formulario";
 import { EscolherProduto } from "../componentes/EscolherProduto";
@@ -10,6 +11,7 @@ import { chaveCidade } from "../lib/cidades";
 import { paraCentavos, reais, telefoneValido } from "../lib/formato";
 import { ondeEntrega, precoDoItem, somarItem, taxaDeEntrega } from "../lib/preco";
 import { chamar } from "../lib/supabase";
+import { mesmoNome } from "../lib/texto";
 import type { Loja, Produto } from "../lib/tipos";
 import { useLargo } from "../lib/useLargo";
 
@@ -153,31 +155,40 @@ export function NovoPedido(props: {
             <CampoTelefone key={como} rotulo={retirada ? "Celular (opcional)" : "Celular do cliente"} obrigatorio={!retirada} />
           </div>
           {!retirada && <>
-            {cidades.length > 1 && (
-            <Campo rotulo="Cidade">
-              {(id) => (
-                <select id={id} value={cidade} onChange={(e) => { setCidade(e.target.value); setBairro(""); setTaxaDigitada(null); }}>
-                  {cidades.map((c) => <option key={c.chave} value={c.chave}>{c.cidade} - {c.uf}</option>)}
-                </select>
+            <CamposEndereco deOutro aoAchar={(achado) => {
+              const novo = cidades.find((c) => c.chave === chaveCidade(achado.cidade, achado.uf));
+              if (!novo) return `Sua loja não entrega em ${achado.cidade} - ${achado.uf}.`;
+              setCidade(novo.chave);
+              const naLista = novo.bairros.find((b) => mesmoNome(b.nome, achado.bairro))?.nome ?? "";
+              if (achado.bairro || novo.chave !== cidade) setBairro(novo.bairros.length ? naLista : achado.bairro);
+              if (novo.bairros.length || novo.chave !== cidade) setTaxaDigitada(null);
+            }}>
+              {cidades.length > 1 && (
+                <Campo rotulo="Cidade">
+                  {(id) => (
+                    <select id={id} value={cidade} onChange={(e) => { setCidade(e.target.value); setBairro(""); setTaxaDigitada(null); }}>
+                      {cidades.map((c) => <option key={c.chave} value={c.chave}>{c.cidade} - {c.uf}</option>)}
+                    </select>
+                  )}
+                </Campo>
               )}
-            </Campo>
-          )}
-          <Campo rotulo="Rua e número">
-            {(id) => <input id={id} name="endereco" minLength={5} maxLength={100} autoComplete="off" required />}
-          </Campo>
-          <div className="lado-a-lado">
-            <Campo rotulo="Bairro">
-              {(id) => bairros.length ? (
-                <select id={id} name="bairro" value={bairro} onChange={(e) => { setBairro(e.target.value); setTaxaDigitada(null); }} required>
-                  <option value="" disabled>Escolha</option>
-                  {bairros.map((b) => <option key={b.nome}>{b.nome}</option>)}
-                </select>
-              ) : <input key={cidade} id={id} name="bairro" minLength={2} maxLength={60} autoComplete="off" required />}
-            </Campo>
-            <Campo rotulo="Complemento (opcional)">
-              {(id) => <input id={id} name="complemento" maxLength={200} autoComplete="off" />}
-            </Campo>
-          </div></>}
+            </CamposEndereco>
+            <div className="lado-a-lado">
+              <Campo rotulo="Bairro">
+                {(id) => bairros.length ? (
+                  <select id={id} name="bairro" value={bairro} onChange={(e) => { setBairro(e.target.value); setTaxaDigitada(null); }} required>
+                    <option value="" disabled>Escolha</option>
+                    {bairros.map((b) => <option key={b.nome}>{b.nome}</option>)}
+                  </select>
+                ) : (
+                  <input id={id} name="bairro" value={bairro} onChange={(e) => setBairro(e.target.value)} minLength={2} maxLength={60} autoComplete="off" required />
+                )}
+              </Campo>
+              <Campo rotulo="Complemento (opcional)">
+                {(id) => <input id={id} name="complemento" maxLength={200} autoComplete="off" />}
+              </Campo>
+            </div>
+          </>}
         </>
       ),
     },
@@ -193,7 +204,7 @@ export function NovoPedido(props: {
               ]} />
           )}
           <div className="lado-a-lado junto">
-            {!retirada && <CampoDinheiro key={`${cidade} ${bairro} ${taxaPadrao}`} rotulo={lojaLeva ? "Taxa de entrega" : "Entregador recebe"} nome="taxa"
+            {!retirada && <CampoDinheiro key={`${cidade} ${bairros.length ? bairro : ""} ${taxaPadrao}`} rotulo={lojaLeva ? "Taxa de entrega" : "Entregador recebe"} nome="taxa"
               inicial={taxaPadrao} aoMudar={setTaxaDigitada} />}
             <CampoDinheiro key={`total ${total}`} rotulo="Total do pedido" nome="valor" inicial={total}
               dica={total === undefined ? undefined : retirada ? "Somado pelos produtos." : "Produtos mais a entrega."} />

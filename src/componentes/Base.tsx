@@ -27,6 +27,14 @@ export const LinksLegais = () => (
   <p className="legais"><Ir app="cliente" to="/sobre">Sobre</Ir><Link to="/termos">Termos de uso</Link><Link to="/privacidade">Privacidade</Link></p>
 );
 
+/** Fica no fim da página, mesmo quando o conteúdo é curto. assinado: na página da loja, que não tem a nossa marca no alto. */
+export const Rodape = ({ assinado }: { assinado?: boolean }) => (
+  <footer className="rodape">
+    {assinado && <Link className="assinatura" to="/sobre">Pedidos pelo <Marca tamanho="mini" /></Link>}
+    <LinksLegais />
+  </footer>
+);
+
 /** Abre em outra aba, para não perder o que a pessoa já preencheu. */
 export const Aceite = ({ ao }: { ao: string }) => (
   <small className="aceite">

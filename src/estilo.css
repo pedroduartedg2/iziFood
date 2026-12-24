@@ -71,6 +71,7 @@ input::placeholder { color: #7d6a8f; }
 .lado-a-lado { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
 .lado-a-lado.junto { grid-template-columns: 1fr 1fr; }
 .lado-a-lado.cidade { grid-template-columns: 92px 1fr; }
+.lado-a-lado.rua { grid-template-columns: 1fr 104px; }
 .erro { color: var(--erro); font-weight: 600; }
 .recado { color: var(--verde); font-weight: 600; }
 .acoes { display: grid; gap: 6px; }
@@ -550,7 +551,14 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
 .marca.grande { font-size: 2.4rem; }
 .marca.mini { font-size: 1rem; }
 .capa .foto { flex: none; width: 64px; height: 64px; border-radius: 16px; background: #fff; }
-.assinatura { text-decoration: none; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 24px 0 0; font-size: .85rem; color: var(--cinza); }
+.assinatura { text-decoration: none; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: .85rem; color: var(--cinza); }
+.painel:has(> .rodape) { display: flex; flex-direction: column; min-height: 100dvh; }
+.painel:has(> .rodape) > main { flex: 1 0 auto; width: 100%; margin: 0 auto; padding-bottom: 32px; align-content: start; }
+/* Embaixo sobra espaço para a barra da sacola e o convite de instalar, que flutuam. */
+.rodape {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 20px;
+  padding: 10px 16px calc(92px + env(safe-area-inset-bottom)); border-top: 1px solid var(--linha);
+}
 .legais { display: flex; justify-content: center; gap: 8px; font-size: .85rem; color: var(--cinza); }
 .legais a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; }
 .aceite { text-align: center; }
@@ -645,6 +653,8 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
   .topo nav :is(button, a) { flex: 1; }
   /* Acima da barra de navegação, onde ela existe. */
   .painel:has(> .topo nav) .convite-instalar { bottom: calc(78px + env(safe-area-inset-bottom)); }
+  .rodape { flex-direction: column; }
+  .painel:has(> .topo nav) > .rodape { padding-bottom: calc(136px + env(safe-area-inset-bottom)); }
   .balcao { padding-bottom: 76px; }
   .balcao .barra-sacola { bottom: calc(65px + env(safe-area-inset-bottom)); padding-bottom: 12px; }
   dialog { margin-bottom: 0; border-radius: 20px 20px 0 0; }
@@ -695,6 +705,7 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
 }
 @media (min-width: 960px) {
   .inicio > * { min-width: 0; }
+  .rodape { padding-bottom: 10px; }
 
   .cardapio { grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; align-items: start; }
   .cardapio aside { display: grid; position: sticky; top: 68px; max-height: calc(100dvh - 84px); overflow-y: auto; }
@@ -707,7 +718,7 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
   .balcao aside .acoes { position: sticky; bottom: -18px; margin: 0 -18px -18px; padding: 12px 18px 18px; background: #fff; border-top: 1px solid var(--linha); }
 
   .acompanhar { grid-template-columns: minmax(0, 1fr) 380px; max-width: 1000px; align-items: start; }
-  .acompanhar > :is(.faixa, .legais) { grid-column: 1 / -1; }
+  .acompanhar > .faixa { grid-column: 1 / -1; }
   .acompanhar > .cartao { margin: 0; }
 
   .unidade { width: 340px; }

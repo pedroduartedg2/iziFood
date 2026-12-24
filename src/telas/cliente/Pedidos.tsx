@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Carregando, LinksLegais, Vazio } from "../../componentes/Base";
+import { Carregando, Vazio } from "../../componentes/Base";
 import { finalizado } from "../../lib/tipos";
 import { useArea } from "./AreaDoCliente";
 import { CartaoFeito, EmAndamento, useRepetir } from "./PedidosFeitos";
@@ -31,7 +31,6 @@ export function Pedidos() {
           )}
         </>
       )}
-      <LinksLegais />
     </main>
   );
 }
