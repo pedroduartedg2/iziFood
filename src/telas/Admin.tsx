@@ -136,7 +136,7 @@ export function Admin({ usuario }: { usuario: string }) {
         <Marca />
         {lista && (
           <nav aria-label="Principal">
-            {([["empresa", "Lojas", Store], ["entregador", "Entregadores", Bike], ["cobranca", "Cobrança", Receipt], ["vendas", "Vendas", Briefcase]] as const).map(([valor, nome, Icone]) => {
+            {([["empresa", "Lojas", Store], ["entregador", "Entregadores", Bike], ["cobranca", "Cobrança", Receipt], ["vendas", "Representantes", Briefcase]] as const).map(([valor, nome, Icone]) => {
               const novos = paraAprovar.filter((c) => c.tipo === valor).length;
               return (
                 <button key={valor} aria-current={aba === valor ? "page" : undefined} onClick={() => { setAba(valor); setBusca(""); }}>

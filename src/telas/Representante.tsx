@@ -115,7 +115,7 @@ function Dentro({ area }: { area: Area }) {
             </li>
           ))}
         </ul>
-        {precos && (
+        {precos && descreverPrecos(precos) !== "nada" && (
           <section className="cartao">
             <h2>Preço de hoje</h2>
             <p>{precos.dias_gratis > 0 && `${precos.dias_gratis} dias grátis. Depois, `}{descreverPrecos(precos)}.</p>
