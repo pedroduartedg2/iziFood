@@ -32,10 +32,7 @@ html:has(.sobre) { scroll-behavior: smooth; }
 .sobre .chamadas { display: flex; flex-wrap: wrap; gap: 12px; }
 .sobre .chamadas .botao, .preco-sobre .botao, .fecho .botao, .entregar .botao { min-height: 56px; padding-inline: 26px; font-size: 1.05rem; }
 .sobre .abertura small, .sobre .fecho small { font-size: .92rem; color: var(--capa-suave); }
-.cena { position: relative; display: flex; justify-content: flex-end; min-height: 380px; }
-.cena .gente { width: 78%; height: 440px; object-fit: cover; object-position: 50% 12%; border-radius: 28px 28px 0 0; }
-.cena .fone { position: absolute; left: 0; bottom: -56px; width: 178px; }
-.sobre .fone { border: 6px solid #1f0a33; border-radius: 26px; box-shadow: 0 24px 50px rgb(31 10 51 / .45); animation: chegar .7s .15s cubic-bezier(.2, .8, .2, 1) backwards; }
+.cena { position: relative; display: flex; justify-content: flex-end; }
 /* A abertura já tem o próprio movimento. */
 .sobre main > * { animation: none; }
 @keyframes chegar { from { translate: 0 48px; opacity: 0; } }
@@ -128,8 +125,6 @@ html:has(.sobre) { scroll-behavior: smooth; }
   .sobre .abertura { grid-template-columns: 1.08fr 1fr; gap: 56px; padding-top: 0; }
   .abertura > div:first-child { padding-block: 88px; }
   .cena { align-items: flex-end; padding-top: 48px; }
-  .cena .gente { width: 80%; height: 100%; min-height: 560px; }
-  .cena .fone { width: 236px; bottom: -48px; }
   .sobre .aperto { grid-template-columns: 1fr 1.15fr; gap: 72px; }
   .aperto > img { height: 540px; }
   .sobre .link-seu { grid-template-columns: 1.25fr 1fr; gap: 64px; }

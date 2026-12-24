@@ -3,11 +3,11 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { LinksLegais, Marca } from "../componentes/Base";
 import { Ir } from "../componentes/Ir";
+import { PedidoVivo } from "../componentes/PedidoVivo";
 import { Simulador } from "../componentes/Simulador";
 import { reais } from "../lib/formato";
 import { usePrecos } from "../lib/usePrecos";
 import burger from "../imagens/burger.webp";
-import dona from "../imagens/dona.webp";
 import dono from "../imagens/dono.webp";
 import familia from "../imagens/familia.webp";
 import moto from "../imagens/moto.webp";
@@ -112,10 +112,7 @@ export function Sobre() {
             </div>
             <small>{gratis}</small>
           </div>
-          <div className="cena">
-            <img className="gente" src={dona} alt="Ilustração de uma dona de lanchonete sorrindo, de avental roxo" width="900" height="1350" fetchPriority="high" />
-            <img className="fone" src={telaNovo} alt="Pedido novo de R$ 49,80 na tela da loja" width="600" height="1230" />
-          </div>
+          <PedidoVivo />
         </section>
 
         <section className="aperto">

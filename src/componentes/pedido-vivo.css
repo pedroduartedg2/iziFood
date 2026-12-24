@@ -1,0 +1,119 @@
+/* O celular animado da abertura de /sobre. Dentro dele tudo é medido em em, então a tela cresce inteira. */
+.vivo { --fone: clamp(164px, 52vw, 204px); min-height: 470px; }
+.pv-fotos { position: relative; width: 78%; min-height: 470px; border-radius: 28px 28px 0 0; overflow: hidden; background: var(--marca); }
+.sobre .pv-fotos img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; scale: 1.05; transition: opacity .7s, scale 6s linear; }
+.sobre .pv-fotos img.vendo { opacity: 1; scale: 1; }
+.pv-fotos::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, rgb(31 10 51 / .82)); }
+
+.pv-legenda { position: absolute; right: 8px; bottom: 6px; left: calc(var(--fone) + 10px); display: grid; }
+.pv-legenda > b { font-size: 1.02rem; line-height: 1.2; text-wrap: balance; animation: pv-sobe .45s var(--calma) backwards; }
+.pv-legenda > div { display: grid; grid-template-columns: repeat(4, 1fr); }
+.pv-legenda button { display: grid; align-items: center; min-height: 44px; padding: 0 3px; border-radius: 8px; }
+.pv-legenda button > span { display: block; height: 5px; border-radius: 3px; background: rgb(255 255 255 / .38); overflow: hidden; }
+.pv-legenda button:hover > span { background: rgb(255 255 255 / .6); }
+.pv-legenda button.passou > span { background: #fff; }
+.pv-legenda button > span > span { display: block; height: 100%; border-radius: 3px; background: var(--limao); transform-origin: 0 50%; animation: pv-enche 5s linear both; }
+.pv-pausa { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgb(31 10 51 / .55); color: #fff; }
+.pv-pausa:hover { background: rgb(31 10 51 / .8); }
+.pv-pausa svg { width: 18px; height: 18px; }
+
+.pv-fone {
+  position: absolute; left: 0; bottom: -56px; width: var(--fone); aspect-ratio: 600 / 1160; container-type: inline-size; overflow: hidden;
+  border: 6px solid #1f0a33; border-radius: 30px; background: var(--fundo); color: var(--tinta); box-shadow: 0 24px 50px rgb(31 10 51 / .45); animation: chegar .7s .15s var(--calma) backwards;
+}
+.pv-tela { position: absolute; inset: 0; display: flex; flex-direction: column; font-size: 5.7cqw; line-height: 1.3; animation: pv-surge .35s backwards; }
+.pv-tela i { font-style: normal; font-size: .84em; color: var(--cinza); }
+.pv-tela svg { width: 1.2em; height: 1.2em; }
+.pv-tela b { font-weight: 700; }
+
+.pv-topo { display: flex; align-items: center; gap: .7em; padding: 1.3em 1em 1em; background: var(--marca-escura); color: #fff; }
+.pv-topo > span:last-child { display: grid; }
+.pv-topo b { font-size: 1.1em; }
+.pv-topo i { color: var(--capa-suave); }
+.pv-logo { display: grid; place-items: center; width: 2.5em; height: 2.5em; border-radius: .75em; background: var(--limao); color: var(--sobre-limao); font-weight: 800; }
+.pv-corpo { display: grid; gap: .7em; padding: .9em; }
+.pv-titulo { font-size: 1.12em; }
+.pv-item { display: grid; grid-template-columns: 3.6em 1fr auto; align-items: center; gap: .6em; padding: .55em; border: 1px solid var(--linha); border-radius: 1em; background: #fff; }
+.pv-item > span:nth-child(2) { display: grid; }
+.pv-item i { line-height: 1.2; }
+.sobre .pv-item img { width: 3.6em; height: 3.6em; border-radius: .7em; object-fit: cover; }
+.pv-preco { margin-top: .15em; }
+.pv-mais { position: relative; display: grid; place-items: center; width: 2em; height: 2em; border-radius: 50%; background: var(--lilas); color: var(--marca); font-weight: 800; }
+.pv-mais .pv-troca, .pv-mais .pv-troca > span { border-radius: 50%; }
+.pv-mais .pv-troca > span:last-child { background: var(--marca); color: #fff; }
+.pv-sacola { position: absolute; inset: auto .9em 1.1em; height: 3.2em; border-radius: 1em; background: var(--limao); color: var(--sobre-limao); font-weight: 700; }
+.pv-sacola .pv-troca > span:first-child { justify-content: space-between; padding-inline: 1em; }
+.pv-sacola .pv-troca > span:last-child { background: var(--marca); color: #fff; }
+
+.pv-cartao { display: grid; gap: .45em; padding: .9em; border: 1px solid var(--linha); border-radius: 1.1em; background: #fff; box-shadow: 0 .4em 1.2em rgb(31 10 51 / .08); }
+.pv-antigo, .pv-resumo { box-shadow: none; }
+.pv-antigo { gap: .1em; font-size: .92em; opacity: .75; }
+.pv-resumo { padding-block: .7em; }
+.pv-linha { display: flex; justify-content: space-between; align-items: baseline; gap: .5em; }
+.pv-roxo { color: var(--marca); }
+.pv-valor { font-size: 1.35em; }
+.pv-fina { display: flex; align-items: center; gap: .35em; font-size: .9em; color: var(--cinza); }
+.pv-fina.pv-certo { color: var(--verde); font-weight: 600; }
+.pv-botao { position: relative; height: 3em; margin-top: .35em; border-radius: .9em; background: var(--limao); color: var(--sobre-limao); font-weight: 700; }
+.pv-aviso { position: absolute; inset: .7em .7em auto; display: flex; align-items: center; gap: .7em; padding: .8em 1em; border-radius: 1.2em; background: #fff; color: var(--marca); box-shadow: 0 .6em 2em rgb(31 10 51 / .35); animation: pv-aviso 2s var(--em) var(--calma) both; }
+.pv-aviso > span { display: grid; color: var(--tinta); }
+.pv-aviso svg { animation: pv-sino .5s calc(var(--em) + .3s) 2; }
+
+.pv-mapa { position: relative; flex: 1; background: #ece1f5; overflow: hidden; }
+.pv-mapa > div { position: absolute; inset: 0 0 38%; }
+.pv-mapa > div > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; }
+.pv-rua { stroke: #fff; stroke-width: 7; }
+.pv-rota { stroke: var(--marca); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: pv-rota 2.6s 2.4s linear both; }
+.pv-ponto { position: absolute; display: grid; place-items: center; width: 2em; height: 2em; margin: -1em; border-radius: 50%; background: #fff; color: var(--marca); box-shadow: 0 .2em .7em rgb(31 10 51 / .25); }
+.pv-anda { position: absolute; inset: 0; animation: pv-anda 2.6s 2.4s linear both; }
+.pv-anda > span { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 2.6em; height: 2.6em; margin: -1.3em; border-radius: 50%; background: var(--limao); color: var(--sobre-limao); box-shadow: 0 .2em .9em rgb(31 10 51 / .35); }
+.pv-anda svg { width: 1.5em; height: 1.5em; }
+.pv-oferta { position: absolute; inset: auto .8em 1em; }
+
+.pv-etapas { display: grid; gap: 1.1em; padding: .4em 0 .5em .2em; }
+.pv-etapas > span { position: relative; display: flex; align-items: center; gap: .7em; animation: pv-tinta .3s var(--em) both; }
+.pv-etapas i { position: relative; z-index: 1; display: grid; place-items: center; width: 1.8em; height: 1.8em; border-radius: 50%; animation: pv-feita .3s var(--em) both; }
+.pv-etapas svg { width: 1.1em; height: 1.1em; animation: pv-pula .4s var(--em) var(--calma) both; }
+.pv-etapas > span + span::before { content: ""; position: absolute; left: .72em; bottom: 50%; width: .16em; height: 2.6em; background: var(--verde); transform-origin: 50% 0; animation: pv-desce .3s calc(var(--em) - .25s) linear both; }
+.pv-estrelas { position: relative; display: flex; gap: .3em; }
+.pv-tela .pv-estrelas svg { width: 1.75em; height: 1.75em; animation: pv-estrela .3s var(--em) both; }
+.pv-estrelas .pv-toque { left: 8.4em; }
+
+.pv-troca { position: absolute; inset: 0; }
+.pv-troca > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .4em; border-radius: inherit; }
+.pv-troca { border-radius: inherit; overflow: hidden; }
+.pv-troca > span:first-child { animation: pv-some .2s var(--em) both; }
+.pv-troca > span:last-child { animation: pv-surge .25s var(--em) both; }
+.pv-toque { position: absolute; z-index: 2; left: 50%; top: 50%; width: 2.6em; height: 2.6em; margin: -1.3em; border-radius: 50%; background: rgb(31 10 51 / .32); border: .16em solid rgb(255 255 255 / .9); opacity: 0; animation: pv-toque .75s var(--em) ease-out both; }
+
+.pv-chega { animation: pv-sobe .55s var(--em) var(--calma) both; }
+.pv-sobe { animation: pv-sobe .45s var(--em) var(--calma) both; }
+.vivo.parado *, .vivo.parado *::before { animation-play-state: paused; }
+
+@keyframes pv-enche { from { transform: scaleX(0); } }
+@keyframes pv-surge { from { opacity: 0; } }
+@keyframes pv-some { to { opacity: 0; } }
+@keyframes pv-sobe { from { opacity: 0; translate: 0 1.6em; } }
+@keyframes pv-toque { 0% { opacity: 0; scale: 1.7; } 35% { opacity: 1; scale: 1; } 55% { opacity: 1; scale: .8; } 100% { opacity: 0; scale: 1.5; } }
+@keyframes pv-aviso { 0% { opacity: 0; translate: 0 -130%; } 18%, 78% { opacity: 1; translate: 0; } 100% { opacity: 0; translate: 0 -130%; } }
+@keyframes pv-sino { 25% { rotate: 16deg; } 75% { rotate: -16deg; } }
+@keyframes pv-rota { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* As mesmas esquinas da rota, em porcentagem do mapa: 32 + 32 + 28 + 30 de caminho. */
+@keyframes pv-anda { 0% { translate: 20% 26%; } 26% { translate: 52% 26%; } 52% { translate: 52% 58%; } 75% { translate: 80% 58%; } 100% { translate: 80% 88%; } }
+@keyframes pv-tinta { from { color: #9b87ab; } to { font-weight: 600; } }
+@keyframes pv-feita { from { background: var(--linha); color: transparent; } to { background: var(--verde); color: #fff; } }
+@keyframes pv-pula { from { scale: 0; } 60% { scale: 1.3; } }
+@keyframes pv-desce { from { transform: scaleY(0); } }
+@keyframes pv-estrela { from { color: var(--borda); fill: transparent; } 50% { scale: 1.3; } to { color: var(--marca); fill: var(--limao); } }
+
+@media (min-width: 860px) {
+  .pv-pausa { top: 58px; right: 10px; }
+  .vivo { --fone: 236px; }
+  .pv-fotos { width: 80%; height: 100%; min-height: 580px; }
+  .pv-fone { bottom: -48px; }
+  .pv-legenda { right: 14px; bottom: 12px; left: calc(var(--fone) + 16px); }
+}
+@media (min-width: 1120px) {
+  .vivo { --fone: 268px; }
+  .pv-legenda > b { font-size: 1.25rem; }
+}
