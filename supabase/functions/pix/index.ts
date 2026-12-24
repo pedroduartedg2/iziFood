@@ -1,4 +1,4 @@
-// Tudo que fala com o Mercado Pago passa por aqui. As regras e o estado ficam no banco (migration pix_automatico).
+// Tudo que fala com o Mercado Pago passa por aqui. As regras e o estado ficam no banco (migrations pix_automatico e fatura_automatica).
 // GET com ?code: a loja voltou da autorização. POST com x-signature: aviso do Mercado Pago.
 // POST com x-segredo: o banco. Outros POST: o app, com { acao }.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -45,7 +45,10 @@ interface Cobranca {
   centavos: number;
   loja: string;
   mp_usuario: string;
-  numero: number;
+  /** Vazio quando a cobrança é da fatura da loja. */
+  numero: number | null;
+  /** Mês da fatura. Ela cai na conta de quem opera o iziFood, e não na da loja. */
+  fatura: string | null;
   vencida: boolean | null;
   /** O pedido não espera mais este pagamento. */
   fechar: boolean;
@@ -86,12 +89,12 @@ async function mercadoPago<T>(caminho: string, opcoes: { acesso?: string; chave?
   throw new Recusado(resposta.status, texto);
 }
 
-/** Conversa em nome da loja. Se o acesso não vale mais, a ligação cai e o dono é avisado. */
-async function comoLoja<T>(c: Cobranca, conta: Conta, caminho: string, chave?: string, corpo?: unknown): Promise<T> {
+/** Conversa em nome de quem recebe. Se o acesso não vale mais, a ligação da loja cai e o dono é avisado. */
+async function comoConta<T>(c: Cobranca, conta: Conta, caminho: string, chave?: string, corpo?: unknown): Promise<T> {
   try {
     return await mercadoPago<T>(caminho, { acesso: conta.acesso.access_token, chave, corpo });
   } catch (erro) {
-    if (erro instanceof Recusado && erro.status === 401) {
+    if (erro instanceof Recusado && erro.status === 401 && !c.fatura) {
       await rpc("mp_conta_caiu", { p_loja: c.loja, p_mp_usuario: c.mp_usuario });
     }
     throw erro;
@@ -99,6 +102,10 @@ async function comoLoja<T>(c: Cobranca, conta: Conta, caminho: string, chave?: s
 }
 
 async function contaDa(c: Cobranca): Promise<Conta | null> {
+  if (c.fatura) {
+    const access_token = Deno.env.get("MP_ACCESS_TOKEN");
+    return access_token ? { mp_usuario: c.mp_usuario, acesso: { access_token, refresh_token: "" } } : null;
+  }
   const conta = await rpc<Conta | null>("mp_conta", { p_loja: c.loja });
   return conta?.mp_usuario === c.mp_usuario ? conta : null; // a loja pode ter trocado de conta
 }
@@ -130,28 +137,31 @@ async function criar(id: string): Promise<boolean> {
     const conta = await contaDa(c);
     if (!conta) throw new Error("Conta desligada no meio do caminho");
     const valor = (c.centavos / 100).toFixed(2);
-    let ordem = await comoLoja<Ordem>(c, conta, "/v1/orders", c.id, {
+    let ordem = await comoConta<Ordem>(c, conta, "/v1/orders", c.id, {
       type: "online",
       processing_mode: "automatic",
       external_reference: c.id,
-      description: `Pedido ${c.numero}`,
+      description: c.fatura ? `Fatura iziFood ${c.fatura}` : `Pedido ${c.numero}`,
       total_amount: valor,
       // O Mercado Pago exige um e-mail, e quem pede no iziFood não informa o seu. Este endereço não recebe mensagens.
-      payer: { email: `pedido-${c.id}@${new URL(SITE).host}` },
+      payer: { email: `${c.fatura ? "fatura" : "pedido"}-${c.id}@${new URL(SITE).host}` },
       transactions: {
-        payments: [{ amount: valor, payment_method: { id: "pix", type: "bank_transfer" }, expiration_time: "PT1H" }],
+        payments: [{ amount: valor, payment_method: { id: "pix", type: "bank_transfer" }, expiration_time: c.fatura ? "P1D" : "PT1H" }],
       },
     });
     // Eles podem criar primeiro e montar o código um instante depois.
     for (let i = 0; !(await registrar(c, ordem)); i++) {
       if (i === 4) throw new Error(`Sem código: ${ordem.status} ${ordem.status_detail}`);
       await new Promise((r) => setTimeout(r, 1000));
-      ordem = await comoLoja<Ordem>(c, conta, `/v1/orders/${ordem.id}`);
+      ordem = await comoConta<Ordem>(c, conta, `/v1/orders/${ordem.id}`);
     }
   } catch (erro) {
     console.error("criar cobrança", c.id, erro);
     // Um "não" encerra a tentativa. Queda de rede fica para a próxima, com a mesma referência.
-    if (erro instanceof Recusado) await rpc("mp_resultado", { p_id: c.id, p_situacao: "cancelada" });
+    if (erro instanceof Recusado) {
+      await rpc("mp_resultado", { p_id: c.id, p_situacao: "cancelada" });
+      if (c.fatura) await rpc("mp_fatura_recusada");
+    }
     return false;
   }
   // O pedido pode ter sido cancelado enquanto o código nascia.
@@ -171,19 +181,26 @@ async function acertar(id: string) {
     return;
   }
   const caminho = `/v1/orders/${c.mp_id}`;
-  let ordem = await comoLoja<Ordem>(c, conta, caminho);
+  let ordem: Ordem;
+  try {
+    ordem = await comoConta<Ordem>(c, conta, caminho);
+  } catch (erro) {
+    // O iziFood trocou de conta: o código da antiga não é mais visto daqui.
+    if (!(c.fatura && c.vencida && erro instanceof Recusado)) throw erro;
+    return void (await rpc("mp_resultado", { p_id: id, p_situacao: "vencida" }));
+  }
   if (ordem.status === "action_required" && (c.fechar || c.vencida)) {
     try {
-      ordem = await comoLoja<Ordem>(c, conta, `${caminho}/cancel`, `${c.id}-cancelar`);
+      ordem = await comoConta<Ordem>(c, conta, `${caminho}/cancel`, `${c.id}-cancelar`);
     } catch (erro) {
       if (!(erro instanceof Recusado)) throw erro;
-      ordem = await comoLoja<Ordem>(c, conta, caminho); // pagou no último segundo
+      ordem = await comoConta<Ordem>(c, conta, caminho); // pagou no último segundo
     }
   }
   const situacao = await registrar(c, ordem);
   if (situacao !== "paga" || !c.devolver) return;
   try {
-    await comoLoja(c, conta, `${caminho}/refund`, `${c.id}-devolver`);
+    await comoConta(c, conta, `${caminho}/refund`, `${c.id}-devolver`);
     await rpc("mp_resultado", { p_id: id, p_situacao: "devolvida" });
   } catch (erro) {
     console.error("devolver", c.id, erro);
@@ -302,8 +319,10 @@ interface Resposta {
 }
 
 async function pedidoDoApp(req: Request) {
-  const corpo = (await req.json().catch(() => ({}))) as { acao?: string; empresa?: string; token?: string; pedido?: string };
-  if (corpo.acao === "estado") return responder(200, { disponivel: configurado() });
+  const corpo = (await req.json().catch(() => ({}))) as {
+    acao?: string; empresa?: string; token?: string; pedido?: string; fatura?: string;
+  };
+  if (corpo.acao === "estado") return responder(200, { disponivel: configurado(), faturas: Boolean(Deno.env.get("MP_ACCESS_TOKEN")) });
   if (!configurado()) return responder(503, { erro: "O Pix automático ainda não está disponível." });
 
   // As permissões são conferidas no banco, com o login de quem chamou. O cliente entra pelo token do pedido.
@@ -324,7 +343,10 @@ async function pedidoDoApp(req: Request) {
   }
   if (corpo.acao !== "cobrar") return responder(400, { erro: "Pedido inválido." });
 
-  const pedir = () => comoPessoa<Resposta>("pedir_cobranca", { p_token: corpo.token ?? null, p_pedido: corpo.pedido ?? null });
+  if (corpo.fatura && !Deno.env.get("MP_ACCESS_TOKEN")) return responder(200, { situacao: "manual" });
+  const pedir = () => corpo.fatura
+    ? comoPessoa<Resposta>("pedir_cobranca_fatura", { p_fatura: corpo.fatura })
+    : comoPessoa<Resposta>("pedir_cobranca", { p_token: corpo.token ?? null, p_pedido: corpo.pedido ?? null });
   let r = await pedir();
   if (r.data?.conferir) {
     await acertar(r.data.id!).catch((erro) => console.error("conferir", erro));

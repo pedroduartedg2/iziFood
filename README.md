@@ -65,7 +65,8 @@ Em `/admin`, na aba Cobrança, você define comissão, mensalidade ou as duas. T
 
 - A comissão é sobre os produtos de pedidos do catálogo entregues ou retirados, já com o desconto do cupom. Taxa de entrega e pedidos registrados à mão ou no balcão não entram.
 - Loja nova tem um período grátis, contado da aprovação. A mensalidade começa no primeiro mês inteiro depois dele.
-- A fatura fecha sozinha na virada do mês. A loja paga por Pix na sua chave e toca em "Já paguei", e você confirma.
+- A fatura fecha sozinha no dia 1º. O dono é avisado ao fechar, 3 dias antes, no dia do vencimento e no último dia da tolerância.
+- Com o segredo `MP_ACCESS_TOKEN` (veja Pix automático), a loja paga por Pix no painel, o dinheiro cai na sua conta do Mercado Pago e a fatura fica paga sozinha. Sem ele, a loja paga na sua chave Pix e toca em "Já paguei", e você confirma.
 - Passado o vencimento mais a tolerância, o catálogo da loja fecha até ela pagar.
 - Dá para combinar um preço diferente com uma loja, em Cadastros.
 
@@ -156,10 +157,11 @@ Opcional. Cada loja liga a própria conta do Mercado Pago em Loja > Pix automát
 2. Nos detalhes da aplicação, coloque `https://SEU-PROJETO.supabase.co/functions/v1/pix` em URLs de redirecionamento e ligue o PKCE.
 3. Em Webhooks, no modo de produção, coloque o mesmo endereço e marque o evento Order (Mercado Pago). Copie a assinatura secreta.
 4. No Supabase, em Edge Functions > Secrets, crie `MP_CLIENT_ID`, `MP_CLIENT_SECRET` e `MP_WEBHOOK_SECRET`.
+5. Para receber as faturas das lojas do mesmo jeito, crie também `MP_ACCESS_TOKEN`, com o Access Token de produção da aplicação. A conta precisa ter uma chave Pix.
 
 A função `pix` é a única que fala com o Mercado Pago. Ela precisa ficar sem verificação de JWT, porque recebe os avisos dele, e confere a assinatura de cada um. O acesso de cada loja fica no Vault e é renovado sozinho. A cada 5 minutos o banco confere cobranças abertas e devoluções pendentes, para o caso de um aviso se perder. As rotinas usam `push_url` e `push_segredo`, então ligue o push antes.
 
-O código vale 1 hora, e a tela do cliente pede outro se vencer. Se o Mercado Pago recusar ou estiver fora do ar, aparece o Pix na chave da loja. O endereço do site e o do Mercado Pago estão no começo de `supabase/functions/pix/index.ts`.
+O código do pedido vale 1 hora, o da fatura vale 1 dia, e a tela do cliente pede outro se vencer. Se o Mercado Pago recusar ou estiver fora do ar, aparece o Pix na chave da loja. O endereço do site e o do Mercado Pago estão no começo de `supabase/functions/pix/index.ts`.
 
 ## Testes
 
@@ -175,5 +177,5 @@ O GitHub faz o mesmo a cada envio (`.github/workflows/testes.yml`): monta o app 
 ## Ainda não tem
 
 - Cartão pelo app: passa na entrega.
-- Cobrança automática das lojas: a fatura é paga por Pix e confirmada à mão. Reter a comissão na hora do pedido exige a divisão de pagamento do Mercado Pago.
+- Comissão retida na hora do pedido: ela vem na fatura do mês. Reter exige a divisão de pagamento do Mercado Pago.
 - Repasse da taxa ao entregador: a loja acerta com ele por fora.

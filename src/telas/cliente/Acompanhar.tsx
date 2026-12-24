@@ -141,7 +141,7 @@ export function Acompanhar() {
             <p className="marcado"><Clock aria-hidden /> Para {marcado(pedido.agendado_para)}</p>
           )}
           {dadosDoPix && (pagando.automatico
-            ? <PagarPixAutomatico {...dadosDoPix} token={token} aoPagar={atualizar} />
+            ? <PagarPixAutomatico alvo={{ token }} centavos={dadosDoPix.centavos} manual={<PagarPix {...dadosDoPix} />} aoPagar={atualizar} />
             : <PagarPix {...dadosDoPix} />)}
           {!interrompido && !(pagando && !pedido.pix_informado) && (
             <ol className="etapas">

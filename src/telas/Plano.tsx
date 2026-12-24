@@ -3,7 +3,7 @@ import { Janela } from "../componentes/Base";
 import { dia, nomeDoMes, porcento, reais } from "../lib/formato";
 import { chamar } from "../lib/supabase";
 import type { Fatura, Plano, Precos } from "../lib/tipos";
-import { PagarPix } from "./cliente/PagarPix";
+import { PagarPix, PagarPixAutomatico } from "./cliente/PagarPix";
 
 export function descreverPrecos(p: Precos) {
   const partes = [
@@ -31,6 +31,22 @@ export function JanelaPlano(props: { plano: Plano; aoFechar: () => void; recarre
   const aberta = [...plano.faturas].reverse().find((f) => !f.paga_em);
   const outras = plano.faturas.filter((f) => f !== aberta);
   const cobra = Boolean(plano.comissao_bps || plano.mensalidade_centavos);
+  const naChave = aberta && (plano.pix ? (
+    <PagarPix
+      pix={plano.pix}
+      centavos={aberta.total_centavos}
+      referencia={`FATURA${aberta.mes.slice(0, 7).replace("-", "")}`}
+      informado={Boolean(aberta.informada_em)}
+      aoInformar={async () => {
+        try {
+          await chamar("informar_fatura", { p_id: aberta.id });
+        } catch (e) {
+          setErro((e as Error).message);
+        }
+        await props.recarregar();
+      }}
+    />
+  ) : <p>Total de {reais(aberta.total_centavos)}. Fale com o iziFood para pagar.</p>);
 
   return (
     <Janela espacada titulo="Plano e faturas" aoFechar={props.aoFechar}>
@@ -41,22 +57,10 @@ export function JanelaPlano(props: { plano: Plano; aoFechar: () => void; recarre
             <p>{situacaoFatura(aberta)}. {contaDaFatura(aberta)}.</p>
           </div>
           {plano.em_atraso && <p className="erro">Seu catálogo está fechado até o pagamento.</p>}
-          {plano.pix ? (
-            <PagarPix
-              pix={plano.pix}
-              centavos={aberta.total_centavos}
-              referencia={`FATURA${aberta.mes.slice(0, 7).replace("-", "")}`}
-              informado={Boolean(aberta.informada_em)}
-              aoInformar={async () => {
-                try {
-                  await chamar("informar_fatura", { p_id: aberta.id });
-                } catch (e) {
-                  setErro((e as Error).message);
-                }
-                await props.recarregar();
-              }}
-            />
-          ) : <p>Total de {reais(aberta.total_centavos)}. Fale com o iziFood para pagar.</p>}
+          {aberta.informada_em ? naChave : (
+            <PagarPixAutomatico key={aberta.id} alvo={{ fatura: aberta.id }} centavos={aberta.total_centavos}
+              manual={naChave} aoPagar={props.recarregar} />
+          )}
           {erro && <p className="erro" role="alert">{erro}</p>}
         </section>
       )}

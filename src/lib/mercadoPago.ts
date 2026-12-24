@@ -18,12 +18,13 @@ export async function chamarPix<T>(corpo: Record<string, unknown>): Promise<T> {
 }
 class Recusa extends Error {}
 
-/** manual: o Pix automático não está disponível agora, e a loja confere no banco dela. */
+/** manual: o Pix automático não está disponível agora, e quem recebe confere no próprio banco. */
 export type Situacao = "carregando" | "esperando" | "manual" | "paga" | "fechada";
 type Resposta = { situacao: Exclude<Situacao, "carregando"> | "criando"; codigo?: string };
 
-/** Pede o código e acompanha até cair. O alvo é o token de quem pediu ou o id de um pedido do balcão. */
-export function useCobranca(alvo: { token: string } | { pedido: string }) {
+/** Pede o código e acompanha até cair. O alvo é o token de quem pediu, o id de um pedido do balcão ou o de uma fatura. */
+export type AlvoDaCobranca = { token: string } | { pedido: string } | { fatura: string };
+export function useCobranca(alvo: AlvoDaCobranca) {
   const [cobranca, setCobranca] = useState<{ situacao: Situacao; codigo?: string }>({ situacao: "carregando" });
   const chave = JSON.stringify(alvo);
   const pedindo = useRef(false);

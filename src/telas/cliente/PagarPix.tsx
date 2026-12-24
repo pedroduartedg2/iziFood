@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { encode } from "uqr";
 import { BotaoAcao } from "../../componentes/Base";
 import { reais } from "../../lib/formato";
-import { useCobranca } from "../../lib/mercadoPago";
+import { type AlvoDaCobranca, useCobranca } from "../../lib/mercadoPago";
 import { codigoPix } from "../../lib/pix";
 import { useLargo } from "../../lib/useLargo";
 
@@ -45,19 +45,24 @@ function PagarNaChave({ pix, centavos, referencia, informado, aoInformar }: Prop
   );
 }
 
-/** O Mercado Pago avisa quando o Pix cai. Sem ele, vale o Pix na chave da loja. */
-export function PagarPixAutomatico({ token, aoPagar, ...props }: Props & { token: string; aoPagar: () => Promise<void> }) {
-  const { situacao, codigo } = useCobranca({ token });
+/** O Mercado Pago avisa quando o Pix cai. Sem ele, vale o que vier em manual. */
+export function PagarPixAutomatico({ alvo, centavos, manual, aoPagar }: {
+  alvo: AlvoDaCobranca;
+  centavos: number;
+  manual: ReactNode;
+  aoPagar: () => Promise<void>;
+}) {
+  const { situacao, codigo } = useCobranca(alvo);
   const acabou = situacao === "paga" || situacao === "fechada";
   useEffect(() => {
     if (acabou) void aoPagar();
   }, [acabou, aoPagar]);
 
-  if (situacao === "manual") return <PagarPix {...props} />;
+  if (situacao === "manual") return manual;
   if (!codigo) return <p role="status">{acabou ? "Atualizando..." : "Gerando seu código Pix..."}</p>;
   return (
-    <Codigo key={codigo} codigo={codigo} centavos={props.centavos}>
-      {() => <p className="esperando" role="status">Esperando o pagamento. Quando cair, esta página muda sozinha.</p>}
+    <Codigo key={codigo} codigo={codigo} centavos={centavos}>
+      {() => <p className="esperando" role="status">Esperando o pagamento. Quando cair, esta tela muda sozinha.</p>}
     </Codigo>
   );
 }

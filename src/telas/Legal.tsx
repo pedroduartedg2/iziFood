@@ -120,6 +120,7 @@ export function Termos() {
             <li>A loja pode pagar mensalidade, comissão sobre os pedidos entregues pelo catálogo, ou as duas. Os valores e o período grátis aparecem no painel, em Plano e faturas.</li>
             <li>A comissão é só sobre os produtos, já com o desconto do cupom. Taxa de entrega e pedidos registrados à mão ou no balcão não entram.</li>
             <li>Mudanças de preço são avisadas com pelo menos 30 dias de antecedência.</li>
+            <li>A fatura fecha no começo do mês e é paga por Pix, no painel. O dono da loja recebe avisos antes do vencimento.</li>
             <li>Se a fatura passar do prazo, o catálogo da loja fecha até o pagamento. Os dados não são perdidos.</li>
           </ul>
         )],
@@ -221,7 +222,7 @@ export function Privacidade() {
             <ul>
               <li><b>Supabase:</b> banco de dados, login, fotos e a CNH de quem entrega, com servidores em São Paulo.</li>
               <li><b>Vercel:</b> hospedagem do app e cidade aproximada do acesso.</li>
-              <li><b>Mercado Pago:</b> só nas lojas que ligaram a conta, para gerar e confirmar o Pix. Recebe o número e o valor do pedido. Seu nome, celular e endereço não são enviados.</li>
+              <li><b>Mercado Pago:</b> só nas lojas que ligaram a conta, para gerar e confirmar o Pix. Recebe o número e o valor do pedido. Seu nome, celular e endereço não são enviados. As faturas das lojas também são pagas por ele, e vão só o mês e o valor.</li>
               <li><b>Apple, Google, Mozilla e Microsoft:</b> entrega das notificações, conforme o seu navegador. O conteúdo vai criptografado.</li>
               <li><b>Google Maps e WhatsApp:</b> só quando alguém toca para abrir a rota ou a conversa.</li>
             </ul>

@@ -2,6 +2,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { BotaoAcao, Campo, Carregando, Janela, Vazio } from "../componentes/Base";
 import { CampoDinheiro, Escolha } from "../componentes/Campos";
 import { linkWhatsApp, nomeDoMes, paraCentavos, reais } from "../lib/formato";
+import { chamarPix } from "../lib/mercadoPago";
 import { normalizarChave, type TipoChave, tipoDaChave } from "../lib/pix";
 import { chamar } from "../lib/supabase";
 import type { Fatura, Precos } from "../lib/tipos";
@@ -48,6 +49,10 @@ export function Cobranca() {
   const [dados, setDados] = useState<Dados | null>(null);
   const [erro, setErro] = useState("");
   const [editando, setEditando] = useState(false);
+  const [automatico, setAutomatico] = useState(false);
+  useEffect(() => {
+    chamarPix<{ faturas?: boolean }>({ acao: "estado" }).then((r) => setAutomatico(Boolean(r.faturas)), () => {});
+  }, []);
 
   const carregar = useCallback(async () => {
     await chamar<Dados>("admin_cobranca").then(setDados, (e: Error) => setErro(e.message));
@@ -68,7 +73,7 @@ export function Cobranca() {
   return (
     <>
       {erro && <p className="erro" role="alert">{erro}</p>}
-      {cobra && !dados.chave_pix && (
+      {cobra && !dados.chave_pix && !automatico && (
         <p className="faixa">Coloque sua chave Pix nas regras, para as lojas conseguirem pagar.</p>
       )}
       <div className="numeros">
@@ -84,6 +89,7 @@ export function Cobranca() {
               + `A fatura vence todo dia ${dados.dia_vencimento}.`
             : "Hoje as lojas usam de graça. Defina a comissão, a mensalidade ou as duas."}
         </p>
+        {cobra && automatico && <p>O Pix da fatura cai na sua conta do Mercado Pago, e ela fica paga sozinha.</p>}
         <button className={`botao ${cobra ? "secundario" : "principal"}`} onClick={() => setEditando(true)}>
           {cobra ? "Mudar regras" : "Definir preços"}
         </button>
@@ -112,7 +118,7 @@ export function Cobranca() {
             </article>
           ))}
         </div>
-      ) : <Vazio titulo="Nenhuma fatura aberta">As faturas fecham sozinhas no dia 1º, com o que a loja vendeu no mês anterior.</Vazio>}
+      ) : <Vazio titulo="Nenhuma fatura aberta">As faturas fecham sozinhas no dia 1º, com o que a loja vendeu no mês anterior. O dono recebe aviso ao fechar, 3 dias antes e no dia do vencimento.</Vazio>}
 
       {pagas.length > 0 && (
         <>
@@ -184,7 +190,7 @@ function JanelaRegras({ dados, aoFechar, aoSalvar }: { dados: Dados; aoFechar: (
           {numero("Dias de tolerância", "tolerancia", dados.tolerancia_dias, 0, 60)}
         </div>
         <small>Depois da tolerância, o catálogo da loja fecha sozinho até ela pagar.</small>
-        <Escolha rotulo="Sua chave Pix, onde as lojas pagam" valor={tipo} aoMudar={setTipo}
+        <Escolha rotulo="Sua chave Pix, para quando o Pix automático não estiver no ar" valor={tipo} aoMudar={setTipo}
           opcoes={[["documento", "CPF ou CNPJ"], ["celular", "Celular"], ["email", "E-mail"], ["aleatoria", "Aleatória"]]} />
         <input name="chave" aria-label="Chave Pix" autoComplete="off" defaultValue={dados.chave_pix ?? ""} />
         <div className="lado-a-lado">
