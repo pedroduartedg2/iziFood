@@ -8,7 +8,7 @@ import { Foto } from "../../componentes/Foto";
 import { gravarPremio, gravarSacola, type ItemSacola, lerPedidos, lerSacola } from "../../lib/aparelho";
 import { useTema } from "../../lib/cores";
 import { reais } from "../../lib/formato";
-import { ondeEntrega, precoDoItem, somarItem } from "../../lib/preco";
+import { ondeEntrega, precoDoItem, somarItem, taxasDe } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
 import type { Acompanhamento, Cardapio } from "../../lib/tipos";
 import { useLargo } from "../../lib/useLargo";
@@ -30,10 +30,7 @@ function textoCartao({ selo, pedidos, porcento, premio }: NonNullable<Acompanham
 }
 
 function textoEntrega(loja: Cardapio) {
-  const taxas = [
-    ...(loja.bairros.length ? loja.bairros.map((b) => b.preco_centavos) : [loja.taxa_centavos]),
-    ...loja.cidades.map((c) => c.preco_centavos),
-  ];
+  const taxas = ondeEntrega(loja).flatMap(taxasDe);
   const menor = Math.min(...taxas);
   if (menor !== Math.max(...taxas)) return menor ? `Entrega a partir de ${reais(menor)}` : "Entrega grátis em alguns lugares";
   return menor ? `Entrega ${reais(menor)}` : "Entrega grátis";

@@ -122,7 +122,7 @@ function Entrega(props: Props) {
         <span>Entrega em outras cidades (opcional)</span>
         <EditorCidades local={local} linhas={cidades} aoMudar={setCidades} />
         <small>{cidades.length
-          ? "Cada cidade tem uma taxa só, que vai inteira para o entregador. O valor precisa pagar a ida e a volta."
+          ? "A taxa vai inteira para o entregador e precisa pagar a ida e a volta."
           : `Atende uma cidade perto de ${local.cidade}? Coloque aqui, com a taxa dela.`}</small>
       </div>
       <CampoDinheiro rotulo="Pedido mínimo (opcional)" nome="minimo" obrigatorio={false} vazio="Sem mínimo"

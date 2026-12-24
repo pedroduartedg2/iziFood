@@ -216,7 +216,10 @@ export function rotuloParaLoja(p: Pedido) {
 export interface CidadeAtendida {
   cidade: string;
   uf: string;
+  /** Com taxa por bairro, guarda a menor. */
   preco_centavos: number;
+  /** Falta ou vazio: a mesma taxa para a cidade toda. */
+  bairros?: Opcao[];
 }
 
 export interface Loja {

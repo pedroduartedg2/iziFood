@@ -3,7 +3,7 @@ import { Campo, Janela } from "../componentes/Base";
 import { CampoDinheiro, CampoTelefone, Escolha } from "../componentes/Campos";
 import { chaveCidade } from "../lib/cidades";
 import { paraCentavos, telefoneValido } from "../lib/formato";
-import { ondeEntrega } from "../lib/preco";
+import { ondeEntrega, taxaDeEntrega } from "../lib/preco";
 import { chamar } from "../lib/supabase";
 import type { Loja } from "../lib/tipos";
 
@@ -18,11 +18,12 @@ export function NovoPedido(props: {
   aoFechar: () => void;
   aoCriar: (chamou: boolean) => void;
 }) {
-  const cidades = ondeEntrega({ ...props.local, cidades: props.loja?.cidades ?? [] });
+  const cidades = ondeEntrega({
+    ...props.local, cidades: props.loja?.cidades ?? [], bairros: props.loja?.bairros ?? [], taxa_centavos: props.loja?.taxa_centavos ?? 0,
+  });
   const [cidade, setCidade] = useState(chaveCidade(props.local.cidade, props.local.uf));
-  const outra = cidades.find((c) => c.chave === cidade && c.taxa !== null);
-  // A lista de bairros é só da cidade da loja.
-  const bairros = outra ? [] : (props.loja?.bairros ?? []);
+  const local = cidades.find((c) => c.chave === cidade);
+  const bairros = local?.bairros ?? [];
   const [como, setComo] = useState<"entrega" | "retirada">("entrega");
   const retirada = como === "retirada";
   const [pagamento, setPagamento] = useState<Pagar>("pago");
@@ -30,9 +31,8 @@ export function NovoPedido(props: {
   const [bairro, setBairro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
-  const taxaPadrao = outra ? outra.taxa! : bairros.length
-    ? bairros.find((b) => b.nome === bairro)?.preco_centavos
-    : props.loja?.taxa_centavos;
+  // Sem catálogo não há taxa combinada: a loja digita.
+  const taxaPadrao = props.loja ? (taxaDeEntrega(local, bairro) ?? undefined) : undefined;
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

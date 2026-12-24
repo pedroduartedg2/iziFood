@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(34);
+select plan(48);
 
 create function entrar(id text) returns void language sql as $$
   select set_config('request.jwt.claims',
@@ -90,6 +90,29 @@ select is((select count(*)::int from avisos), 0, 'quem é da cidade vizinha não
 select entrar('0c');
 select is(dados(novo('b1', null)), 'Triângulo | 1800 | Rua Nova, 20, Triângulo, Tombos - MG', 'loja sem catálogo continua anotando');
 select throws_ok($$ select novo('b1', 'carangola-mg') $$, 'Esta loja não entrega nessa cidade.', 'e só na cidade dela');
+
+-- taxa por bairro também na vizinha
+select entrar('0a');
+select throws_ok($$ update lojas set cidades = '[{"cidade": "Carangola", "uf": "MG", "preco_centavos": 1500, "bairros": "Centro"}]' $$, '23514', null, 'bairros é uma lista');
+select throws_ok($$ update lojas set cidades = '[{"cidade": "Carangola", "uf": "MG", "preco_centavos": 1500, "bairros": null}]' $$, '23514', null, 'ou não vem');
+select throws_ok($$ update lojas set cidades = '[{"cidade": "Carangola", "uf": "MG", "preco_centavos": 1500, "bairros": [{"nome": "Centro"}]}]' $$, '23514', null, 'todo bairro tem taxa');
+select throws_ok($$ update lojas set cidades = '[{"cidade": "Carangola", "uf": "MG", "preco_centavos": 900, "bairros": [{"nome": "Centro", "preco_centavos": 1500}]}]' $$,
+  '23514', null, 'a taxa que aparece na lista tem que ser a menor de verdade');
+select lives_ok($$ update lojas set cidades = '[{"cidade": "Porciúncula", "uf": "RJ", "preco_centavos": 1000, "bairros": []},
+  {"cidade": "Carangola", "uf": "MG", "preco_centavos": 1500, "bairros": [{"nome": "Centro", "preco_centavos": 1500}, {"nome": "Zona rural", "preco_centavos": 2500}]}]' $$,
+  'dono cobra por bairro numa e taxa única na outra');
+reset role;
+delete from pedidos;
+select entrar('');
+select is(ver_loja('burger') #>> '{cidades,1,bairros,1,nome}', 'Zona rural', 'quem pede vê os bairros');
+select throws_ok($$ select pede('21', 3500, 'carangola-mg', 'Zona rural') $$, 'O cardápio mudou. Confira sua sacola e envie de novo.', 'não vale a taxa de outro bairro');
+select lives_ok($$ select pede('21', 4500, 'carangola-mg', 'Zona rural') $$, 'cada bairro com a sua');
+select is(dados(ped('21')), 'Zona rural, Carangola | 2500 | Rua das Flores, 10, Zona rural, Carangola - MG', 'com a taxa e o endereço certos');
+select throws_ok($$ select pede('22', 2700, 'carangola-mg', 'Niterói') $$, 'Esta loja não entrega nesse bairro.', 'bairro da cidade da loja não serve na vizinha');
+select throws_ok($$ select pede('22', 4500, null, 'Zona rural') $$, 'Esta loja não entrega nesse bairro.', 'nem o contrário');
+select lives_ok($$ select pede('22', 3000, 'porciuncula-rj', 'Qualquer') $$, 'na outra segue a taxa única');
+select lives_ok($$ select pede('23', 2700, 'tombos-mg', 'Niterói') $$, 'e a cidade da loja não mudou');
+select is((ver_loja('burger') -> 'taxa_centavos')::int, 500, 'nem a taxa dela');
 
 select * from finish();
 rollback;

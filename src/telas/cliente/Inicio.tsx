@@ -21,9 +21,10 @@ const vizinha = (l: LojaResumo, chave: string) =>
 function entrega(l: LojaResumo, cidade: string) {
   if (!l.aberta) return l.abre ? `Abre ${l.abre}` : "Fechada agora";
   const outra = vizinha(l, cidade);
-  if (outra) return outra.preco_centavos ? `Entrega ${reais(outra.preco_centavos)}` : "Entrega grátis";
-  if (l.taxa_varia) return l.taxa_centavos ? `Entrega a partir de ${reais(l.taxa_centavos)}` : "Entrega grátis em alguns lugares";
-  return l.taxa_centavos ? `Entrega ${reais(l.taxa_centavos)}` : "Entrega grátis";
+  const taxa = outra?.preco_centavos ?? l.taxa_centavos;
+  const varia = outra ? new Set(outra.bairros?.map((b) => b.preco_centavos)).size > 1 : l.taxa_varia;
+  if (varia) return taxa ? `Entrega a partir de ${reais(taxa)}` : "Entrega grátis em alguns lugares";
+  return taxa ? `Entrega ${reais(taxa)}` : "Entrega grátis";
 }
 
 export function Inicio() {

@@ -7,7 +7,7 @@ import { ListaDeItens } from "../../componentes/ListaDeItens";
 import { gravarCliente, gravarPremio, type ItemSacola, lembrarPedido, lerCidade, lerCliente, lerPremio } from "../../lib/aparelho";
 import { chaveCidade } from "../../lib/cidades";
 import { formatarTelefone, marcado, paraCentavos, reais, telefoneValido } from "../../lib/formato";
-import { type CupomUsado, descontoDoCupom, ondeEntrega, precoDoItem, taxaDoBairro } from "../../lib/preco";
+import { type CupomUsado, descontoDoCupom, ondeEntrega, precoDoItem, taxaDeEntrega } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
 import type { Cardapio } from "../../lib/tipos";
 import { podePedir, textoFechada } from "./PaginaLoja";
@@ -50,8 +50,7 @@ export function Sacola(props: {
     return [cliente.cidade, lerCidade()].find((chave) => cidades.some((c) => c.chave === chave)) ?? "";
   });
   const atual = cidades.find((c) => c.chave === cidade);
-  // A lista de bairros é só da cidade da loja.
-  const bairros = cidade === daLoja ? loja.bairros : [];
+  const bairros = atual?.bairros ?? [];
   // Sem a cidade guardada, o endereço aparece preenchido, mas a pessoa confere.
   const aproveita = !cliente.cidade || cliente.cidade === cidade;
   const mesmaCidade = cliente.cidade ? cliente.cidade === cidade : cidades.length === 1;
@@ -70,7 +69,7 @@ export function Sacola(props: {
   const produtos = new Map(loja.produtos.map((p) => [p.id, p]));
   const preco = (i: ItemSacola) => precoDoItem(produtos.get(i.produto_id), i) ?? 0;
   const subtotal = itens.reduce((soma, i) => soma + preco(i) * i.quantidade, 0);
-  const taxa = retirada ? 0 : !atual ? null : (atual.taxa ?? taxaDoBairro(loja, bairro));
+  const taxa = retirada ? 0 : taxaDeEntrega(atual, bairro);
   const desconto = descontoDoCupom(cupom, subtotal);
   const total = subtotal - desconto + (taxa ?? 0);
   const falta = loja.minimo_centavos - subtotal;
@@ -204,7 +203,7 @@ export function Sacola(props: {
                     <option value="" disabled>Escolha</option>
                     {cidades.map((c) => (
                       <option key={c.chave} value={c.chave}>
-                        {c.cidade} - {c.uf}{c.taxa !== null && ` (${c.taxa ? reais(c.taxa) : "grátis"})`}
+                        {c.cidade} - {c.uf}{!c.bairros.length && ` (${c.taxa ? reais(c.taxa) : "grátis"})`}
                       </option>
                     ))}
                   </select>
