@@ -476,6 +476,8 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
 .pix .valor { font-size: 1.9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .pix .esperando { display: flex; align-items: center; gap: 10px; color: var(--cinza); }
 .pix .esperando::before { content: ""; flex: none; width: 18px; height: 18px; border: 3px solid var(--linha); border-top-color: var(--marca); border-radius: 50%; animation: girar 1s linear infinite; }
+/* O formulário do Mercado Pago desenha a própria seta. */
+#cartao-mp select { width: 72px; padding-right: 26px; background: none; text-overflow: clip; }
 .pix .confirmacao { width: 100%; height: 520px; border: 1px solid var(--linha); border-radius: var(--raio); background: #fff; }
 .pix .seguro { display: flex; gap: 8px; }
 .pix .seguro svg { width: 16px; height: 16px; margin-top: 2px; }
