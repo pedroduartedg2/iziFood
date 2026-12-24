@@ -1,7 +1,9 @@
 import { type ReactNode, useEffect } from "react";
 import { Link } from "react-router";
 import { LinksLegais, Marca } from "../componentes/Base";
+import { lerPedidos } from "../lib/aparelho";
 import { ATUALIZADO_EM, DOCUMENTO, EMAIL, EMPRESA } from "../lib/legal";
+import { ApagarDados } from "./cliente/ApagarDados";
 
 const contato = EMAIL
   ? <>pelo e-mail <a href={`mailto:${EMAIL}`}>{EMAIL}</a></>
@@ -245,9 +247,10 @@ export function Privacidade() {
         ["Seus direitos", (
           <>
             <ul>
-              <li><b>Fez um pedido:</b> abra um pedido encerrado, no aparelho em que pediu, e toque em Apagar meus dados.</li>
+              <li><b>Fez um pedido:</b> abra esta página no aparelho em que pediu e toque em Apagar meus dados, logo abaixo.</li>
               <li><b>Tem conta:</b> no painel, em Loja ou Perfil, toque em Excluir minha conta.</li>
             </ul>
+            {lerPedidos().length > 0 && <ApagarDados />}
             <p>
               Você também pode pedir para ver, corrigir, levar ou apagar seus dados, saber com quem foram compartilhados e retirar
               uma permissão. As notificações e a localização você desliga nas configurações do aparelho. Respondemos em até 15 dias. Para

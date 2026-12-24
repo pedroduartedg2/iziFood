@@ -2,7 +2,7 @@ import { Check, Clock, Gift, MapPin, MessageCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Avatar } from "../../componentes/Avatar";
-import { BotaoAcao, Carregando, Marca, Vazio } from "../../componentes/Base";
+import { BotaoAcao, Carregando, LinksLegais, Marca, Vazio } from "../../componentes/Base";
 import { Media } from "../../componentes/Estrelas";
 import { faltaPix, mensagem } from "../../lib/acompanhamento";
 import { gravarPremio, gravarSacola, lerPedidos } from "../../lib/aparelho";
@@ -11,7 +11,6 @@ import { dia, linkMapa, linkWhatsApp, marcado, quando, reais } from "../../lib/f
 import { tocar } from "../../lib/notificacoes";
 import { chamar } from "../../lib/supabase";
 import { type Acompanhamento, finalizado, ROTULO_VEICULO } from "../../lib/tipos";
-import { ApagarDados } from "./ApagarDados";
 import { Avaliar } from "./Avaliar";
 import { AvisosDoPedido } from "./AvisosDoPedido";
 import { PagarPix, PagarPixAutomatico } from "./PagarPix";
@@ -184,7 +183,7 @@ export function Acompanhar() {
             {pedido.status === "recebido" && !pedido.confirmado && (
               <BotaoAcao classe="texto" acao={() => agir("cancelar_meu_pedido")}>Cancelar pedido</BotaoAcao>
             )}
-            {encerrado && lerPedidos().some((p) => p.token === token) && <ApagarDados />}
+            {pedido.loja_slug && <Link className="botao texto" to={`/${pedido.loja_slug}`}>Voltar para a loja</Link>}
           </div>
         </section>
 
@@ -214,6 +213,7 @@ export function Acompanhar() {
             {pedido.troco_centavos && `, troco para ${reais(pedido.troco_centavos)}`}.
           </p>
         </section>
+        <LinksLegais />
       </main>
     </div>
   );

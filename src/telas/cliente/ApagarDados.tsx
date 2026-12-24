@@ -26,7 +26,7 @@ export function ApagarDados() {
 
   return (
     <>
-      <button type="button" className="botao texto" onClick={() => setAberta(true)}>Apagar meus dados</button>
+      <button type="button" className="botao secundario pequeno" onClick={() => setAberta(true)}>Apagar meus dados</button>
       {aberta && restam === null && (
         <Janela espacada titulo="Apagar meus dados" aoFechar={() => setAberta(false)}>
           <p>
