@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { entrarCom, type Provedor, PROVEDORES, provedoresLigados } from "../lib/entrada";
+import { entrarCom, type Meio, type Provedor, PROVEDORES, provedoresLigados, ultimoMeio } from "../lib/entrada";
 
 const SIMBOLOS: Record<Provedor, ReactNode> = {
   google: (
@@ -20,6 +20,12 @@ const SIMBOLOS: Record<Provedor, ReactNode> = {
       <path fill="currentColor" d="M17.05 12.54c-.02-2.3 1.88-3.41 1.97-3.46-1.08-1.57-2.75-1.79-3.34-1.81-1.42-.15-2.78.84-3.5.84-.72 0-1.84-.82-3.02-.8-1.55.02-2.99.9-3.79 2.29-1.62 2.81-.41 6.96 1.16 9.24.77 1.11 1.69 2.36 2.9 2.32 1.16-.05 1.6-.75 3.01-.75s1.8.75 3.03.73c1.25-.02 2.04-1.14 2.81-2.25.88-1.29 1.25-2.54 1.27-2.6-.03-.01-2.44-.94-2.46-3.71zM14.74 5.8c.64-.78 1.07-1.85.95-2.92-.92.04-2.04.61-2.7 1.39-.59.69-1.11 1.78-.97 2.83 1.03.08 2.08-.52 2.72-1.3z" />
     </svg>
   ),
+};
+
+/** A etiqueta de quem já entrou neste aparelho por este meio. */
+export const UltimoLogin = ({ meio }: { meio: Meio }) => {
+  const [ultimo] = useState(ultimoMeio);
+  return ultimo === meio ? <span className="ultimo-login">Último login</span> : null;
 };
 
 /** Entrar sem senha, pelas contas que a pessoa já tem. Só aparece o que está ligado no Supabase. */
@@ -52,10 +58,10 @@ export function EntrarCom({ volta, aoFalhar, aoTer }: { volta: string; aoFalhar:
           setSaindo(false);
           aoFalhar();
         }}>
-          {SIMBOLOS[p]} Continuar com {PROVEDORES[p]}
+          {SIMBOLOS[p]} Continuar com {PROVEDORES[p]} <UltimoLogin meio={p} />
         </button>
       ))}
-      <p className="ou">ou com e-mail</p>
+      <p className="ou">ou com e-mail <UltimoLogin meio="email" /></p>
     </div>
   );
 }

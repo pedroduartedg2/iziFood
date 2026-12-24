@@ -9,6 +9,7 @@ import { abreNoPainel } from "./lib/aparelho";
 import { enderecoDo, ESTE_APP } from "./lib/apps";
 import { CHEGADA } from "./lib/google";
 import "./lib/instalar"; // cedo, para não perder o aviso do navegador de que dá para instalar
+import { acompanharLogin } from "./lib/entrada";
 import { concluirEntrada } from "./lib/supabase";
 import { Acompanhar } from "./telas/cliente/Acompanhar";
 import { AreaDoCliente } from "./telas/cliente/AreaDoCliente";
@@ -72,6 +73,7 @@ const doPainel = (
 
 const raiz = createRoot(document.getElementById("root")!);
 if (CHEGADA) raiz.render(<Carregando />);
+acompanharLogin();
 void concluirEntrada().finally(() => raiz.render(
   <StrictMode>
     <BrowserRouter>

@@ -1,4 +1,4 @@
-import type { User } from "@supabase/supabase-js";
+import type { Session, User } from "@supabase/supabase-js";
 import { CHAVE_PADRAO, URL_PADRAO } from "../projeto";
 import { irAoGoogle } from "./google";
 import { VERSAO_TERMOS } from "./legal";
@@ -30,6 +30,39 @@ export async function entrarCom(provider: Provedor, volta: string) {
   if (provider === "google" && (await irAoGoogle(volta).catch(() => false))) return true;
   const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin + volta } });
   return !error;
+}
+
+export type Meio = Provedor | "email";
+const ULTIMO = "ultimo-login";
+const POR_EMAIL = /^(password|otp|recovery|invite|magiclink|email\/signup|email_change)$/;
+
+/** Como a pessoa entrou nesta sessão. O Supabase escreve no próprio login se foi por e-mail ou por outra conta. */
+function meioDa(sessao: Session): Meio | null {
+  const corpo = sessao.access_token.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/") ?? "";
+  const { amr } = JSON.parse(atob(corpo)) as { amr?: { method: string; timestamp: number }[] };
+  const jeito = amr?.filter((a) => a.method !== "token_refresh").sort((a, b) => b.timestamp - a.timestamp)[0]?.method;
+  if (!jeito) return null;
+  if (POR_EMAIL.test(jeito)) return "email";
+  const conta = sessao.user.identities?.filter((i) => i.provider in PROVEDORES)
+    .sort((a, b) => (b.last_sign_in_at ?? "").localeCompare(a.last_sign_in_at ?? ""))[0];
+  return (conta?.provider as Provedor | undefined) ?? null;
+}
+
+/** Fica só neste aparelho, sem dizer de quem é a conta, para a pessoa lembrar por onde entra. */
+export const ultimoMeio = () => {
+  try {
+    return localStorage.getItem(ULTIMO) as Meio | null;
+  } catch {
+    return null;
+  }
+};
+export function acompanharLogin() {
+  supabase.auth.onAuthStateChange((_, sessao) => {
+    try {
+      const meio = sessao && meioDa(sessao);
+      if (meio) localStorage.setItem(ULTIMO, meio);
+    } catch { /* sem isso, só não aparece a etiqueta */ }
+  });
 }
 
 /** Na primeira entrada pelo Google, guarda o aceite dos termos e aproveita o nome. */
