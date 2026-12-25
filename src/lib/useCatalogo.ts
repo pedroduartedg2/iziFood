@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { enderecoDo } from "./apps";
+import { comPartes } from "./preco";
 import { chamar, supabase } from "./supabase";
 import type { Cardapio, Loja, Perfil, Produto } from "./tipos";
 
 /** Loja e produtos do dono logado. loja: undefined carregando, null ainda sem catálogo. */
 export function useCatalogo(perfil: Perfil) {
   const [loja, setLoja] = useState<Loja | null | undefined>();
-  const [produtos, setProdutos] = useState<Produto[]>([]);
+  const [lista, setProdutos] = useState<Produto[]>([]);
+  const produtos = useMemo(() => comPartes(lista), [lista]);
   const [falhou, setFalhou] = useState(false);
   const { id, tipo } = perfil;
 

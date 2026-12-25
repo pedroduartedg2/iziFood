@@ -4,6 +4,7 @@ import { BotaoAcao, Carregando, Vazio } from "../componentes/Base";
 import { Formulario } from "../componentes/Formulario";
 import { Foto } from "../componentes/Foto";
 import { reais } from "../lib/formato";
+import { daParaMontar } from "../lib/preco";
 import { mensagemDeErro, supabase } from "../lib/supabase";
 import type { Acesso, Loja, Perfil, Produto } from "../lib/tipos";
 import { criarLoja } from "../lib/unidades";
@@ -35,7 +36,7 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
   const { mostrar, acesso: { perfil, papel } } = props;
   const podeEditar = papel !== "atendente";
   const { loja, setLoja, produtos, setProdutos, falhou, recarregar } = props.catalogo;
-  const [editando, setEditando] = useState<Produto | "novo" | null>(null);
+  const [editando, setEditando] = useState<Produto | "novo" | "combo" | null>(null);
   /** Muda a cada produto novo, para o formulário recomeçar limpo. */
   const [vez, setVez] = useState(0);
 
@@ -63,7 +64,12 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
         <div className="titulo-acao">
           <h2>Produtos</h2>
           {podeEditar && (
-            <button className="botao principal pequeno" onClick={() => setEditando("novo")}><Plus /> Novo produto</button>
+            <div className="lado-a-lado-justo">
+              {produtos.filter((p) => !p.combo.length).length > 1 && (
+                <button className="botao secundario pequeno" onClick={() => setEditando("combo")}><Plus /> Combo</button>
+              )}
+              <button className="botao principal pequeno" onClick={() => setEditando("novo")}><Plus /> Produto</button>
+            </div>
           )}
         </div>
         {!produtos.length && <Vazio titulo="Nenhum produto ainda">Comece pelo que você mais vende.</Vazio>}
@@ -77,7 +83,7 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
                     <Foto caminho={p.foto} />
                     <span>
                       <b>{p.nome}</b>
-                      <small>{p.tamanhos.length > 1 && "a partir de "}{reais(p.preco_centavos)}</small>
+                      <small>{p.tamanhos.length > 1 && "a partir de "}{reais(p.preco_centavos)}{!daParaMontar(p) && ", com item em falta"}</small>
                     </span>
                   </button>
                   <button className="chave mini" role="switch" aria-checked={p.disponivel}
@@ -96,7 +102,9 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
         <FormProduto
           key={vez}
           loja={perfil.id}
-          produto={editando === "novo" ? null : editando}
+          produto={typeof editando === "string" ? null : editando}
+          combo={editando === "combo"}
+          produtos={produtos}
           secoes={secoes}
           aoFechar={() => setEditando(null)}
           aoSalvar={(recado, outro) => {

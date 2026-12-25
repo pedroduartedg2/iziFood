@@ -40,20 +40,31 @@ export async function copiarCatalogo(loja: Loja, produtos: Produto[], para: Perf
     cor: loja.cor,
     logo: await copiarFoto(loja.logo, para.id),
   });
-  const linhas = await Promise.all(
-    produtos.map(async (p) => ({
-      loja_id: para.id,
-      nome: p.nome,
-      descricao: p.descricao,
-      categoria: p.categoria,
-      preco_centavos: p.preco_centavos,
-      tamanhos: p.tamanhos,
-      adicionais: p.adicionais,
-      disponivel: p.disponivel,
-      foto: await copiarFoto(p.foto, para.id),
-    })),
-  );
-  if (!linhas.length) return;
-  const { error } = await supabase.from("produtos").insert(linhas);
+  const linhaDe = async (p: Produto) => ({
+    loja_id: para.id,
+    nome: p.nome,
+    descricao: p.descricao,
+    categoria: p.categoria,
+    preco_centavos: p.preco_centavos,
+    tamanhos: p.tamanhos,
+    adicionais: p.adicionais,
+    disponivel: p.disponivel,
+    foto: await copiarFoto(p.foto, para.id),
+  });
+  // Os combos vão depois, já apontando para os produtos da unidade nova.
+  const [combos, simples] = [produtos.filter((p) => p.combo.length), produtos.filter((p) => !p.combo.length)];
+  if (!simples.length) return;
+  const { data, error } = await supabase.from("produtos").insert(await Promise.all(simples.map(linhaDe))).select("id");
   if (error) throw new Error(mensagemDeErro(error));
+  const novos = new Map(simples.map((p, i) => [p.id, (data as { id: string }[])[i]!.id]));
+  const linhas = (await Promise.all(combos.map(async (p) => ({
+    ...(await linhaDe(p)),
+    combo: p.combo.map((parte) => ({
+      ...parte,
+      opcoes: parte.opcoes.flatMap((o) => (novos.has(o.produto_id) ? [{ ...o, produto_id: novos.get(o.produto_id)! }] : [])),
+    })).filter((parte) => parte.opcoes.length),
+  })))).filter((p) => p.combo.length);
+  if (!linhas.length) return;
+  const { error: falha } = await supabase.from("produtos").insert(linhas);
+  if (falha) throw new Error(mensagemDeErro(falha));
 }

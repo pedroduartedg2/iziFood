@@ -6,6 +6,8 @@ export interface ItemSacola {
   observacao: string;
   tamanho: string | null;
   adicionais: string[];
+  /** No combo, o nome do que a pessoa escolheu em cada parte. */
+  escolhas?: string[];
 }
 
 export interface DadosCliente {

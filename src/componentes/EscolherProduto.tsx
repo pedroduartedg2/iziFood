@@ -23,7 +23,14 @@ export function EscolherProduto(props: {
   const [marcados, setMarcados] = useState<string[]>([]);
   // Na ordem do cardápio, para "Bacon, Borda" e "Borda, Bacon" serem o mesmo item.
   const adicionais = produto.adicionais.map((a) => a.nome).filter((n) => marcados.includes(n));
-  const preco = precoDoItem(produto, { tamanho, adicionais });
+  const partes = produto.partes ?? [];
+  const [escolhas, setEscolhas] = useState(() => partes.map((p) => (p.opcoes.length === 1 ? p.opcoes[0]!.nome : "")));
+  const preco = precoDoItem(produto, { tamanho, adicionais, escolhas });
+  const falta = partes.find((_, i) => !escolhas[i]);
+  const fixos = partes.filter((p) => p.opcoes.length === 1).map((p) => p.opcoes[0]!.nome);
+  const separado = partes.reduce((soma, p, i) => soma + (p.opcoes.find((o) => o.nome === escolhas[i])?.separado ?? 0), 0);
+  const extras = produto.adicionais.reduce((soma, a) => soma + (adicionais.includes(a.nome) ? a.preco_centavos : 0), 0);
+  const economia = !falta && preco !== null ? separado + extras - preco : 0;
 
   return (
     <Janela titulo={produto.nome} aoFechar={props.aoFechar}>
@@ -41,6 +48,20 @@ export function EscolherProduto(props: {
             ))}
           </fieldset>
         )}
+        {fixos.length > 0 && <p><b>Vem com:</b> {fixos.join(", ")}</p>}
+        {partes.map((parte, i) => parte.opcoes.length > 1 && (
+          <fieldset key={i} className="opcoes">
+            <legend>Escolha um: {parte.nome}</legend>
+            {parte.opcoes.map((o) => (
+              <label key={o.nome}>
+                <input type="radio" name={`parte-${i}`} checked={escolhas[i] === o.nome}
+                  onChange={() => setEscolhas(escolhas.map((x, n) => (n === i ? o.nome : x)))} />
+                <span>{o.nome}</span>{o.preco_centavos > 0 && <b>+ {reais(o.preco_centavos)}</b>}
+              </label>
+            ))}
+          </fieldset>
+        ))}
+        {economia > 0 && <p className="economia">Você economiza {reais(economia)} levando o combo.</p>}
         {produto.adicionais.length > 0 && (
           <fieldset className="opcoes">
             <legend>Quer adicionar algo?</legend>
@@ -62,8 +83,8 @@ export function EscolherProduto(props: {
       <div className="adicionar">
         <Quantidade valor={quantidade} minimo={1} nome={produto.nome} aoMudar={setQuantidade} />
         <button className="botao principal" disabled={bloqueado || preco === null}
-          onClick={() => props.aoAdicionar({ produto_id: produto.id, quantidade, observacao: observacao.trim(), tamanho, adicionais })}>
-          {bloqueado ? "Loja fechada" : preco === null ? "Escolha o tamanho" : <>Adicionar <b>{reais(preco * quantidade)}</b></>}
+          onClick={() => props.aoAdicionar({ produto_id: produto.id, quantidade, observacao: observacao.trim(), tamanho, adicionais, ...(partes.length && { escolhas }) })}>
+          {bloqueado ? "Loja fechada" : falta ? `Escolha: ${falta.nome}` : preco === null ? "Escolha o tamanho" : <>Adicionar <b>{reais(preco * quantidade)}</b></>}
         </button>
       </div>
     </Janela>

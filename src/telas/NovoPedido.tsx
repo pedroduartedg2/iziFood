@@ -9,7 +9,7 @@ import { Pesquisavel } from "../componentes/Pesquisavel";
 import type { ItemSacola } from "../lib/aparelho";
 import { chaveCidade } from "../lib/cidades";
 import { paraCentavos, reais, telefoneValido } from "../lib/formato";
-import { ondeEntrega, precoDoItem, somarItem, taxaDeEntrega } from "../lib/preco";
+import { daParaMontar, itemDireto, ondeEntrega, precoDoItem, somarItem, taxaDeEntrega } from "../lib/preco";
 import { chamar } from "../lib/supabase";
 import { mesmoNome } from "../lib/texto";
 import type { Loja, Produto } from "../lib/tipos";
@@ -43,7 +43,7 @@ export function NovoPedido(props: {
     ...(props.temFixos ? [["fixos", "Meus entregadores"] as const] : []),
     ...(props.loja?.entrega_propria ? [] : [["todos", props.temFixos ? "Todos da cidade" : "Entregador do iziFood"] as const]),
   ];
-  const produtos = props.produtos.filter((p) => p.disponivel);
+  const produtos = props.produtos.filter((p) => p.disponivel && daParaMontar(p));
   const [aMao, setAMao] = useState(!produtos.length);
   const [itens, setItens] = useState<ItemSacola[]>([]);
   const [escolhido, setEscolhido] = useState<Produto | null>(null);
@@ -67,8 +67,9 @@ export function NovoPedido(props: {
   }
   function tocar(id: string) {
     const p = porId.get(id)!;
-    if (p.tamanhos.length > 1 || p.adicionais.length) return setEscolhido(p);
-    adicionar({ produto_id: p.id, quantidade: 1, observacao: "", tamanho: p.tamanhos[0]?.nome ?? null, adicionais: [] });
+    const pronto = itemDireto(p);
+    if (!pronto) return setEscolhido(p);
+    adicionar(pronto);
   }
 
   async function enviar(dados: FormData, botao: string) {

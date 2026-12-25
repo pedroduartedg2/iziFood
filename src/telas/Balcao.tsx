@@ -8,7 +8,7 @@ import { gravarSacola, type ItemSacola, lerSacola } from "../lib/aparelho";
 import { paraCentavos, reais } from "../lib/formato";
 import { useCobranca } from "../lib/mercadoPago";
 import { codigoPix } from "../lib/pix";
-import { precoDoItem, somarItem } from "../lib/preco";
+import { daParaMontar, itemDireto, precoDoItem, somarItem } from "../lib/preco";
 import { chamar } from "../lib/supabase";
 import type { Loja, Pagamento, Pedido, Perfil, Produto } from "../lib/tipos";
 import type { Catalogo } from "../lib/useCatalogo";
@@ -59,7 +59,7 @@ export function Balcao(props: Props) {
   const { recarregar } = catalogo;
   useEffect(() => void recarregar(), [recarregar]);
 
-  const produtos = catalogo.produtos.filter((p) => p.disponivel);
+  const produtos = catalogo.produtos.filter((p) => p.disponivel && daParaMontar(p));
   const porId = new Map(produtos.map((p) => [p.id, p]));
   const validos = itens.filter((i) => precoDoItem(porId.get(i.produto_id), i) !== null);
   const total = validos.reduce((soma, i) => soma + precoDoItem(porId.get(i.produto_id), i)! * i.quantidade, 0);
@@ -74,10 +74,9 @@ export function Balcao(props: Props) {
   };
 
   function tocar(p: Produto) {
-    if (p.tamanhos.length > 1 || p.adicionais.length) return setEscolhido(p);
-    mudar(somarItem(validos, {
-      produto_id: p.id, quantidade: 1, observacao: "", tamanho: p.tamanhos[0]?.nome ?? null, adicionais: [],
-    }));
+    const pronto = itemDireto(p);
+    if (!pronto) return setEscolhido(p);
+    mudar(somarItem(validos, pronto));
   }
 
   const secoes = [...new Set(produtos.map((p) => p.categoria))];

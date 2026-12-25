@@ -10,7 +10,7 @@ import { gravarPremio, gravarSacola, type ItemSacola, lerSacola } from "../../li
 import { useSessao } from "../../lib/conta";
 import { useTema } from "../../lib/cores";
 import { reais } from "../../lib/formato";
-import { ondeEntrega, precoDoItem, somarItem, taxasDe } from "../../lib/preco";
+import { comPartes, daParaMontar, ondeEntrega, precoDoItem, somarItem, taxasDe } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
 import { type Acompanhamento, type Cardapio, finalizado, type MeuPedido } from "../../lib/tipos";
 import { useLargo } from "../../lib/useLargo";
@@ -86,6 +86,7 @@ function Conteudo({ slug }: { slug: string }) {
     setErro("");
     try {
       const nova = await chamar<Cardapio | null>("ver_loja", { p_slug: slug });
+      if (nova) nova.produtos = comPartes(nova.produtos).filter(daParaMontar);
       setLoja(nova);
       if (nova) {
         // Tira da sacola o que saiu do cardápio desde a última visita.

@@ -286,7 +286,27 @@ export interface Produto {
   /** Com tamanhos, o preço de cada um substitui preco_centavos, que guarda o menor. */
   tamanhos: Opcao[];
   adicionais: Opcao[];
+  /** Vazio: não é combo. A pessoa leva uma opção de cada parte. */
+  combo: ParteCombo[];
   disponivel: boolean;
+  /** O combo com os produtos já achados. Quem preenche é comPartes. */
+  partes?: ParteAberta[];
+}
+
+export interface OpcaoCombo {
+  produto_id: string;
+  tamanho: string | null;
+  /** Quanto soma no preço do combo. */
+  preco_centavos: number;
+}
+export interface ParteCombo {
+  nome: string;
+  opcoes: OpcaoCombo[];
+}
+export interface ParteAberta {
+  nome: string;
+  /** Só o que está à venda. separado: o preço do produto fora do combo. */
+  opcoes: { nome: string; foto: string | null; preco_centavos: number; separado: number }[];
 }
 
 /** Loja como aparece na lista pública. */
