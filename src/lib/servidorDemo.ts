@@ -1,0 +1,548 @@
+import type { ItemSacola } from "./aparelho";
+import { PAINEL_DEMO } from "./apps";
+import { cardapioDaDemo } from "./demonstracao";
+import { type EstadoDemo, gravarEstado, lerEstado, type Linha, mudouOEstado, novoEstado, pegarPedidos } from "./estadoDemo";
+import { reais } from "./formato";
+import { comPartes, daParaMontar, descreverItens, nomeDoItem, precoDoItem } from "./preco";
+import type { Aviso, Fatura, Loja, Pagamento, Pedido, Perfil, Precos, Produto } from "./tipos";
+
+/**
+ * Faz as vezes do servidor no painel de demonstração: responde às mesmas chamadas, com dados que só existem neste navegador.
+ * Assim a tela é a do dono de verdade, e nada chega a um cliente, a um entregador ou ao banco.
+ */
+const TIPO = PAINEL_DEMO ?? "";
+const BASE = cardapioDaDemo(TIPO)!;
+/** O mesmo de PainelDemo. */
+const DONO = "dono-da-demonstracao";
+const LOJA = "loja-da-demonstracao";
+const SEGUNDO = 1000;
+const MINUTO = 60 * SEGUNDO;
+const DIA = 24 * 60 * MINUTO;
+
+interface Venda {
+  numero: number;
+  quando: Date;
+  origem: Pedido["origem"];
+  retirada: boolean;
+  pagamento: Pagamento;
+  total: number;
+  taxa: number;
+  desconto: number;
+  linhas: { nome: string; quantidade: number; total: number }[];
+}
+type PedidoGuardado = Pedido & { linhas?: Venda["linhas"]; avaliado_em?: string; comentario?: string };
+
+/** Celulares que não existem: ninguém de verdade recebe uma ligação por engano. */
+const GENTE: [nome: string, endereco: string, bairro: string][] = [
+  ["Ana Souza", "Rua de exemplo, 45", "Centro"], ["Carlos Lima", "Rua de exemplo, 310", "Bela Vista"], ["Júlia Rocha", "Rua de exemplo, 12", "Niterói"],
+  ["Marcos Dias", "Rua de exemplo, 87", "Centro"], ["Paula Reis", "Rua de exemplo, 150", "Bela Vista"], ["Rafael Melo", "Rua de exemplo, 22", "Centro"],
+  ["Tereza Alves", "Rua de exemplo, 201", "Niterói"], ["Diego Nunes", "Rua de exemplo, 64", "Bela Vista"],
+];
+const celular = (n: number) => `3290000${String(n).padStart(4, "0")}`;
+const ENTREGADOR = { entregador_id: "entregador-da-demonstracao", entregador_nome: "Beto Silva", entregador_telefone: celular(90), entregador_veiculo: "moto", entregador_placa: "ABC1D23", entregador_nota: 4.9 } as const;
+const COMENTARIOS = ["Chegou rápido e bem embalado.", "Muito bom, vou pedir de novo!", "Tudo certinho, do jeito que pedi."];
+
+/** Sempre a mesma sequência para a mesma loja: recarregar a página não muda os números. */
+function sorteio(semente: string) {
+  let n = [...semente].reduce((s, c) => Math.imul(s ^ c.charCodeAt(0), 16777619), 2166136261);
+  return (ate: number) => {
+    n = Math.imul(n ^ (n >>> 15), 2246822507) + 0x6d2b79f5 | 0;
+    return Math.floor((((n ^ (n >>> 13)) >>> 0) / 4294967296) * ate);
+  };
+}
+
+const VITRINE = comPartes(BASE.produtos, BASE).filter(daParaMontar);
+const VITRINE_POR_ID = new Map(VITRINE.map((p) => [p.id, p]));
+
+function sacolaQualquer(sortear: (ate: number) => number): ItemSacola[] {
+  const bebida = (p: { categoria: string }) => /bebida|sem álcool/i.test(p.categoria);
+  const principais = VITRINE.filter((p) => !bebida(p));
+  // Os primeiros do cardápio saem mais, como numa loja de verdade.
+  const p = principais[Math.min(sortear(principais.length), sortear(principais.length))]!;
+  const monta = (x: typeof p, quantidade: number): ItemSacola => ({
+    produto_id: x.id, quantidade, observacao: "", tamanho: x.tamanhos[Math.min(1, sortear(Math.max(1, x.tamanhos.length)))]?.nome ?? null,
+    adicionais: x.adicionais.length && !sortear(3) ? [x.adicionais[sortear(x.adicionais.length)]!.nome] : [],
+    ...(x.partes && { escolhas: x.partes.map((parte) => parte.opcoes[sortear(parte.opcoes.length)]!.nome) }),
+  });
+  const bebidas = VITRINE.filter(bebida);
+  return [monta(p, sortear(4) ? 1 : 2), ...(bebidas.length && sortear(2) ? [monta(bebidas[sortear(bebidas.length)]!, 1 + sortear(2))] : [])];
+}
+
+function somar(itens: ItemSacola[], produtos: typeof VITRINE_POR_ID) {
+  const linhas = itens.map((i) => {
+    const produto = produtos.get(i.produto_id);
+    const preco = precoDoItem(produto, i);
+    if (!produto || preco === null) throw new Recusado("Um item mudou ou está em falta. Confira o pedido.");
+    return { nome: nomeDoItem(produto, i), quantidade: i.quantidade, total: preco * i.quantidade };
+  });
+  return { linhas, subtotal: linhas.reduce((s, l) => s + l.total, 0), texto: descreverItens(itens, produtos) };
+}
+
+/** As vendas de antes de hoje, para o resumo, a planilha e a fatura terem o que mostrar. */
+const meiaNoite = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const PASSADO = ((): Venda[] => {
+  const sortear = sorteio(TIPO);
+  const vendas: Venda[] = [];
+  for (let atras = 75; atras > 0; atras--) {
+    const dia = meiaNoite();
+    dia.setDate(dia.getDate() - atras);
+    const cheio = [5, 6, 0].includes(dia.getDay()) ? 6 : 0;
+    const quantos = 6 + Math.round((75 - atras) / 15) + cheio + sortear(4);
+    const horas = Array.from({ length: quantos }, () => 11 * 60 + sortear(11 * 60)).sort((a, b) => a - b);
+    for (const minuto of horas) {
+      const origem = (["catalogo", "catalogo", "catalogo", "balcao"] as const)[sortear(4)]!;
+      const { linhas, subtotal } = somar(sacolaQualquer(sortear), VITRINE_POR_ID);
+      const retirada = origem === "balcao" || !sortear(5);
+      const taxa = retirada ? 0 : [500, 600, 700][sortear(3)]!;
+      vendas.push({
+        numero: vendas.length + 1, quando: new Date(dia.getTime() + minuto * MINUTO), origem, retirada, taxa, desconto: 0, linhas,
+        pagamento: (["pix", "pix", "pix", "cartao", "dinheiro"] as const)[sortear(5)]!, total: subtotal + taxa,
+      });
+    }
+  }
+  return vendas;
+})();
+
+const agora = (atras = 0) => new Date(Date.now() - atras).toISOString();
+
+function novoPedido(e: EstadoDemo, dados: Partial<Omit<PedidoGuardado, "cliente">> & { cliente: Partial<Pedido["cliente"]> }): PedidoGuardado {
+  const perfil = e.tabelas.perfis![0] as unknown as Perfil;
+  const criado = dados.criado_em ?? agora();
+  const pedido: PedidoGuardado = {
+    id: crypto.randomUUID(), origem: "catalogo", pago_em: null, confirmado_em: null, pix_informado_em: null, pix_confirmado_em: null, pix_automatico: false,
+    numero: ++e.numero, status: "recebido", pronto: false, so_fixos: false, retirada: false, entrega_propria: false, empresa_id: LOJA,
+    loja_nome: perfil.nome, loja_telefone: perfil.telefone, loja_endereco: perfil.endereco ?? "", destino_bairro: "", agendado_para: null, lembrado_em: null,
+    taxa_centavos: 0, pagamento: "pix", entregador_id: null, entregador_nome: null, entregador_telefone: null, entregador_veiculo: null, entregador_placa: null,
+    entregador_nota: null, troco_da_loja: null, devolver_centavos: null, devolvido_em: null, contestado_em: null, acertado_em: null,
+    criado_em: criado, atualizado_em: criado, ...dados,
+    cliente: {
+      nome: "Cliente", telefone: null, endereco: null, complemento: null, itens: "", valor_centavos: 0, troco_centavos: null, observacao: null,
+      cupom: null, desconto_centavos: 0, nota: null, ...dados.cliente,
+    },
+  };
+  e.tabelas.pedidos!.push(pedido as unknown as Linha);
+  return pedido;
+}
+
+function pedidoQualquer(e: EstadoDemo, sortear: (ate: number) => number, dados: Partial<Omit<PedidoGuardado, "cliente">> = {}, cliente: Partial<Pedido["cliente"]> = {}) {
+  const n = sortear(GENTE.length);
+  const [nome, rua, bairro] = GENTE[n]!;
+  const { linhas, subtotal, texto } = somar(sacolaQualquer(sortear), VITRINE_POR_ID);
+  const taxa = dados.retirada ? 0 : BASE.bairros.find((b) => b.nome === bairro)!.preco_centavos;
+  const valor = subtotal + taxa;
+  return novoPedido(e, {
+    destino_bairro: dados.retirada ? "Retirada" : bairro, taxa_centavos: taxa, linhas, ...dados,
+    cliente: {
+      nome, telefone: celular(n + 1), endereco: dados.retirada ? null : `${rua}, ${bairro}`, itens: texto, valor_centavos: valor,
+      troco_centavos: dados.pagamento === "dinheiro" ? Math.ceil((valor + 1) / 5000) * 5000 : null, ...cliente,
+    },
+  });
+}
+
+function avisar(e: EstadoDemo, pedido: Pick<Pedido, "id">, tipo: string, titulo: string, corpo: string, em = agora()) {
+  const avisos = e.tabelas.avisos!;
+  const aviso: Aviso & { app: string; usuario_id: string } = {
+    id: avisos.reduce((m, a) => Math.max(m, Number(a.id)), 0) + 1, empresa_id: LOJA, pedido_id: pedido.id, tipo, titulo, corpo, lido_em: null, criado_em: em, app: "loja", usuario_id: DONO,
+  };
+  avisos.push(aviso as unknown as Linha);
+}
+const avisarNovo = (e: EstadoDemo, p: Pedido) => avisar(e, p, "novo_pedido", `Novo pedido: ${reais(p.cliente!.valor_centavos)}`,
+  `Pedido nº ${p.numero}: ${p.cliente!.nome}, ${p.retirada ? "vai buscar no balcão" : p.destino_bairro}.`, p.criado_em);
+
+function comecar(): EstadoDemo {
+  const e = novoEstado();
+  const { cidade, uf, endereco, produtos } = BASE;
+  const sortear = sorteio(`${TIPO} hoje`);
+  e.numero = PASSADO.length;
+  e.mercadoPago = { conta: "0000", ligada_em: agora(30 * DIA), credito: false };
+  e.tabelas = {
+    perfis: [{ id: LOJA, tipo: "empresa", nome: BASE.nome, telefone: celular(0), cidade, uf, endereco, veiculo: null, placa: null, online: false, situacao: "aprovado" }],
+    lojas: [{
+      ...LOJA_NOVA, id: LOJA, slug: BASE.nome.toLowerCase().replaceAll("ç", "c").replaceAll("í", "i").replaceAll(" ", "-"), descricao: BASE.descricao, categoria: BASE.categoria,
+      taxa_centavos: BASE.taxa_centavos, minimo_centavos: BASE.minimo_centavos, bairros: BASE.bairros, horarios: BASE.horarios, logo: BASE.logo, cor: BASE.cor,
+      chave_pix: "demonstracao@izifood.app", retirada: true, fidelidade_pedidos: BASE.fidelidade!.pedidos, fidelidade_porcento: BASE.fidelidade!.porcento,
+      meio_secoes: BASE.meio_secoes, meio_preco: BASE.meio_preco, aberta: true,
+    }],
+    produtos: produtos.map((p, i) => ({ ...p, loja_id: LOJA, disponivel: true, criado_em: new Date(Date.UTC(2026, 0, 1, 0, 0, i)).toISOString() })),
+    pedidos: [], avisos: [], contas: [],
+    cupons: [{ ...CUPOM_NOVO, id: "cupom-1", loja_id: LOJA, codigo: "BEMVINDO10", tipo: "porcento", valor: 10, minimo_centavos: 3000, um_por_cliente: true, usos: 23, criado_em: agora(20 * DIA) }],
+    equipe: [
+      { usuario_id: DONO, empresa_id: LOJA, nome: "Você", papel: "dono", criado_em: agora(60 * DIA) },
+      { usuario_id: "carla", empresa_id: LOJA, nome: "Carla Moura", papel: "atendente", criado_em: agora(30 * DIA) },
+    ],
+  };
+  const pago = (atras: number) => ({ pagamento: "pix" as const, pix_informado_em: agora(atras), pix_confirmado_em: agora(atras), pix_automatico: true });
+  const encerrado = (atras: number, dados: Partial<Omit<PedidoGuardado, "cliente">>, cliente: Partial<Pedido["cliente"]> = {}) => pedidoQualquer(e, sortear, {
+    status: "entregue", pronto: true, criado_em: agora(atras + 42 * MINUTO), confirmado_em: agora(atras + 40 * MINUTO), atualizado_em: agora(atras), ...dados,
+  }, cliente);
+  encerrado(180 * MINUTO, { ...pago(215 * MINUTO), ...ENTREGADOR, avaliado_em: agora(150 * MINUTO), comentario: COMENTARIOS[0] }, { nota: 5 });
+  encerrado(140 * MINUTO, { pagamento: "cartao", origem: "balcao", retirada: true, pago_em: agora(140 * MINUTO) }, { nome: "Mesa 2", telefone: null });
+  encerrado(95 * MINUTO, { ...pago(130 * MINUTO), ...ENTREGADOR, avaliado_em: agora(70 * MINUTO), comentario: COMENTARIOS[1] }, { nota: 5 });
+  encerrado(60 * MINUTO, { pagamento: "cartao", ...ENTREGADOR });
+  encerrado(35 * MINUTO, { ...pago(70 * MINUTO), retirada: true });
+  pedidoQualquer(e, sortear, { ...pago(30 * MINUTO), ...ENTREGADOR, status: "coletado", pronto: true, criado_em: agora(34 * MINUTO), confirmado_em: agora(32 * MINUTO), atualizado_em: agora(5 * MINUTO) });
+  pedidoQualquer(e, sortear, { ...pago(11 * MINUTO), criado_em: agora(14 * MINUTO), confirmado_em: agora(12 * MINUTO), atualizado_em: agora(11 * MINUTO) });
+  pedidoQualquer(e, sortear, { origem: "balcao", retirada: true, pagamento: "dinheiro", criado_em: agora(6 * MINUTO), confirmado_em: agora(6 * MINUTO) }, { nome: "Mesa 5", telefone: null, troco_centavos: null });
+  avisarNovo(e, pedidoQualquer(e, sortear, { pagamento: "dinheiro", criado_em: agora(MINUTO) }));
+  return e;
+}
+
+const LOJA_NOVA: Omit<Loja, "id" | "slug"> = {
+  descricao: null, categoria: "Lanches", taxa_centavos: 500, minimo_centavos: 0, bairros: [], cidades: [], horarios: null, chave_pix: null, logo: null, cor: null,
+  retirada: false, entrega_propria: false, agenda: false, fidelidade_pedidos: null, fidelidade_porcento: null, meio_secoes: [], meio_preco: "media", aberta: false,
+};
+const CUPOM_NOVO = { minimo_centavos: 0, um_por_cliente: true, limite: null, valido_ate: null, ativo: true, usos: 0, vale: true };
+const NOVOS: Record<string, () => Linha> = {
+  lojas: () => ({ ...LOJA_NOVA }),
+  produtos: () => ({ id: crypto.randomUUID(), descricao: null, foto: null, tamanhos: [], adicionais: [], combo: [], disponivel: true }),
+  cupons: () => ({ ...CUPOM_NOVO, id: crypto.randomUUID() }),
+};
+
+class Recusado extends Error {
+  codigo: string;
+  constructor(mensagem: string, codigo = "P0001") {
+    super(mensagem);
+    this.codigo = codigo;
+  }
+}
+
+/** Faz o que já estava na hora de acontecer. */
+function andar(e: EstadoDemo) {
+  const vencidos = e.passos.filter((p) => p.em <= Date.now()).sort((a, b) => a.em - b.em);
+  if (!vencidos.length) return;
+  e.passos = e.passos.filter((p) => !vencidos.includes(p));
+  for (const { pedido, acao, em } of vencidos) {
+    const p = (e.tabelas.pedidos as unknown as PedidoGuardado[]).find((x) => x.id === pedido);
+    if (!p?.cliente) continue;
+    const quando = new Date(em).toISOString();
+    const muda = (de: Pedido["status"], para: Pedido["status"], extra: Partial<Pedido> = {}) => {
+      if (p.status !== de) return false;
+      Object.assign(p, { status: para, atualizado_em: quando }, extra);
+      return true;
+    };
+    const { nome } = p.cliente;
+    if (acao === "pagar" && !p.pix_confirmado_em && p.status !== "cancelado") {
+      p.pix_informado_em = quando;
+      if (e.mercadoPago) Object.assign(p, { pix_confirmado_em: quando, pix_automatico: true, ...(p.origem === "balcao" && { pago_em: quando, pagamento: "pix" }) });
+      if (p.origem !== "balcao") avisar(e, p, "pagamento", e.mercadoPago ? "Pix recebido" : "O cliente avisou que pagou", `Pedido nº ${p.numero}: ${reais(p.cliente.valor_centavos)}, de ${nome}.`, quando);
+    }
+    if (acao === "aceitar" && muda("buscando", "aceito", ENTREGADOR)) avisar(e, p, "aceito", "Entregador a caminho", `Beto Silva vem buscar o pedido nº ${p.numero}.`, quando);
+    if (acao === "chegar" && muda("aceito", "na_loja")) avisar(e, p, "na_loja", "O entregador chegou", `Beto Silva está aí para pegar o pedido nº ${p.numero}.`, quando);
+    if (acao === "pegar") muda("na_loja", "coletado", { troco_da_loja: p.cliente.troco_centavos ? true : null });
+    if (acao === "entregar" && muda("coletado", "entregue")) {
+      const { valor_centavos: valor, troco_centavos: troco } = p.cliente;
+      if (p.pagamento === "dinheiro") p.devolver_centavos = Math.max(troco ?? 0, valor) - p.taxa_centavos;
+      avisar(e, p, "entregue", "Pedido entregue", `Beto Silva entregou o pedido nº ${p.numero} para ${nome}.`, quando);
+    }
+    if (acao === "devolver" && p.devolver_centavos && !p.acertado_em) {
+      p.devolvido_em = quando;
+      avisar(e, p, "acerto", "Dinheiro devolvido", `Beto Silva disse que devolveu ${reais(p.devolver_centavos)}. Confira e confirme.`, quando);
+    }
+    if (acao === "avaliar" && p.status === "entregue") {
+      Object.assign(p, { avaliado_em: quando, comentario: COMENTARIOS[p.numero % COMENTARIOS.length], atualizado_em: quando });
+      p.cliente.nota = 5;
+    }
+  }
+}
+
+const marcarPassos = (e: EstadoDemo, pedido: string, passos: [segundos: number, acao: string][]) =>
+  e.passos.push(...passos.map(([s, acao]) => ({ em: Date.now() + s * SEGUNDO, pedido, acao })));
+
+/** O que foi vendido, com o que já passou e o que acabou de ser entregue aqui. */
+function vendas(e: EstadoDemo, empresa: unknown): Venda[] {
+  const daqui = (e.tabelas.pedidos as unknown as PedidoGuardado[]).filter((p) => p.status === "entregue" && p.empresa_id === empresa).map((p) => ({
+    numero: p.numero, quando: new Date(p.criado_em), origem: p.origem, retirada: p.retirada, pagamento: p.pagamento,
+    total: p.cliente!.valor_centavos, taxa: p.taxa_centavos, desconto: p.cliente!.desconto_centavos, linhas: p.linhas ?? [],
+  }));
+  return empresa === LOJA ? [...PASSADO, ...daqui] : daqui;
+}
+const soma = (lista: Venda[]) => lista.reduce((s, v) => s + v.total, 0);
+const data = (d: Date) => d.toLocaleDateString("sv");
+const doMes = (lista: Venda[], mes: string) => lista.filter((v) => data(v.quando).startsWith(mes.slice(0, 7)));
+const comissaoDe = (v: Venda, p: Precos) => (v.origem === "catalogo" ? Math.round(((v.total - v.taxa) * p.comissao_bps) / 10_000) : 0);
+
+function resumo(e: EstadoDemo, periodo: string, empresa: unknown) {
+  const todas = vendas(e, empresa);
+  const hoje = meiaNoite();
+  const inicio = new Date(hoje);
+  if (periodo === "semana") inicio.setDate(inicio.getDate() - 6);
+  if (periodo === "mes") inicio.setDate(1);
+  // O mesmo trecho de antes: semana passada ou mês passado, até esta hora.
+  const antes = new Date(inicio);
+  const fim = new Date();
+  if (periodo === "mes") {
+    antes.setMonth(antes.getMonth() - 1);
+    fim.setMonth(fim.getMonth() - 1);
+  } else {
+    antes.setDate(antes.getDate() - 7);
+    fim.setDate(fim.getDate() - 7);
+  }
+  const lista = todas.filter((v) => v.quando >= inicio);
+  const dias = [];
+  for (const d = new Date(inicio); d <= hoje; d.setDate(d.getDate() + 1)) {
+    const doDia = lista.filter((v) => data(v.quando) === data(d));
+    dias.push({ dia: data(d), total: soma(doDia), pedidos: doDia.length });
+  }
+  const produtos = new Map<string, { nome: string; quantidade: number; total: number }>();
+  for (const l of lista.flatMap((v) => v.linhas)) {
+    const p = produtos.get(l.nome) ?? { nome: l.nome, quantidade: 0, total: 0 };
+    produtos.set(l.nome, { ...p, quantidade: p.quantidade + l.quantidade, total: p.total + l.total });
+  }
+  return {
+    total: soma(lista), pedidos: lista.length, anterior: soma(todas.filter((v) => v.quando >= antes && v.quando <= fim)), dias,
+    produtos: [...produtos.values()].sort((a, b) => b.quantidade - a.quantidade).slice(0, 5), a_mao: lista.filter((v) => !v.linhas.length).length,
+  };
+}
+
+/** O preço de hoje é o único dado de verdade, e o mesmo que o site mostra para todo mundo. */
+let precos: Promise<Precos> | undefined;
+async function pedirPrecos(url: URL, apikey: string): Promise<Precos> {
+  const r = await fetch(new URL("/rest/v1/rpc/precos", url), { method: "POST", headers: { apikey, "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
+  return r?.ok ? ((await r.json()) as Precos) : { mensalidade_centavos: 11990, comissao_bps: 800 };
+}
+
+type Parametros = Record<string, unknown>;
+const FUNCOES: Record<string, (e: EstadoDemo, p: Parametros) => unknown> = {
+  precos: () => precos,
+  sou_admin: () => false,
+  fotos_de_quem_pediu: () => [],
+  listar_fixos: () => [],
+  entregadores_online: () => ({ fixos: 0, todos: 3 }),
+  mercado_pago: (e, p) => (p.p_empresa_id === LOJA ? e.mercadoPago : null),
+  whatsapp_da_loja: (e) => ({ pedido: e.whatsapp }),
+  cupons_da_loja: (e, p) => e.tabelas.cupons!.filter((c) => c.loja_id === p.p_empresa_id).map((c) => ({ ...c, vale: c.ativo })).reverse(),
+  ver_loja: (e, p) => ({ aberta: Boolean(e.tabelas.lojas!.find((l) => l.slug === p.p_slug)?.aberta), abre: null }),
+  resumo_vendas: (e, p) => resumo(e, String(p.p_periodo), p.p_empresa_id),
+  planilha_vendas: async (e, p) => {
+    const tabela = await precos!;
+    return doMes(vendas(e, p.p_empresa_id), String(p.p_mes)).map((v) => ({
+      numero: v.numero, quando: `${data(v.quando)}T${v.quando.toTimeString().slice(0, 5)}`, origem: v.origem, retirada: v.retirada, pagamento: v.pagamento,
+      total: v.total, taxa: v.taxa, desconto: v.desconto, comissao: comissaoDe(v, tabela),
+    }));
+  },
+  avaliacoes_da_loja: (e, p) => {
+    if (p.p_empresa_id !== LOJA) return { media: null, total: 0, ultimas: [] };
+    const daqui = (e.tabelas.pedidos as unknown as PedidoGuardado[]).filter((x) => x.avaliado_em).sort((a, b) => b.avaliado_em!.localeCompare(a.avaliado_em!));
+    return {
+      ...BASE.avaliacao!, total: BASE.avaliacao!.total + daqui.length,
+      ultimas: daqui.slice(0, 10).map((x) => ({ numero: x.numero, nota: x.cliente!.nota, nota_entrega: x.entregador_id ? 5 : null, comentario: x.comentario ?? null, avaliado_em: x.avaliado_em })),
+    };
+  },
+  cobranca_da_loja: async (e, p) => {
+    const tabela = await precos!;
+    const todas = vendas(e, p.p_empresa_id).filter((v) => v.origem === "catalogo");
+    const conta = (mes: string) => {
+      const lista = doMes(todas, mes);
+      return { pedidos: lista.length, vendas_centavos: lista.reduce((s, v) => s + v.total - v.taxa, 0), comissao_centavos: lista.reduce((s, v) => s + comissaoDe(v, tabela), 0) };
+    };
+    const passado = meiaNoite();
+    passado.setDate(1);
+    const este = data(passado);
+    passado.setMonth(passado.getMonth() - 1);
+    const mes = data(passado);
+    const fechado = conta(mes);
+    const fatura: Fatura = {
+      id: "fatura-1", mes, ...fechado, mensalidade_centavos: tabela.mensalidade_centavos, total_centavos: fechado.comissao_centavos + tabela.mensalidade_centavos,
+      vence_em: `${este.slice(0, 8)}10`, informada_em: `${este}T12:00:00Z`, paga_em: `${este}T12:00:00Z`, vencida: false,
+    };
+    return { mensalidade_centavos: tabela.mensalidade_centavos, comissao_bps: tabela.comissao_bps, gratis_ate: null, mes: conta(este), em_atraso: false, pix: null, faturas: p.p_empresa_id === LOJA ? [fatura] : [] };
+  },
+
+  confirmar_pedido: (e, p) => {
+    const x = achar(e, p);
+    x.confirmado_em ??= agora();
+    if (x.pagamento === "pix") marcarPassos(e, x.id, [[6, "pagar"]]);
+  },
+  cancelar_pedido: (e, p) => encerrar(e, achar(e, p), "cancelado"),
+  confirmar_pix: (e, p) => void Object.assign(achar(e, p), { pix_confirmado_em: agora() }),
+  preparar_agora: (e, p) => void Object.assign(achar(e, p), { lembrado_em: agora() }),
+  marcar_pronto: (e, p) => void Object.assign(achar(e, p), { pronto: true }),
+  chamar_entregador: (e, p) => chamarEntregador(e, achar(e, p)),
+  sair_para_entrega: (e, p) => {
+    const x = achar(e, p);
+    e.passos = e.passos.filter((passo) => passo.pedido !== x.id);
+    Object.assign(x, { status: "coletado", pronto: true, entrega_propria: true, atualizado_em: agora() });
+  },
+  encerrar_entrega: (e, p) => encerrar(e, achar(e, p), p.p_entregue ? "entregue" : "nao_entregue"),
+  entregar_no_balcao: (e, p) => {
+    const x = achar(e, p);
+    if (x.origem === "balcao") Object.assign(x, { pago_em: x.pago_em ?? agora(), pagamento: p.p_pagamento ?? x.pagamento });
+    encerrar(e, x, "entregue");
+  },
+  recebi_dinheiro: (e, p) => acertar(e, p, { acertado_em: agora() }),
+  nao_recebi_dinheiro: (e, p) => acertar(e, p, { contestado_em: agora() }),
+  vender_no_balcao: (e, p) => {
+    const { linhas, subtotal, texto } = somar(p.p_itens as ItemSacola[], cardapio(e, p.p_empresa_id));
+    return novoPedido(e, {
+      id: String(p.p_id), empresa_id: String(p.p_empresa_id), origem: "balcao", retirada: true, destino_bairro: "Balcão", confirmado_em: agora(), linhas,
+      pagamento: (p.p_pagamento as Pagamento | null) ?? "dinheiro", pago_em: p.p_pagamento ? agora() : null, status: p.p_entregue ? "entregue" : "recebido", pronto: Boolean(p.p_entregue),
+      cliente: { nome: String(p.p_nome ?? "Balcão"), itens: texto, valor_centavos: subtotal },
+    }).numero;
+  },
+  criar_pedido: (e, p) => {
+    const lista = p.p_lista as ItemSacola[] | null;
+    const feito = lista && somar(lista, cardapio(e, p.p_empresa_id));
+    const taxa = Number(p.p_taxa_centavos ?? 0);
+    const x = novoPedido(e, {
+      empresa_id: String(p.p_empresa_id), origem: "manual", confirmado_em: agora(), retirada: Boolean(p.p_retirada), entrega_propria: Boolean(p.p_entrega_propria), so_fixos: Boolean(p.p_so_fixos),
+      destino_bairro: String(p.p_cliente_bairro || "Retirada"), taxa_centavos: taxa, pagamento: p.p_pagamento as Pagamento, linhas: feito?.linhas,
+      cliente: {
+        nome: String(p.p_cliente_nome), telefone: (p.p_cliente_telefone as string | null) ?? null, complemento: (p.p_cliente_complemento as string) || null,
+        endereco: p.p_retirada ? null : [p.p_cliente_endereco, p.p_cliente_bairro].filter(Boolean).join(", "), itens: feito?.texto ?? String(p.p_itens),
+        valor_centavos: feito ? feito.subtotal + taxa : Number(p.p_valor_centavos), troco_centavos: (p.p_troco_centavos as number | null) ?? null, observacao: (p.p_observacao as string) || null,
+      },
+    });
+    if (p.p_chamar_agora) chamarEntregador(e, x);
+    return x.id;
+  },
+
+  salvar_fidelidade: (e, p) => mudarLoja(e, p, { fidelidade_pedidos: p.p_pedidos, fidelidade_porcento: p.p_porcento }),
+  ligar_credito: (e, p) => void Object.assign(e.mercadoPago ?? {}, { credito: p.p_ligar }),
+  desligar_mercado_pago: (e) => void (e.mercadoPago = null),
+  salvar_whatsapp: (e, p) => void (e.whatsapp = p.p_numero ? { numero: String(p.p_numero), avisos: p.p_avisos as string[], passa_das_gratis: Boolean(p.p_passa_das_gratis) } : null),
+  mudar_papel: (e, p) => void Object.assign(e.tabelas.equipe!.find((m) => m.usuario_id === p.p_usuario_id) ?? {}, { papel: p.p_papel }),
+  remover_da_equipe: (e, p) => void (e.tabelas.equipe = e.tabelas.equipe!.filter((m) => m.usuario_id !== p.p_usuario_id)),
+  criar_convite: () => {
+    throw new Recusado("Na demonstração o convite não é criado. Na sua loja, o link aparece aqui para você mandar.");
+  },
+  criar_empresa: (e, p) => {
+    const nova = { ...e.tabelas.perfis![0]!, id: crypto.randomUUID(), nome: p.p_nome, telefone: p.p_telefone, endereco: p.p_endereco, cidade: p.p_cidade, uf: p.p_uf };
+    e.tabelas.perfis!.push(nova);
+    return nova;
+  },
+
+  /** Só existem aqui: os botões da faixa da demonstração. */
+  demo_chegar_pedido: (e) => {
+    if (!e.tabelas.lojas![0]!.aberta) throw new Recusado("Abra a loja para receber pedidos.");
+    const sortear = sorteio(crypto.randomUUID());
+    avisarNovo(e, pedidoQualquer(e, sortear, { pagamento: (["pix", "dinheiro", "cartao"] as const)[sortear(3)]!, retirada: !sortear(5) }));
+  },
+  demo_recomecar: (e) => void Object.assign(e, comecar()),
+};
+
+function achar(e: EstadoDemo, { p_id }: Parametros) {
+  const pedido = (e.tabelas.pedidos as unknown as PedidoGuardado[]).find((x) => x.id === p_id);
+  if (!pedido || ["entregue", "nao_entregue", "cancelado"].includes(pedido.status)) throw new Recusado("Este pedido já mudou. Confira a lista.");
+  pedido.atualizado_em = agora();
+  return pedido;
+}
+function encerrar(e: EstadoDemo, p: PedidoGuardado, status: Pedido["status"]) {
+  e.passos = e.passos.filter((passo) => passo.pedido !== p.id);
+  p.status = status;
+  if (status === "entregue" && p.origem === "catalogo") marcarPassos(e, p.id, [[12, "avaliar"]]);
+}
+function chamarEntregador(e: EstadoDemo, p: PedidoGuardado) {
+  Object.assign(p, { status: "buscando", pronto: true, entrega_propria: false });
+  marcarPassos(e, p.id, [[5, "aceitar"], [13, "chegar"], [19, "pegar"], [31, "entregar"], [39, "devolver"], ...(p.origem === "catalogo" ? [[45, "avaliar"] as [number, string]] : [])]);
+}
+function acertar(e: EstadoDemo, { p_ids }: Parametros, mudancas: Partial<Pedido>) {
+  for (const p of e.tabelas.pedidos!) if ((p_ids as string[]).includes(String(p.id))) Object.assign(p, mudancas);
+}
+const mudarLoja = (e: EstadoDemo, { p_empresa_id }: Parametros, mudancas: Linha) => void Object.assign(e.tabelas.lojas!.find((l) => l.id === p_empresa_id) ?? {}, mudancas);
+const cardapio = (e: EstadoDemo, empresa: unknown) => new Map(comPartes(
+  (e.tabelas.produtos as unknown as (Produto & { loja_id: string })[]).filter((p) => p.loja_id === empresa && p.disponivel),
+  e.tabelas.lojas!.find((l) => l.id === empresa) as unknown as Loja,
+).map((p) => [p.id, p]));
+
+/** O Mercado Pago de mentira. O código não é um Pix: ninguém consegue pagar por engano. */
+function pagamento(e: EstadoDemo, corpo: Parametros) {
+  if (corpo.acao === "estado") return { disponivel: true };
+  if (corpo.acao === "ligar") {
+    e.mercadoPago = { conta: "0000", ligada_em: agora(), credito: false };
+    return { url: window.location.href };
+  }
+  const p = corpo.acao === "cobrar" && (e.tabelas.pedidos as unknown as PedidoGuardado[]).find((x) => x.id === corpo.pedido);
+  if (!p) throw new Recusado("Isso não funciona na demonstração.");
+  if (p.pago_em) return { situacao: "paga" };
+  if (!e.passos.some((x) => x.pedido === p.id)) marcarPassos(e, p.id, [[5, "pagar"]]);
+  return { situacao: "esperando", codigo: "Demonstração do iziFood. Este código não cobra nada." };
+}
+
+/** Lê os filtros que o painel usa, do jeito que o Supabase escreve no endereço: eq, is, in e not. */
+function filtro(busca: URLSearchParams) {
+  const testes = [...busca].filter(([campo]) => !["select", "order", "limit", "columns"].includes(campo)).map(([campo, regra]) => {
+    const [, nao, operador, valor = ""] = /^(not\.)?(\w+)\.(.*)$/s.exec(regra) ?? [];
+    const lista = operador === "in" ? valor.slice(1, -1).split(",").map((v) => v.replace(/^"|"$/g, "")) : [];
+    return (l: Linha) => {
+      const tem = l[campo] ?? null;
+      const passa = operador === "is" ? String(tem) === valor : operador === "in" ? lista.includes(String(tem)) : String(tem) === valor;
+      return passa !== Boolean(nao);
+    };
+  });
+  return (l: Linha) => testes.every((t) => t(l));
+}
+
+function tabela(e: EstadoDemo, nome: string, metodo: string, busca: URLSearchParams, corpo: unknown): Linha[] {
+  const linhas = (e.tabelas[nome] ??= []);
+  if (metodo === "POST") {
+    const novas = (Array.isArray(corpo) ? corpo : [corpo]).map((l: Linha) => ({ ...NOVOS[nome]?.(), criado_em: agora(), ...l }));
+    if (nome === "cupons" && linhas.some((c) => novas.some((n) => (n as Linha).codigo === c.codigo && (n as Linha).loja_id === c.loja_id))) throw new Recusado("duplicado", "23505");
+    if (nome === "lojas" && linhas.some((l) => novas.some((n) => (n as Linha).slug === l.slug))) throw new Recusado("duplicado", "23505");
+    linhas.push(...novas);
+    return novas;
+  }
+  const serve = filtro(busca);
+  const achadas = linhas.filter(serve);
+  if (metodo === "PATCH") for (const l of achadas) Object.assign(l, corpo);
+  if (metodo === "DELETE") e.tabelas[nome] = linhas.filter((l) => !serve(l));
+  const [campo, sentido] = (busca.get("order") ?? "").split(".");
+  if (campo) achadas.sort((a, b) => (a[campo]! < b[campo]! ? -1 : a[campo]! > b[campo]! ? 1 : 0) * (sentido === "desc" ? -1 : 1));
+  return achadas.slice(0, Number(busca.get("limit") ?? Infinity));
+}
+
+let proximo: ReturnType<typeof setTimeout> | undefined;
+/** Abre o estado, faz o que estava na hora e guarda. Tudo de uma vez, para duas chamadas não se atropelarem. */
+function comEstado<T>(acao: (e: EstadoDemo) => T): T {
+  const e = lerEstado(TIPO) ?? comecar();
+  for (const p of pegarPedidos(TIPO)) {
+    let linhas: Venda["linhas"] | undefined;
+    try {
+      linhas = somar(p.itens, cardapio(e, LOJA)).linhas;
+    } catch { /* o cardápio mudou depois do pedido: vale o texto */ }
+    avisarNovo(e, novoPedido(e, {
+      id: p.id, criado_em: p.quando, retirada: p.retirada, destino_bairro: p.retirada ? "Retirada" : p.bairro, taxa_centavos: p.taxa, pagamento: p.pagamento, linhas,
+      cliente: {
+        nome: p.nome, telefone: p.telefone, endereco: p.endereco && [p.endereco, p.bairro].filter(Boolean).join(", "), complemento: p.complemento, itens: p.texto,
+        valor_centavos: p.total, troco_centavos: p.troco,
+      },
+    }));
+  }
+  andar(e);
+  try {
+    return acao(e);
+  } finally {
+    if (mudouOEstado(TIPO, e)) gravarEstado(TIPO, e);
+    clearTimeout(proximo);
+    const em = Math.min(...e.passos.map((p) => p.em));
+    if (em < Infinity) proximo = setTimeout(() => window.dispatchEvent(new Event("demonstracao")), Math.max(0, em - Date.now()) + 50);
+  }
+}
+
+export async function responder(entrada: RequestInfo | URL, opcoes: RequestInit = {}): Promise<Response> {
+  const url = new URL(entrada instanceof Request ? entrada.url : entrada);
+  const metodo = opcoes.method ?? "GET";
+  const cabecalhos = new Headers(opcoes.headers);
+  precos ??= pedirPrecos(url, cabecalhos.get("apikey") ?? "");
+  const responda = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo ?? null), { status, headers: { "Content-Type": "application/json" } });
+  const corpo: unknown = typeof opcoes.body === "string" && opcoes.body ? JSON.parse(opcoes.body) : {};
+  const [, area, , ...resto] = url.pathname.split("/");
+  try {
+    if (area === "functions") {
+      if (resto[0] !== "pix") throw new Recusado("Isso não funciona na demonstração.");
+      return responda(comEstado((e) => pagamento(e, corpo as Parametros)));
+    }
+    if (area === "storage") return responda([]);
+    if (area !== "rest") throw new Recusado("Isso não funciona na demonstração.");
+    if (resto[0] === "rpc") {
+      const funcao = FUNCOES[resto[1]!];
+      if (!funcao) throw new Recusado("Isso não funciona na demonstração.");
+      return responda(await comEstado((e) => funcao(e, corpo as Parametros)));
+    }
+    const linhas = comEstado((e) => tabela(e, resto[0]!, metodo, url.searchParams, corpo));
+    if (!cabecalhos.get("Accept")?.includes("pgrst.object")) return responda(linhas, metodo === "POST" ? 201 : 200);
+    return linhas[0] ? responda(linhas[0]) : responda({ code: "PGRST116", message: "vazio", details: "", hint: "" }, 406);
+  } catch (erro) {
+    if (!(erro instanceof Recusado)) throw erro;
+    return responda({ erro: erro.message, message: erro.message, code: erro.codigo, details: "", hint: "" }, 400);
+  }
+}

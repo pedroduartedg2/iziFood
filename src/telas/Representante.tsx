@@ -6,7 +6,7 @@ import { BotaoAcao, Carregando, Marca, TelaMarca, Vazio } from "../componentes/B
 import { Foto } from "../componentes/Foto";
 import { CartaoInstalar } from "../componentes/Instalar";
 import { enderecoDo, ESTE_APP } from "../lib/apps";
-import { DEMOS, linkDaDemo, logoDaDemo, TIPOS_DEMO } from "../lib/demonstracao";
+import { DEMOS, linkDaDemo, logoDaDemo, painelDaDemo, TIPOS_DEMO } from "../lib/demonstracao";
 import { completarConta } from "../lib/entrada";
 import { type Area, baixarMaterial, linkDoMaterial, type Material } from "../lib/material";
 import { chamar, supabase } from "../lib/supabase";
@@ -103,13 +103,16 @@ function Dentro({ area }: { area: Area }) {
           <p>Coloque o nome, o logo e a cor dela, e apresente como se já estivesse pronta.</p>
           <Link className="botao principal" to="/apresentar"><Play /> Preparar visita</Link>
         </section>
-        <h2>Cardápios de demonstração</h2>
-        <p>Um para cada tipo de negócio. Dá para escolher, montar a sacola e ver como o pedido andaria. Nada é enviado.</p>
+        <h2>Lojas de demonstração</h2>
+        <p>Faça um pedido em <b>Cardápio</b> e veja ele chegar em <b>Painel</b>, a tela de quem é dono. É tudo de exemplo, nada é enviado.</p>
         <ul className="demos">
           {TIPOS_DEMO.map((tipo) => (
             <li key={tipo}>
-              <a href={linkDaDemo(tipo)} target="_blank" rel="noreferrer"><Foto caminho={logoDaDemo(tipo)} />{DEMOS[tipo].tipo}</a>
-              <a className="botao texto" href={`https://wa.me/?text=${encodeURIComponent(`Veja como fica o seu cardápio no iziFood: ${linkDaDemo(tipo)}`)}`}
+              <Foto caminho={logoDaDemo(tipo)} />
+              <b>{DEMOS[tipo].tipo}</b>
+              <a className="botao principal pequeno" href={painelDaDemo(tipo)} target="_blank" rel="noreferrer" aria-label={`Painel de ${DEMOS[tipo].tipo}`}>Painel</a>
+              <a className="botao secundario pequeno" href={linkDaDemo(tipo)} target="_blank" rel="noreferrer" aria-label={`Cardápio de ${DEMOS[tipo].tipo}`}>Cardápio</a>
+              <a className="botao texto pequeno" href={`https://wa.me/?text=${encodeURIComponent(`Veja como fica o seu cardápio no iziFood: ${linkDaDemo(tipo)}`)}`}
                 target="_blank" rel="noreferrer" aria-label={`Enviar ${DEMOS[tipo].tipo} pelo WhatsApp`}><MessageCircle aria-hidden /> Enviar</a>
             </li>
           ))}

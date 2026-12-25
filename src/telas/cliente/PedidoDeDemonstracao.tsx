@@ -11,7 +11,7 @@ const PASSOS = [
 ];
 
 /** Na loja de exemplo nada é enviado: mostra o que aconteceria em uma de verdade. */
-export function PedidoDeDemonstracao({ aoFechar }: { aoFechar: () => void }) {
+export function PedidoDeDemonstracao({ tipo, aoFechar }: { tipo: string; aoFechar: () => void }) {
   const [feitos, setFeitos] = useState(1);
   useEffect(() => {
     if (feitos >= PASSOS.length) return;
@@ -28,9 +28,10 @@ export function PedidoDeDemonstracao({ aoFechar }: { aoFechar: () => void }) {
           </li>
         ))}
       </ol>
-      <p className="faixa">Esta é uma loja de demonstração. Nenhum pedido foi feito.</p>
+      <p className="faixa">Esta é uma loja de demonstração. O pedido só aparece no painel de exemplo, neste aparelho.</p>
       <div className="acoes">
-        <a className="botao principal" href={`${enderecoDo("loja")}/?criar=loja`}>Quero uma loja assim</a>
+        <a className="botao principal" href={`/demo/${tipo}/painel`}>Ver chegar no painel da loja</a>
+        <a className="botao secundario" href={`${enderecoDo("loja")}/?criar=loja`}>Quero uma loja assim</a>
         <button className="botao texto" onClick={aoFechar}>Voltar para o cardápio</button>
       </div>
     </Janela>

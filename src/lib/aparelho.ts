@@ -1,4 +1,5 @@
 // Quem pede não precisa de conta: sacola, endereços e pedidos ficam neste aparelho. Com conta, também vão para ela.
+import { PAINEL_DEMO } from "./apps";
 import type { Ponto } from "./cidades";
 import { mesmoNome } from "./texto";
 
@@ -55,9 +56,12 @@ export interface PedidoFeito {
   itens: ItemSacola[];
 }
 
+/** O painel de demonstração não mexe no que é da pessoa. */
+const LUGAR = PAINEL_DEMO ? "painel-demo:" : "";
+
 function ler<T>(chave: string, padrao: T): T {
   try {
-    return (JSON.parse(localStorage.getItem(chave) ?? "null") as T | null) ?? padrao;
+    return (JSON.parse(localStorage.getItem(LUGAR + chave) ?? "null") as T | null) ?? padrao;
   } catch {
     return padrao;
   }
@@ -65,7 +69,7 @@ function ler<T>(chave: string, padrao: T): T {
 
 function gravar(chave: string, valor: unknown) {
   try {
-    localStorage.setItem(chave, JSON.stringify(valor));
+    localStorage.setItem(LUGAR + chave, JSON.stringify(valor));
   } catch {
     // Navegação privada pode bloquear. O pedido funciona, só não fica lembrado.
   }

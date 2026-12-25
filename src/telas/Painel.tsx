@@ -9,6 +9,7 @@ import { CartaoEntregador, CartaoLoja, cobranca, LinhaHistorico, type Online, tr
 import { AppMudou, CartaoInstalar, ConviteInstalar, InstalarParaAvisos } from "../componentes/Instalar";
 import { Ir } from "../componentes/Ir";
 import { SeletorUnidade } from "../componentes/SeletorUnidade";
+import { PAINEL_DEMO } from "../lib/apps";
 import { gravarImpressao, gravarNoBalcao, lerImpressao, lerNoBalcao } from "../lib/aparelho";
 import { mostrarNaTela } from "../lib/destino";
 import { ehHoje, linkMapa, quando, reais } from "../lib/formato";
@@ -647,7 +648,7 @@ export function Painel(props: {
             <Bell />
             {naoLidos > 0 && <span>{naoLidos > 9 ? "9+" : naoLidos}</span>}
           </button>
-          <BotaoConta
+          {!PAINEL_DEMO && <BotaoConta
             usuario={usuario}
             papeis={acessos.map((a) => a.papel === "entregador" ? "Entregador" : `${ROTULO_PAPEL[a.papel]}, ${a.perfil.nome}`)}
             versao={perfil.tipo === "entregador" ? perfil.nome : ""}
@@ -658,7 +659,7 @@ export function Painel(props: {
           >
             {administra && <Link className="botao secundario" to="/admin">Administrar o iziFood</Link>}
             <Ir app="cliente" className="botao secundario" to="/">Fazer um pedido</Ir>
-          </BotaoConta>
+          </BotaoConta>}
         </div>
       </header>
 
@@ -739,12 +740,12 @@ export function Painel(props: {
                 )}
               </section>
             )}
-            <CartaoInstalar para={empresa ? "loja" : "entregador"} />
+            {!PAINEL_DEMO && <CartaoInstalar para={empresa ? "loja" : "entregador"} />}
             <LinksLegais />
           </>
         )}
       </main>
-      {atual !== "balcao" && atual !== "perfil" && <ConviteInstalar para={empresa ? "loja" : "entregador"} />}
+      {atual !== "balcao" && atual !== "perfil" && !PAINEL_DEMO && <ConviteInstalar para={empresa ? "loja" : "entregador"} />}
 
       {editandoDocumentos && documentos && (
         <Janela titulo="CNH, contato e seguro" aoFechar={() => setEditandoDocumentos(false)}>

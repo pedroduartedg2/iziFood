@@ -10,9 +10,10 @@ import {
 } from "../../lib/aparelho";
 import { chaveCidade, permissaoDeLocalizacao, type Ponto, posicaoDoAparelho } from "../../lib/cidades";
 import { guardarEntrega } from "../../lib/conta";
+import type { PedidoDemo } from "../../lib/estadoDemo";
 import { formatarTelefone, marcado, paraCentavos, reais } from "../../lib/formato";
 import { type Aqui, estaLonge, type Longe, porExtenso, temPrecisao } from "../../lib/longe";
-import { type CupomUsado, descontoDoCupom, ondeEntrega, precoDoItem, taxaDeEntrega } from "../../lib/preco";
+import { type CupomUsado, descontoDoCupom, descreverItens, ondeEntrega, precoDoItem, taxaDeEntrega } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
 import { mesmoNome } from "../../lib/texto";
 import type { Cardapio } from "../../lib/tipos";
@@ -38,7 +39,7 @@ export function Sacola(props: {
   direto: boolean;
   aoFechar: () => void;
   /** Na loja de demonstração, no lugar de enviar o pedido. */
-  aoDemonstrar: () => void;
+  aoDemonstrar: (pedido: PedidoDemo) => void;
 }) {
   const { loja, itens, aoFechar } = props;
   const navegar = useNavigate();
@@ -135,13 +136,19 @@ export function Sacola(props: {
     if (troco !== null && troco < total) {
       return setErro(`O troco precisa ser para um valor maior que ${reais(total)}.`);
     }
-    // Nada do que foi digitado na demonstração fica guardado.
-    if (loja.demonstracao) return props.aoDemonstrar();
     const contato = pedeContato ? lerContato(dados) : { nome: cliente.nome!, telefone: cliente.telefone! };
     // Quem vai buscar não digita endereço, e o que já estava guardado continua.
     const destino = retirada ? null
       : !escolhido ? lerEndereco(dados, { id: idNovo, cidade, bairro, ponto })
         : { ...escolhido, cidade, bairro: mesmoNome(escolhido.bairro, bairro) ? escolhido.bairro : bairro, ponto: escolhido.ponto ?? ponto };
+    // Na demonstração, o pedido só vai para o painel de exemplo deste aparelho. O endereço da pessoa não muda.
+    if (loja.demonstracao) {
+      return props.aoDemonstrar({
+        id: crypto.randomUUID(), quando: new Date().toISOString(), itens, texto: descreverItens(itens, produtos), ...contato,
+        endereco: destino?.endereco ?? null, bairro: bairro.trim(), complemento: destino?.complemento ?? null,
+        pagamento, troco, retirada, taxa: taxa ?? 0, total,
+      });
+    }
     if (destino && aqui && !certeza && !marcar) {
       const aviso = await estaLonge(aqui, destino, cliente.enderecos.filter((e) => localDoEndereco(e, cidades))).catch(() => null);
       if (aviso) return setLonge({ dados, destino, aviso });

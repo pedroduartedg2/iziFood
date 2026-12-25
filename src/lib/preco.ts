@@ -133,3 +133,9 @@ export function somarItem(itens: ItemSacola[], novo: ItemSacola) {
     ? itens.map((i) => (i === igual ? { ...i, quantidade: Math.min(50, i.quantidade + novo.quantidade) } : i))
     : [...itens, novo];
 }
+
+/** Os itens como a loja lê no pedido, um por linha. O banco monta igual em privado.montar_itens. */
+export const descreverItens = (itens: ItemSacola[], produtos: Map<string, Pick<Produto, "nome" | "metades">>) => itens.map((i) => {
+  const opcoes = descreverOpcoes(i);
+  return `${i.quantidade}x ${nomeDoItem(produtos.get(i.produto_id)!, i)}${opcoes && ` - ${opcoes}`}${i.observacao.trim() && ` (${i.observacao.trim()})`}`;
+}).join("\n");

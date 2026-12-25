@@ -1,0 +1,98 @@
+import { cardapioDaDemo } from "./demonstracao";
+import type { ItemSacola } from "./aparelho";
+import type { Cardapio, Loja, Pagamento, Produto } from "./tipos";
+
+/** O que o cardápio e o painel de uma loja de demonstração dividem. Fica só neste navegador. */
+export type Linha = Record<string, unknown>;
+export interface EstadoDemo {
+  versao: number;
+  /** Quando começou, em milissegundos. */
+  desde: number;
+  tabelas: Record<string, Linha[]>;
+  /** O que ainda vai acontecer sozinho: o Pix cair, o entregador aceitar. */
+  passos: { em: number; pedido: string; acao: string }[];
+  mercadoPago: { conta: string; ligada_em: string; credito: boolean } | null;
+  whatsapp: { numero: string; avisos: string[]; passa_das_gratis: boolean } | null;
+  numero: number;
+}
+
+/** O pedido feito no cardápio, esperando o painel abrir. */
+export interface PedidoDemo {
+  id: string;
+  quando: string;
+  itens: ItemSacola[];
+  texto: string;
+  nome: string;
+  telefone: string;
+  endereco: string | null;
+  bairro: string;
+  complemento: string | null;
+  pagamento: Pagamento;
+  troco: number | null;
+  retirada: boolean;
+  taxa: number;
+  total: number;
+}
+
+const VERSAO = 1;
+const DURA = 12 * 3600_000;
+const chaveDoEstado = (tipo: string) => `demonstracao:${tipo}`;
+const chaveDaFila = (tipo: string) => `demonstracao-pedidos:${tipo}`;
+
+/** Sem espaço, ou em navegação privada, vale enquanto a página estiver aberta. */
+const memoria = new Map<string, string>();
+function ler<T>(chave: string): T | null {
+  try {
+    return JSON.parse(memoria.get(chave) ?? localStorage.getItem(chave) ?? "null") as T | null;
+  } catch {
+    return null;
+  }
+}
+function gravar(chave: string, valor: unknown) {
+  const texto = JSON.stringify(valor);
+  try {
+    localStorage.setItem(chave, texto);
+    memoria.delete(chave);
+  } catch {
+    memoria.set(chave, texto);
+  }
+}
+
+/** null: ninguém abriu o painel ainda, ou já faz tempo e ele recomeça. */
+export function lerEstado(tipo: string) {
+  const estado = ler<EstadoDemo>(chaveDoEstado(tipo));
+  return estado?.versao === VERSAO && Date.now() - estado.desde < DURA ? estado : null;
+}
+export const novoEstado = (): EstadoDemo => ({
+  versao: VERSAO, desde: Date.now(), tabelas: {}, passos: [], mercadoPago: null, whatsapp: null, numero: 0,
+});
+export const gravarEstado = (tipo: string, estado: EstadoDemo) => gravar(chaveDoEstado(tipo), estado);
+/** Só quando algo mudou, para o painel aberto em outra janela não se atualizar à toa. */
+export const mudouOEstado = (tipo: string, estado: EstadoDemo) => (memoria.get(chaveDoEstado(tipo)) ?? localStorage.getItem(chaveDoEstado(tipo))) !== JSON.stringify(estado);
+export const daDemonstracao = (chave: string | null, tipo: string) => chave === chaveDoEstado(tipo) || chave === chaveDaFila(tipo);
+
+export const mandarPedido = (tipo: string, pedido: PedidoDemo) => gravar(chaveDaFila(tipo), [...(ler<PedidoDemo[]>(chaveDaFila(tipo)) ?? []), pedido].slice(-20));
+export function pegarPedidos(tipo: string) {
+  const fila = ler<PedidoDemo[]>(chaveDaFila(tipo)) ?? [];
+  if (fila.length) gravar(chaveDaFila(tipo), []);
+  return fila.filter((p) => Date.now() - Date.parse(p.quando) < DURA);
+}
+
+/** O cardápio de exemplo, já com o que mudaram no painel. */
+export function cardapioAtual(tipo: string): Cardapio | null {
+  const base = cardapioDaDemo(tipo);
+  const estado = base && lerEstado(tipo);
+  const loja = estado?.tabelas.lojas?.[0] as unknown as Loja | undefined;
+  const perfil = estado?.tabelas.perfis?.[0];
+  if (!base || !estado || !loja || !perfil) return base;
+  return {
+    ...base,
+    nome: String(perfil.nome), cidade: String(perfil.cidade), uf: String(perfil.uf), endereco: loja.retirada ? String(perfil.endereco) : null,
+    descricao: loja.descricao, categoria: loja.categoria, logo: loja.logo, cor: loja.cor, taxa_centavos: loja.taxa_centavos,
+    minimo_centavos: loja.minimo_centavos, bairros: loja.bairros, cidades: loja.cidades, horarios: loja.horarios, retirada: loja.retirada,
+    entrega_propria: loja.entrega_propria, aceita_pix: loja.chave_pix !== null, meio_secoes: loja.meio_secoes, meio_preco: loja.meio_preco,
+    fidelidade: loja.fidelidade_pedidos ? { pedidos: loja.fidelidade_pedidos, porcento: loja.fidelidade_porcento! } : null,
+    aberta: loja.aberta,
+    produtos: (estado.tabelas.produtos as unknown as (Produto & { loja_id: string })[]).filter((p) => p.loja_id === loja.id && p.disponivel),
+  };
+}

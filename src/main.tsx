@@ -6,7 +6,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { Carregando } from "./componentes/Base";
 import "./estilo.css";
 import { abreNoPainel } from "./lib/aparelho";
-import { AREA_DE_VENDAS, enderecoDo, ESTE_APP, SEPARADOS } from "./lib/apps";
+import { AREA_DE_VENDAS, enderecoDo, ESTE_APP, PAINEL_DEMO, SEPARADOS } from "./lib/apps";
 import { CHEGADA } from "./lib/google";
 import "./lib/instalar"; // cedo, para não perder o aviso do navegador de que dá para instalar
 import { acompanharLogin } from "./lib/entrada";
@@ -25,6 +25,7 @@ const Perfil = lazy(() => import("./telas/cliente/Perfil").then((m) => ({ defaul
 const Termos = lazy(() => import("./telas/Legal").then((m) => ({ default: m.Termos })));
 const Privacidade = lazy(() => import("./telas/Legal").then((m) => ({ default: m.Privacidade })));
 const Apresentar = lazy(() => import("./telas/Apresentar").then((m) => ({ default: m.Apresentar })));
+const PainelDemo = lazy(() => import("./telas/PainelDemo").then((m) => ({ default: m.PainelDemo })));
 const Representante = lazy(() => import("./telas/Representante").then((m) => ({ default: m.Representante })));
 const Sobre = lazy(() => import("./telas/Sobre").then((m) => ({ default: m.Sobre })));
 const VoltaMercadoPago = lazy(() => import("./telas/MercadoPago").then((m) => ({ default: m.VoltaMercadoPago })));
@@ -56,6 +57,12 @@ function NoAppDeVendas() {
   return <Carregando />;
 }
 
+/** O painel de demonstração só entra e sai recarregando: ele troca o servidor pelo próprio navegador. */
+function Recarregar() {
+  useEffect(() => window.location.reload(), []);
+  return <Carregando />;
+}
+
 const doCliente = (
   <>
     <Route element={<AreaDoCliente />}>
@@ -67,6 +74,7 @@ const doCliente = (
     <Route path="/:slug" element={<PaginaLoja />} />
     <Route path="/loja/:slug" element={<PaginaLoja />} />
     <Route path="/demo/:tipo" element={<PaginaDemo />} />
+    <Route path="/demo/:tipo/painel" element={<Recarregar />} />
     <Route path="/pedido/:token" element={<Acompanhar />} />
     <Route path="/sobre" element={<Sobre />} />
     <Route path="/apresentar" element={<Apresentar />} />
@@ -100,6 +108,13 @@ const daqui = (
   </>
 );
 
+const daDemonstracao = (
+  <>
+    <Route path="/demo/:tipo/painel" element={<PainelDemo />} />
+    <Route path="*" element={<Recarregar />} />
+  </>
+);
+
 const raiz = createRoot(document.getElementById("root")!);
 if (CHEGADA) raiz.render(<Carregando />);
 acompanharLogin();
@@ -108,9 +123,13 @@ void concluirEntrada().finally(() => raiz.render(
     <BrowserRouter>
       <Suspense fallback={<Carregando />}>
         <Routes>
-          {ESTE_APP === "vendas" ? deVendas : daqui}
-          <Route path="/termos" element={<Termos />} />
-          <Route path="/privacidade" element={<Privacidade />} />
+          {PAINEL_DEMO ? daDemonstracao : (
+            <>
+              {ESTE_APP === "vendas" ? deVendas : daqui}
+              <Route path="/termos" element={<Termos />} />
+              <Route path="/privacidade" element={<Privacidade />} />
+            </>
+          )}
         </Routes>
       </Suspense>
     </BrowserRouter>

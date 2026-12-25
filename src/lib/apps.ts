@@ -3,11 +3,16 @@ export type NomeApp = "cliente" | "loja" | "entregador" | "vendas";
 
 const { protocol, host, origin } = window.location;
 const parte = /^(loja|entrega|vendas|www)\./.exec(host)?.[1];
+/**
+ * O tipo da loja de mentira, quando a página abre em /demo/<tipo>/painel. Vale até a página recarregar:
+ * nela, tudo o que iria para o servidor é respondido por servidorDemo, dentro do próprio navegador.
+ */
+export const PAINEL_DEMO = !parte || parte === "www" ? (/^\/demo\/([^/]+)\/painel\/*$/i.exec(window.location.pathname)?.[1]?.toLowerCase() ?? null) : null;
 const raiz = parte ? host.slice(parte.length + 1) : host;
 
 /** Fora do endereço oficial (e do computador de quem programa) não há subdomínios: tudo continua junto. */
 export const SEPARADOS = /^(izifood\.app|localhost(:\d+)?)$/.test(raiz);
-export const ESTE_APP: NomeApp = !SEPARADOS ? "cliente" : parte === "loja" ? "loja" : parte === "entrega" ? "entregador" : parte === "vendas" ? "vendas" : "cliente";
+export const ESTE_APP: NomeApp = PAINEL_DEMO ? "loja" : !SEPARADOS ? "cliente" : parte === "loja" ? "loja" : parte === "entrega" ? "entregador" : parte === "vendas" ? "vendas" : "cliente";
 /** O painel ainda aberto no endereço antigo, de antes de cada um ter seu app. */
 export const PAINEL_ANTIGO = SEPARADOS && ESTE_APP === "cliente";
 

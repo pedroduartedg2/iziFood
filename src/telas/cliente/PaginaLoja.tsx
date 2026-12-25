@@ -8,7 +8,7 @@ import { ConviteInstalar } from "../../componentes/Instalar";
 import { gravarPremio, gravarSacola, type ItemSacola, lembrarSacola, lerSacola } from "../../lib/aparelho";
 import { useSessao } from "../../lib/conta";
 import { useTema } from "../../lib/cores";
-import { cardapioDaDemo } from "../../lib/demonstracao";
+import { cardapioAtual, daDemonstracao, mandarPedido } from "../../lib/estadoDemo";
 import { reais } from "../../lib/formato";
 import { comPartes, daParaMontar, precoDoItem, somarItem } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
@@ -84,7 +84,7 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
   const carregar = useCallback(async () => {
     setErro("");
     try {
-      const nova = demo === undefined ? await chamar<Cardapio | null>("ver_loja", { p_slug: slug }) : cardapioDaDemo(demo);
+      const nova = demo === undefined ? await chamar<Cardapio | null>("ver_loja", { p_slug: slug }) : cardapioAtual(demo);
       if (nova) nova.produtos = comPartes(nova.produtos, nova).filter(daParaMontar);
       setLoja(nova);
       if (nova) {
@@ -99,6 +99,13 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
     }
   }, [slug, demo, mudarItens]);
   useEffect(() => void carregar(), [carregar]);
+  // O que mudam no painel de demonstração, em outra janela, aparece aqui na hora.
+  useEffect(() => {
+    if (demo === undefined) return;
+    const ouvir = (e: StorageEvent) => daDemonstracao(e.key, demo) && void carregar();
+    window.addEventListener("storage", ouvir);
+    return () => window.removeEventListener("storage", ouvir);
+  }, [demo, carregar]);
 
   // Abre direto no item achado ou na sacola refeita, só na chegada.
   const abriu = useRef(false);
@@ -272,9 +279,9 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
       )}
       {sacolaAberta && (
         <Sacola loja={loja} itens={itens} mudarItens={mudarItens} recarregar={carregar} direto={largo} aoFechar={() => setSacolaAberta(false)}
-          aoDemonstrar={() => { mudarItens([]); setSacolaAberta(false); setDemonstrado(true); }} />
+          aoDemonstrar={(pedido) => { mandarPedido(demo!, pedido); mudarItens([]); setSacolaAberta(false); setDemonstrado(true); }} />
       )}
-      {demonstrado && <PedidoDeDemonstracao aoFechar={() => setDemonstrado(false)} />}
+      {demonstrado && <PedidoDeDemonstracao tipo={demo!} aoFechar={() => setDemonstrado(false)} />}
     </div>
   );
 }

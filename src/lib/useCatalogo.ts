@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { enderecoDo } from "./apps";
+import { enderecoDo, PAINEL_DEMO } from "./apps";
 import { comPartes } from "./preco";
 import { chamar, supabase } from "./supabase";
 import type { Cardapio, Loja, Perfil, Produto } from "./tipos";
@@ -40,4 +40,4 @@ export function useCatalogo(perfil: Perfil) {
 
 export type Catalogo = ReturnType<typeof useCatalogo>;
 
-export const linkDaLoja = (loja: Loja) => `${enderecoDo("cliente")}/${loja.slug}`;
+export const linkDaLoja = (loja: Loja) => `${enderecoDo("cliente")}/${PAINEL_DEMO ? `demo/${PAINEL_DEMO}` : loja.slug}`;

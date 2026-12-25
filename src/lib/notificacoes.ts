@@ -1,4 +1,4 @@
-import { ESTE_APP, ICONE } from "./apps";
+import { ESTE_APP, ICONE, PAINEL_DEMO } from "./apps";
 import { etiqueta } from "./destino";
 import { chamar } from "./supabase";
 import type { Aviso } from "./tipos";
@@ -6,6 +6,7 @@ import type { Aviso } from "./tipos";
 export type SituacaoNotificacao = "ativa" | "pedir" | "bloqueada" | "instalar" | "indisponivel";
 
 export function situacaoNotificacao(): SituacaoNotificacao {
+  if (PAINEL_DEMO) return "indisponivel";
   if (!("Notification" in window) || !("serviceWorker" in navigator)) {
     // No iPhone, notificação web só existe com o app na tela de início.
     return /iPhone|iPad/.test(navigator.userAgent) ? "instalar" : "indisponivel";

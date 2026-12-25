@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { PAINEL_DEMO } from "./apps";
 import { alertar } from "./notificacoes";
 import { supabase } from "./supabase";
 import type { Aviso, Pedido, Perfil } from "./tipos";
@@ -66,6 +67,10 @@ export function useDados(usuario: string, perfil: Perfil, aoChegarAviso: (aviso:
 
   useEffect(() => {
     void atualizar();
+    if (PAINEL_DEMO) {
+      window.addEventListener("demonstracao", atualizar);
+      return () => window.removeEventListener("demonstracao", atualizar);
+    }
     const canal = supabase
       .channel(`avisos-${usuario}`)
       .on(

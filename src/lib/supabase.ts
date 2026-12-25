@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { CHEGADA } from "./google"; // antes do cliente do Supabase, que também lê o endereço
+import { PAINEL_DEMO } from "./apps";
 import { CHAVE_PADRAO, URL_PADRAO } from "../projeto";
 
 let erroNaVolta = CHEGADA === null || /[#&?]error_code=(?!otp_expired)/.test(window.location.hash + window.location.search);
@@ -9,6 +10,11 @@ export const voltouComErro = () => erroNaVolta;
 export const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL || URL_PADRAO,
   import.meta.env.VITE_SUPABASE_KEY || CHAVE_PADRAO,
+  // Na demonstração do painel nada sai daqui, nem a conta de quem estiver logado neste navegador.
+  PAINEL_DEMO ? {
+    global: { fetch: async (...pedido) => (await import("./servidorDemo")).responder(...pedido) },
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  } : undefined,
 );
 
 /** Troca o comprovante do Google pela conta. Roda antes da primeira tela, para ela já abrir com a pessoa dentro. */
@@ -30,9 +36,9 @@ export async function chamar<T = void>(funcao: string, parametros: Record<string
 export type Balde = BaldePublico | "cnh" | "material";
 export type BaldePublico = "produtos" | "pessoas";
 
-/** Com barra na frente é uma foto do próprio site, das lojas de demonstração. */
+/** Nas lojas de demonstração, a foto é do próprio site ou está inteira aqui. */
 export const urlDaFoto = (caminho: string, balde: BaldePublico = "produtos") =>
-  caminho.startsWith("/") ? caminho : supabase.storage.from(balde).getPublicUrl(caminho).data.publicUrl;
+  /^(\/|data:)/.test(caminho) ? caminho : supabase.storage.from(balde).getPublicUrl(caminho).data.publicUrl;
 
 export function mensagemDeErro(erro: { message: string; code?: string }) {
   if (/fetch|network/i.test(erro.message)) return "Sem conexão. Confira sua internet e tente de novo.";

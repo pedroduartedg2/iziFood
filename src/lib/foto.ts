@@ -1,3 +1,4 @@
+import { PAINEL_DEMO } from "./apps";
 import { type Balde, type BaldePublico, supabase } from "./supabase";
 
 const LADO = { produtos: 900, pessoas: 400 };
@@ -18,6 +19,7 @@ export async function enviarFoto(dono: string, arquivo: File, balde: BaldePublic
   pincel.fillStyle = "#fff"; // PNG transparente ficaria preto em JPEG
   pincel.fillRect(0, 0, tela.width, tela.height);
   pincel.drawImage(imagem, 0, 0, tela.width, tela.height);
+  if (PAINEL_DEMO) return tela.toDataURL("image/jpeg", 0.7);
   const reduzida = await new Promise<Blob | null>((pronto) => tela.toBlob(pronto, "image/jpeg", 0.82));
   if (!reduzida) throw new Error("Não consegui preparar essa foto. Tente outra.");
 
