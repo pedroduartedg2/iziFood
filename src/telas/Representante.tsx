@@ -187,7 +187,7 @@ function Dentro({ area, email }: { area: Area; email: string }) {
         <Janela espacada titulo="Sua conta" aoFechar={() => setVendo(false)}>
           <div className="rp-quem">
             <Avatar nome={nome} foto={conta?.foto} medio />
-            <div><b>{nome}</b>{nome !== email && <p>{email}</p>}</div>
+            <div><b>{nome}</b>{nome !== email && <p className="copiavel">{email}</p>}</div>
           </div>
           <button className="botao secundario" onClick={() => void supabase.auth.signOut()}>Sair</button>
         </Janela>

@@ -888,7 +888,7 @@ export function Painel(props: {
             if (recado.aviso) irPara(recado.aviso);
           }}>
             <b>{recado.titulo}</b>
-            {recado.corpo && <span>{recado.corpo}</span>}
+            {recado.corpo && <span className="copiavel">{recado.corpo}</span>}
             {recado.aviso && <ChevronRight aria-label="Abrir" />}
           </button>
         )}

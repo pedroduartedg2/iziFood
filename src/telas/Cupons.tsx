@@ -79,7 +79,7 @@ export function JanelaCupons({ loja, mostrar, aoFechar }: { loja: Loja; mostrar:
             {cupons.map((c) => (
               <li key={c.id} className="linha cupom-gestao">
                 <div>
-                  <b>{c.codigo}</b>
+                  <b className="copiavel">{c.codigo}</b>
                   <span>{regras(c)}</span>
                   <small>{uso(c)}</small>
                 </div>

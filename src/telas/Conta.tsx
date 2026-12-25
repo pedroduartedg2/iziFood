@@ -115,7 +115,7 @@ export function JanelaConta(props: {
             <Avatar grande nome={conta.nome} foto={conta.foto} />
             <div>
               <b>{conta.nome ?? "Qual é o seu nome?"}</b>
-              <span>{conta.email}</span>
+              <span className="copiavel">{conta.email}</span>
               {props.papeis.map((p) => <small key={p}>{p}</small>)}
             </div>
           </div>

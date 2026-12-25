@@ -24,6 +24,10 @@
   font: 400 15px/1.45 "Inter Variable", system-ui, sans-serif;
 }
 * { box-sizing: border-box; margin: 0; }
+/* Jeito de app nativo, junto com src/lib/nativo.ts: sem zoom com os dedos, e só se copia o que faz sentido levar para outro lugar. */
+html { touch-action: pan-x pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+:is(input, textarea, code, .copiavel, .ficha, .documento, .erro) { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+img { -webkit-user-drag: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; }
 button:disabled { opacity: .55; cursor: progress; }

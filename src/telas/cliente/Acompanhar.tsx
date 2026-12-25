@@ -153,7 +153,7 @@ export function Acompanhar() {
           )}
           {pedido.retirada && !encerrado && (
             <div className="endereco">
-              <div><span>Buscar em</span><b>{pedido.loja_endereco}</b></div>
+              <div><span>Buscar em</span><b className="copiavel">{pedido.loja_endereco}</b></div>
               <a className="icone" href={linkMapa(pedido.loja_endereco!)} target="_blank" rel="noreferrer" aria-label="Abrir no mapa"><MapPin /></a>
             </div>
           )}
@@ -214,7 +214,7 @@ function CartaoFidelidade({ selo, pedidos, porcento, premio }: NonNullable<Acomp
     return (
       <div className="fidelidade" role="status">
         <b><Gift aria-hidden /> Você ganhou {premio.porcento}% de desconto</b>
-        <span>Ele entra sozinho no próximo pedido feito neste celular. Em outro, use o cupom <strong>{premio.codigo}</strong>. Vale até {dia(premio.valido_ate)}.</span>
+        <span>Ele entra sozinho no próximo pedido feito neste celular. Em outro, use o cupom <strong className="copiavel">{premio.codigo}</strong>. Vale até {dia(premio.valido_ate)}.</span>
       </div>
     );
   }

@@ -68,7 +68,7 @@ export function Representantes() {
           <ul className="linhas">
             {pessoas.map((p) => (
               <li key={p.email} className="linha rp-linha">
-                <div><b>{p.nome}</b><span>{p.email}</span><small>{p.cidades.map(nomeDe).join(", ") || "Sem cidade ainda"}</small>{!p.tem_conta && <small>Ainda não criou a conta</small>}</div>
+                <div><b>{p.nome}</b><span className="copiavel">{p.email}</span><small>{p.cidades.map(nomeDe).join(", ") || "Sem cidade ainda"}</small>{!p.tem_conta && <small>Ainda não criou a conta</small>}</div>
                 <button className="icone" aria-label={`Mudar ${p.nome}`} onClick={() => setEditando(p)}><Pencil /></button>
                 <a className="icone" href={convite(p)} target="_blank" rel="noreferrer" aria-label={`Enviar o convite de ${p.nome} pelo WhatsApp`}><MessageCircle /></a>
                 <button className="icone" aria-label={`Tirar ${p.nome}`} onClick={() => {

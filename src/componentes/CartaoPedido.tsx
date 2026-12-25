@@ -86,7 +86,7 @@ export function CartaoLoja(props: { pedido: Pedido; online: Online | null; semAp
       </header>
       {p.agendado_para && <p className="marcado"><Clock aria-hidden /> Para {marcado(p.agendado_para)}</p>}
       <p className="itens">{cliente.itens}</p>
-      {cliente.observacao && <p className="observacao">{cliente.observacao}</p>}
+      {cliente.observacao && <p className="observacao copiavel">{cliente.observacao}</p>}
       {cliente.desconto_centavos > 0 && (
         <p className="cobranca">Cupom {cliente.cupom}, {reais(cliente.desconto_centavos)} de desconto já no total</p>
       )}
@@ -97,7 +97,7 @@ export function CartaoLoja(props: { pedido: Pedido; online: Online | null; semAp
         {p.origem !== "balcao" && <Avatar medio nome={cliente.nome} foto={props.foto} />}
         <div>
           <b>{cliente.nome}</b>
-          <span>{p.origem === "balcao" ? "Pediu no balcão" : p.retirada ? "Vai buscar no balcão" : cliente.endereco}{cliente.complemento && ` (${cliente.complemento})`}</span>
+          <span className="copiavel">{p.origem === "balcao" ? "Pediu no balcão" : p.retirada ? "Vai buscar no balcão" : cliente.endereco}{cliente.complemento && ` (${cliente.complemento})`}</span>
         </div>
         {cliente.telefone && <Contato nome={cliente.nome} telefone={cliente.telefone} />}
       </div>
@@ -141,7 +141,7 @@ export function CartaoEntregador({ pedido: p, feito, children }: { pedido: Pedid
           <Store aria-hidden />
           <div>
             <b>{p.loja_nome}</b>
-            {!indoAoCliente && <span>{p.loja_endereco}</span>}
+            {!indoAoCliente && <span className="copiavel">{p.loja_endereco}</span>}
           </div>
           {naColeta && <Contato nome={p.loja_nome} telefone={p.loja_telefone} />}
         </li>
@@ -150,7 +150,7 @@ export function CartaoEntregador({ pedido: p, feito, children }: { pedido: Pedid
           <div>
             <b>{indoAoCliente && cliente ? cliente.nome : p.destino_bairro}</b>
             {indoAoCliente && cliente && (
-              <span>{cliente.endereco}{cliente.complemento && ` (${cliente.complemento})`}</span>
+              <span className="copiavel">{cliente.endereco}{cliente.complemento && ` (${cliente.complemento})`}</span>
             )}
           </div>
           {indoAoCliente && cliente?.telefone && <Contato nome={cliente.nome} telefone={cliente.telefone} />}
@@ -163,7 +163,7 @@ export function CartaoEntregador({ pedido: p, feito, children }: { pedido: Pedid
           <p className="itens">{cliente.itens}</p>
         </div>
       )}
-      {indoAoCliente && cliente?.observacao && <p className="observacao">{cliente.observacao}</p>}
+      {indoAoCliente && cliente?.observacao && <p className="observacao copiavel">{cliente.observacao}</p>}
       <Cobranca pedido={p} />
       <div className="acoes">
         {(p.status === "aceito" || indoAoCliente) && (
