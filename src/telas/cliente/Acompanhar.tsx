@@ -203,7 +203,8 @@ export function Acompanhar() {
       </main>
       <Rodape />
       <BarraSacola />
-      <ConviteInstalar para="cliente" />
+      {/* Na hora de pagar, nada fica por cima do botão. */}
+      {!pedido.pix && !pedido.cartao && <ConviteInstalar para="cliente" />}
     </div>
   );
 }

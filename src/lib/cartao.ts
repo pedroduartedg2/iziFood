@@ -140,6 +140,7 @@ export async function abrirFormulario(p: {
             baseColor: cor("--limao"), baseColorFirstVariant: cor("--limao-forte"), baseColorSecondVariant: cor("--limao-forte"),
             buttonTextColor: cor("--sobre-limao"), outlinePrimaryColor: cor("--marca"), outlineSecondaryColor: cor("--borda"),
             errorColor: cor("--erro"), borderRadiusSmall: "10px", borderRadiusMedium: "10px", borderRadiusLarge: "14px", formPadding: "0px",
+            inputVerticalPadding: "12px", inputHorizontalPadding: "14px",
           },
         },
       },
