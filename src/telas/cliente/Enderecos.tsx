@@ -221,7 +221,7 @@ function FormEndereco(props: {
         <>
           <button className="botao principal" disabled={ocupado}>{ocupado ? "Salvando..." : "Salvar"}</button>
           {props.aoExcluir && (
-            <BotaoAcao classe="perigo" acao={async () => setErro(await props.aoExcluir!())}>Excluir endereço</BotaoAcao>
+            <BotaoAcao classe="texto" acao={async () => setErro(await props.aoExcluir!())}>Excluir endereço</BotaoAcao>
           )}
         </>
       )}>

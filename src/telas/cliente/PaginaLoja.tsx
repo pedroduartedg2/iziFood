@@ -6,7 +6,7 @@ import { EscolherProduto } from "../../componentes/EscolherProduto";
 import { Media } from "../../componentes/Estrelas";
 import { Foto } from "../../componentes/Foto";
 import { ConviteInstalar } from "../../componentes/Instalar";
-import { gravarPremio, gravarSacola, type ItemSacola, lerSacola } from "../../lib/aparelho";
+import { gravarPremio, gravarSacola, type ItemSacola, lembrarSacola, lerSacola } from "../../lib/aparelho";
 import { useSessao } from "../../lib/conta";
 import { useTema } from "../../lib/cores";
 import { reais } from "../../lib/formato";
@@ -15,6 +15,7 @@ import { chamar } from "../../lib/supabase";
 import { type Acompanhamento, type Cardapio, finalizado, type MeuPedido } from "../../lib/tipos";
 import { useLargo } from "../../lib/useLargo";
 import { usePedidos } from "../../lib/usePedidos";
+import { BarraSacola } from "./BarraSacola";
 import { CartaoFeito, EmAndamento, paraRepetir } from "./PedidosFeitos";
 import { ItensDaSacola, Sacola } from "./Sacola";
 import { idDaSecao, Secoes } from "./Secoes";
@@ -132,6 +133,15 @@ function Conteudo({ slug }: { slug: string }) {
 
   useTema(loja?.cor);
 
+  const produtos = new Map(loja?.produtos.map((p) => [p.id, p]));
+  const subtotal = itens.reduce((soma, i) => soma + (precoDoItem(produtos.get(i.produto_id), i) ?? 0) * i.quantidade, 0);
+  const quantidade = itens.reduce((soma, i) => soma + i.quantidade, 0);
+  // Para a sacola continuar à vista nas outras telas.
+  const { nome, logo = null } = loja ?? {};
+  useEffect(() => {
+    if (nome) lembrarSacola({ slug, nome, logo, quantidade, subtotal });
+  }, [slug, nome, logo, quantidade, subtotal]);
+
   if (loja === undefined) {
     return erro
       ? <TelaMarca><Vazio titulo={erro}><button className="botao secundario" onClick={carregar}>Tentar de novo</button></Vazio></TelaMarca>
@@ -147,9 +157,6 @@ function Conteudo({ slug }: { slug: string }) {
     );
   }
 
-  const produtos = new Map(loja.produtos.map((p) => [p.id, p]));
-  const subtotal = itens.reduce((soma, i) => soma + (precoDoItem(produtos.get(i.produto_id), i) ?? 0) * i.quantidade, 0);
-  const quantidade = itens.reduce((soma, i) => soma + i.quantidade, 0);
   const doCartao = cartao ? textoCartao(cartao) : "";
   const secoes = [...new Set(loja.produtos.map((p) => p.categoria))];
 
@@ -241,6 +248,7 @@ function Conteudo({ slug }: { slug: string }) {
           </button>
         </div>
       )}
+      {veioDaLista && !quantidade && <BarraSacola menos={slug} />}
       {veioDaLista && !quantidade && <ConviteInstalar para="cliente" />}
       {escolhido && (
         <EscolherProduto produto={escolhido} aviso={loja.aberta ? undefined : textoFechada(loja)} bloqueado={!podePedir(loja)}

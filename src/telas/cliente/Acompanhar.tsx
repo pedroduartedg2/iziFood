@@ -14,6 +14,7 @@ import { chamar } from "../../lib/supabase";
 import { type Acompanhamento, finalizado, ROTULO_VEICULO } from "../../lib/tipos";
 import { Avaliar } from "./Avaliar";
 import { AvisosDoPedido } from "./AvisosDoPedido";
+import { BarraSacola } from "./BarraSacola";
 import { NavCliente } from "./NavCliente";
 import { PagarCartao } from "./PagarCartao";
 import { PagarPix, PagarPixAutomatico } from "./PagarPix";
@@ -201,6 +202,7 @@ export function Acompanhar() {
         </section>
       </main>
       <Rodape />
+      <BarraSacola />
       <ConviteInstalar para="cliente" />
     </div>
   );

@@ -11,6 +11,7 @@ import { acha } from "../../lib/texto";
 import { type Conta, finalizado } from "../../lib/tipos";
 import { useLojas } from "../../lib/useLojas";
 import { usePedidos } from "../../lib/usePedidos";
+import { BarraSacola } from "./BarraSacola";
 import { NavCliente } from "./NavCliente";
 
 // Quem não entra na conta não baixa estes formulários.
@@ -74,6 +75,7 @@ export function AreaDoCliente() {
       </header>
       <Suspense fallback={<Carregando />}><Outlet context={contexto} /></Suspense>
       <Rodape />
+      <BarraSacola />
       {pathname !== "/perfil" && <ConviteInstalar para="cliente" />}
 
       {entrando && (

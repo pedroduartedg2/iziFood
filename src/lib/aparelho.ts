@@ -72,6 +72,27 @@ function gravar(chave: string, valor: unknown) {
 export const lerSacola = (slug: string) => ler<ItemSacola[]>(`sacola:${slug}`, []);
 export const gravarSacola = (slug: string, itens: ItemSacola[]) => gravar(`sacola:${slug}`, itens);
 
+/** O que a barra mostra fora da loja, sem buscar o cardápio de novo. */
+export interface SacolaAberta {
+  slug: string;
+  nome: string;
+  logo: string | null;
+  quantidade: number;
+  subtotal: number;
+  quando: number;
+}
+const SEMANA = 7 * 24 * 60 * 60 * 1000;
+/** Da mexida por último para a mais antiga. Depois de uma semana parada, some da barra, mas continua na loja. */
+export const lerSacolas = () =>
+  ler<SacolaAberta[]>("sacolas", []).filter((s) => Date.now() - s.quando < SEMANA && lerSacola(s.slug).length);
+export const lembrarSacola = (sacola: Omit<SacolaAberta, "quando">) => gravar("sacolas", [
+  ...(sacola.quantidade ? [{ ...sacola, quando: Date.now() }] : []), ...lerSacolas().filter((s) => s.slug !== sacola.slug),
+]);
+export function esquecerSacola(slug: string) {
+  gravarSacola(slug, []);
+  gravar("sacolas", lerSacolas());
+}
+
 export const mesmaRua = (a: Pick<Endereco, "endereco" | "cidade">, b: Pick<Endereco, "endereco" | "cidade">) =>
   mesmoNome(a.endereco, b.endereco) && (!a.cidade || !b.cidade || a.cidade === b.cidade);
 export const mesmoLugar = (a: Endereco, b: Endereco) => mesmaRua(a, b) && mesmoNome(a.complemento, b.complemento);

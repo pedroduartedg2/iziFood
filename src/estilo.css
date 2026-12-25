@@ -322,7 +322,14 @@ button.linha { width: 100%; text-align: left; align-items: center; }
 .produto .foto { width: 88px; height: 88px; }
 .barra-sacola { position: fixed; inset: auto 0 0; z-index: 2; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--linha); display: grid; justify-items: center; }
 .barra-sacola .botao { width: 100%; max-width: 1080px; }
-.barra-sacola b { margin-left: auto; }
+.barra-sacola b, .barra-sacola span + svg { margin-left: auto; }
+.barra-sacola span { display: grid; min-width: 0; text-align: left; line-height: 1.2; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.barra-sacola small { font-size: .78rem; font-weight: 500; color: inherit; }
+/* Com a sacola à vista, o convite para instalar espera. */
+.barra-sacola ~ .convite-instalar { display: none; }
+.painel:has(> .barra-sacola) > .rodape { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.sacolas li { display: flex; align-items: center; padding-right: 6px; }
+.sacolas .foto { width: 48px; height: 48px; }
 .escolher { display: grid; gap: 16px; }
 .escolher > .foto { width: 100%; height: min(300px, 40dvh); }
 .escolher label span { font-size: .87rem; font-weight: 600; }
@@ -698,6 +705,8 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
   .painel:has(> .topo nav) .convite-instalar { bottom: calc(78px + env(safe-area-inset-bottom)); }
   .rodape { flex-direction: column; }
   .painel:has(> .topo nav) > .rodape { padding-bottom: calc(136px + env(safe-area-inset-bottom)); }
+  .painel:has(> .topo nav) > .barra-sacola { bottom: calc(65px + env(safe-area-inset-bottom)); padding: 8px 12px; }
+  .painel:has(> .topo nav):has(> .barra-sacola) > .rodape { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
   .balcao { padding-bottom: 76px; }
   .balcao .barra-sacola { bottom: calc(65px + env(safe-area-inset-bottom)); padding-bottom: 12px; }
   dialog { margin-bottom: 0; border-radius: 20px 20px 0 0; }
