@@ -1,4 +1,4 @@
-import { ICONE } from "./apps";
+import { ESTE_APP, ICONE } from "./apps";
 import { chamar } from "./supabase";
 import type { Aviso } from "./tipos";
 
@@ -29,10 +29,10 @@ async function inscrever() {
   return { p_endpoint: endpoint, p_p256dh: keys?.p256dh, p_auth: keys?.auth };
 }
 
-/** Liga este aparelho ao usuário atual, para o push chegar mesmo com o app fechado. */
+/** Liga este aparelho ao usuário atual, para o push chegar mesmo com o app fechado, e só no app certo. */
 export async function registrarAparelho() {
   const inscricao = await inscrever();
-  if (inscricao) await chamar("registrar_dispositivo", inscricao);
+  if (inscricao) await chamar("registrar_dispositivo", { ...inscricao, p_app: ESTE_APP });
 }
 
 /** Liga este aparelho a um pedido, para quem não tem conta. Devolve se vai avisar. */

@@ -81,7 +81,7 @@ Em `/admin`, na aba Cobrança, você define comissão, mensalidade ou as duas. T
 
 - App: React, TypeScript e Vite, instalável no celular (PWA)
 - Banco, login e tempo real: Supabase
-- Notificação com o app fechado: Web Push, enviada pela função `enviar-push`
+- Notificação com o app fechado: Web Push, enviada pela função `enviar-push`. Quem tem mais de um app no celular recebe cada aviso só no app dele
 
 As regras ficam em `supabase/migrations`. O app nunca escreve direto em `pedidos`, só chama funções como `aceitar_pedido`. Quem não tem login não lê nenhuma tabela, só usa as funções públicas do catálogo.
 

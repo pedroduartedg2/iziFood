@@ -59,30 +59,27 @@ async function enviar(d: Aparelho, mensagem: Mensagem, TTL: number): Promise<"en
   }
 }
 
-async function avisarEquipe(ids: number[]) {
-  const { data: avisos, error } = await banco
-    .from("avisos")
-    .select("usuario_id, pedido_id, tipo, titulo, corpo")
-    .in("id", ids);
-  if (error) throw error;
+interface Envio extends Aparelho {
+  pedido_id: string | null;
+  tipo: string;
+  titulo: string;
+  corpo: string;
+}
 
-  const { data: dispositivos, error: erroDispositivos } = await banco
-    .from("dispositivos")
-    .select("endpoint, usuario_id, p256dh, auth")
-    .in("usuario_id", avisos.map((a) => a.usuario_id));
-  if (erroDispositivos) throw erroDispositivos;
+async function avisarEquipe(ids: number[]) {
+  // O banco escolhe os aparelhos: o aviso da loja vai no app da loja, e o da entrega, no de entrega.
+  const { data, error } = await banco.rpc("aparelhos_dos_avisos", { p_ids: ids });
+  if (error) throw error;
 
   const vencidos: string[] = [];
   let enviados = 0;
   await Promise.all(
-    avisos.flatMap(({ usuario_id, titulo, corpo, tipo, pedido_id }) =>
-      dispositivos.filter((d) => d.usuario_id === usuario_id).map(async (d) => {
-        // Uma entrega oferecida há 10 minutos já não interessa.
-        const fim = await enviar(d, { titulo, corpo, tag: `${pedido_id}-${tipo}` }, tipo === "nova_entrega" ? 600 : 3600);
-        if (fim === "enviado") enviados++;
-        if (fim === "vencido") vencidos.push(d.endpoint);
-      })
-    ),
+    (data as Envio[]).map(async ({ pedido_id, tipo, titulo, corpo, ...aparelho }) => {
+      // Uma entrega oferecida há 10 minutos já não interessa.
+      const fim = await enviar(aparelho, { titulo, corpo, tag: `${pedido_id}-${tipo}` }, tipo === "nova_entrega" ? 600 : 3600);
+      if (fim === "enviado") enviados++;
+      if (fim === "vencido") vencidos.push(aparelho.endpoint);
+    }),
   );
   if (vencidos.length) await banco.from("dispositivos").delete().in("endpoint", vencidos);
   return { enviados, vencidos: vencidos.length };

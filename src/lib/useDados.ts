@@ -21,6 +21,8 @@ export function useDados(usuario: string, perfil: Perfil, aoChegarAviso: (aviso:
   avisar.current = aoChegarAviso;
 
   const { id, tipo, cidade, uf } = perfil;
+  /** Quem tem loja e também entrega vê em cada app só os avisos dele. */
+  const app = tipo === "empresa" ? "loja" : "entregador";
 
   const atualizar = useCallback(async () => {
     const minha = ++vez.current;
@@ -33,7 +35,7 @@ export function useDados(usuario: string, perfil: Perfil, aoChegarAviso: (aviso:
       .not("devolver_centavos", "is", null).is("acertado_em", null).order("criado_em");
     const [p, a, n, d] = await Promise.all([
       tipo === "empresa" ? consulta.eq("empresa_id", id) : consulta.or(`entregador_id.eq.${id},status.eq.buscando`),
-      supabase.from("avisos").select("*").order("id", { ascending: false }).limit(50),
+      supabase.from("avisos").select("*").eq("app", app).order("id", { ascending: false }).limit(50),
       tipo === "empresa"
         ? supabase.from("pedidos").select("empresa_id").eq("status", "recebido").is("confirmado_em", null)
         : null,
@@ -60,7 +62,7 @@ export function useDados(usuario: string, perfil: Perfil, aoChegarAviso: (aviso:
       void alertar(aviso);
     }
     // cidade e uf mudam quais pedidos o entregador enxerga
-  }, [id, tipo, cidade, uf]);
+  }, [id, tipo, app, cidade, uf]);
 
   useEffect(() => {
     void atualizar();
@@ -87,8 +89,8 @@ export function useDados(usuario: string, perfil: Perfil, aoChegarAviso: (aviso:
   const marcarLidos = useCallback(async () => {
     const agora = new Date().toISOString();
     setAvisos((lista) => lista.map((a) => ({ ...a, lido_em: a.lido_em ?? agora })));
-    await supabase.from("avisos").update({ lido_em: agora }).is("lido_em", null).eq("usuario_id", usuario);
-  }, [usuario]);
+    await supabase.from("avisos").update({ lido_em: agora }).is("lido_em", null).eq("usuario_id", usuario).eq("app", app);
+  }, [usuario, app]);
 
   return { pedidos, acertos, avisos, novos, semConexao, atualizar, marcarLidos };
 }
