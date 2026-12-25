@@ -5,7 +5,7 @@ import { Avatar } from "../../componentes/Avatar";
 import { BotaoAcao, Carregando, Marca, Rodape, Vazio } from "../../componentes/Base";
 import { Media } from "../../componentes/Estrelas";
 import { ConviteInstalar } from "../../componentes/Instalar";
-import { etapas, faltaPagar, mensagem } from "../../lib/acompanhamento";
+import { comoPaga, etapas, faltaPagar, mensagem, resumoDoPedido } from "../../lib/acompanhamento";
 import { gravarPremio, gravarSacola, lerPedidos } from "../../lib/aparelho";
 import { useTema } from "../../lib/cores";
 import { dia, linkMapa, linkWhatsApp, marcado, quando, reais } from "../../lib/formato";
@@ -88,6 +88,7 @@ export function Acompanhar() {
     pix: pagando, centavos: pedido.total_centavos, referencia: `PEDIDO${pedido.numero}`,
     informado: pedido.pix_informado, aoInformar: () => agir("informar_pix"),
   };
+  const novo = pedido.status === "recebido" && !pedido.pronto;
   const interrompido = pedido.status === "cancelado" || pedido.status === "nao_entregue";
 
   function repetir() {
@@ -163,8 +164,9 @@ export function Acompanhar() {
             {encerrado && pedido.loja_slug && (
               <button className="botao principal" onClick={repetir}>Pedir de novo</button>
             )}
-            <a className="botao secundario" href={linkWhatsApp(pedido.loja_telefone)} target="_blank" rel="noreferrer">
-              <MessageCircle /> Falar com a loja
+            <a className="botao secundario" target="_blank" rel="noreferrer"
+              href={linkWhatsApp(pedido.loja_telefone, novo ? resumoDoPedido(pedido) : `Olá! É sobre o pedido nº ${pedido.numero} do iziFood.`)}>
+              <MessageCircle /> {novo ? "Enviar resumo no WhatsApp da loja" : "Falar com a loja"}
             </a>
             {pedido.status === "recebido" && !pedido.confirmado && (
               <BotaoAcao classe="texto" acao={() => agir("cancelar_meu_pedido")}>Cancelar pedido</BotaoAcao>
@@ -194,10 +196,7 @@ export function Acompanhar() {
             <div><dt>Total</dt><dd>{reais(pedido.total_centavos)}</dd></div>
           </dl>
           <p>
-            {pedido.pagamento === "pix" ? (pedido.pix_confirmado ? "Pago com Pix" : "Pagamento com Pix")
-              : pedido.pagamento === "credito" ? (pedido.pix_confirmado ? "Pago com cartão no app" : "Pagamento com cartão no app")
-              : `Pagar na ${pedido.retirada ? "loja" : "entrega"} com ${pedido.pagamento === "dinheiro" ? "dinheiro" : "cartão"}`}
-            {pedido.troco_centavos && `, troco para ${reais(pedido.troco_centavos)}`}.
+            {comoPaga(pedido)}.
           </p>
         </section>
       </main>

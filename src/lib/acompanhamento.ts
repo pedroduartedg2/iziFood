@@ -1,8 +1,28 @@
+import { marcado, reais } from "./formato";
 import type { Acompanhamento } from "./tipos";
 
 /** Pix ou cartão no app: a loja aceitou, e falta a pessoa pagar. */
 export const faltaPagar = (p: Acompanhamento) =>
   (p.pagamento === "pix" || p.pagamento === "credito") && p.status === "recebido" && p.confirmado && !p.pix_confirmado;
+
+/** Como a pessoa paga, em uma frase. */
+export const comoPaga = (p: Acompanhamento) =>
+  (p.pagamento === "pix" ? (p.pix_confirmado ? "Pago com Pix" : "Pagamento com Pix")
+    : p.pagamento === "credito" ? (p.pix_confirmado ? "Pago com cartão no app" : "Pagamento com cartão no app")
+    : `Pagar na ${p.retirada ? "loja" : "entrega"} com ${p.pagamento === "dinheiro" ? "dinheiro" : "cartão"}`)
+  + (p.troco_centavos ? `, troco para ${reais(p.troco_centavos)}` : "");
+
+/** O pedido escrito para o WhatsApp da loja. Vai sem o link: quem tem o link pode cancelar o pedido. */
+export const resumoDoPedido = (p: Acompanhamento) => [
+  `Olá! Fiz o pedido nº ${p.numero} pelo iziFood.`,
+  "",
+  ...p.itens.map((i) => `${i.quantidade}x ${[i.nome, i.opcoes, i.observacao].filter(Boolean).join(" - ")}`),
+  "",
+  p.retirada ? "Vou buscar na loja" : `Entrega: ${p.taxa_centavos ? reais(p.taxa_centavos) : "grátis"}`,
+  ...(p.agendado_para ? [`Para ${marcado(p.agendado_para)}`] : []),
+  `*Total: ${reais(p.total_centavos)}*`,
+  comoPaga(p),
+].join("\n");
 
 /** O que o cliente lê em cada momento. */
 export function mensagem(p: Acompanhamento): { titulo: string; texto: string } {
