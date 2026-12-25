@@ -19,7 +19,7 @@ import { ExcluirConta } from "./telas/ExcluirConta";
 import { FormPerfil } from "./telas/FormPerfil";
 import { Painel } from "./telas/Painel";
 
-const TIPO = { cliente: undefined, loja: "empresa", entregador: "entregador" } as const;
+const TIPO = { cliente: undefined, loja: "empresa", entregador: "entregador", vendas: undefined } as const;
 const vizinho = ESTE_APP === "loja" ? "entregador" : "loja";
 
 /** Área da loja e do entregador. */

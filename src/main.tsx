@@ -6,7 +6,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { Carregando } from "./componentes/Base";
 import "./estilo.css";
 import { abreNoPainel } from "./lib/aparelho";
-import { enderecoDo, ESTE_APP } from "./lib/apps";
+import { AREA_DE_VENDAS, enderecoDo, ESTE_APP, SEPARADOS } from "./lib/apps";
 import { CHEGADA } from "./lib/google";
 import "./lib/instalar"; // cedo, para não perder o aviso do navegador de que dá para instalar
 import { acompanharLogin } from "./lib/entrada";
@@ -49,6 +49,12 @@ function NoAppDoCliente() {
   return <Carregando />;
 }
 
+/** A área do representante tem endereço próprio. */
+function NoAppDeVendas() {
+  useEffect(() => window.location.replace(AREA_DE_VENDAS), []);
+  return <Carregando />;
+}
+
 const doCliente = (
   <>
     <Route element={<AreaDoCliente />}>
@@ -62,7 +68,7 @@ const doCliente = (
     <Route path="/pedido/:token" element={<Acompanhar />} />
     <Route path="/sobre" element={<Sobre />} />
     <Route path="/apresentar" element={<Apresentar />} />
-    <Route path="/representante" element={<Representante />} />
+    <Route path="/representante" element={SEPARADOS ? <NoAppDeVendas /> : <Representante />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </>
 );
@@ -70,6 +76,24 @@ const doPainel = (
   <>
     <Route path="/" element={<Navigate to={`/painel${window.location.search}`} replace />} />
     <Route path="*" element={<NoAppDoCliente />} />
+  </>
+);
+const deVendas = (
+  <>
+    <Route path="/" element={<Representante />} />
+    <Route path="/apresentar" element={<Apresentar />} />
+    <Route path="/representante" element={<Navigate to="/" replace />} />
+    <Route path="*" element={<NoAppDoCliente />} />
+  </>
+);
+const daqui = (
+  <>
+    {ESTE_APP === "cliente" ? doCliente : doPainel}
+    <Route path="/painel" element={<App />} />
+    <Route path="/painel/mercado-pago" element={<VoltaMercadoPago />} />
+    <Route path="/entrar/nova-senha" element={<NovaSenhaPorLink />} />
+    <Route path="/convite/:token" element={<App />} />
+    <Route path="/admin" element={<App admin />} />
   </>
 );
 
@@ -81,14 +105,9 @@ void concluirEntrada().finally(() => raiz.render(
     <BrowserRouter>
       <Suspense fallback={<Carregando />}>
         <Routes>
-          {ESTE_APP === "cliente" ? doCliente : doPainel}
+          {ESTE_APP === "vendas" ? deVendas : daqui}
           <Route path="/termos" element={<Termos />} />
           <Route path="/privacidade" element={<Privacidade />} />
-          <Route path="/painel" element={<App />} />
-          <Route path="/painel/mercado-pago" element={<VoltaMercadoPago />} />
-          <Route path="/entrar/nova-senha" element={<NovaSenhaPorLink />} />
-          <Route path="/convite/:token" element={<App />} />
-          <Route path="/admin" element={<App admin />} />
         </Routes>
       </Suspense>
     </BrowserRouter>

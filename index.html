@@ -15,7 +15,7 @@
     <script>
       // Antes de tudo, para o navegador já instalar o app certo. O resto está em src/lib/apps.ts.
       (function () {
-        var app = { loja: ["loja", "iziFood Loja", "#7700b3"], entrega: ["entrega", "iziFood Entrega", "#1f0a33"] }[location.hostname.split(".")[0]];
+        var app = { loja: ["loja", "iziFood Loja", "#7700b3"], entrega: ["entrega", "iziFood Entrega", "#1f0a33"], vendas: ["vendas", "iziFood Vendas", "#4e0880"] }[location.hostname.split(".")[0]];
         if (!app) return;
         var trocar = function (seletor, nome, valor) { document.querySelector(seletor)[nome] = valor; };
         document.title = app[1];

@@ -15,6 +15,7 @@ const MOTIVO: Record<Para, string> = {
   cliente: "Peça com um toque e saiba na hora quando o pedido andar.",
   loja: "Abra com um toque e receba o aviso de pedido novo mesmo com o app fechado.",
   entregador: "Abra com um toque e receba as chamadas mesmo com o app fechado.",
+  vendas: "Abra com um toque na hora da visita.",
 };
 
 type Passo = [LucideIcon, string, ReactNode];

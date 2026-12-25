@@ -8,7 +8,7 @@ O cliente pede pelo catálogo da loja, a loja aceita e chama um entregador, e o 
 | `/buscar`, `/pedidos`, `/perfil` | cliente: lojas e itens, pedidos feitos, conta opcional e dados de entrega |
 | `/nome-da-loja` | cliente: cardápio e sacola, é o link que a loja divulga |
 | `/sobre` | página para divulgar: explica o iziFood para loja, entregador e cliente |
-| `/representante` | área do representante, com login: documentos, links e preços. Quem opera libera o e-mail e envia os PDFs em `/admin`, aba Representantes |
+| `/representante` | leva a `vendas.izifood.app`, a área do representante, com login: documentos, links e preços. Quem opera libera o e-mail e envia os PDFs em `/admin`, aba Representantes |
 | `/apresentar` | representante: prepara a visita e apresenta com o nome, o logo e a cor da loja. Fica só no aparelho dele |
 | `/pedido/...` | cliente: acompanha o pedido, sem precisar de conta |
 | `/painel` | loja e entregador, com login |
@@ -103,19 +103,20 @@ As regras ficam em `supabase/migrations`. O app nunca escreve direto em `pedidos
 
 A hospedagem precisa devolver `index.html` para qualquer caminho. Para Vercel e Netlify isso já está configurado no repositório. O endereço oficial é `https://izifood.app`, ligado na Vercel e liberado no Supabase (Authentication > URL Configuration). `izifood.vercel.app` continua abrindo o mesmo app.
 
-São três apps no mesmo site, e o endereço diz qual é (`src/lib/apps.ts`):
+São quatro apps no mesmo site, e o endereço diz qual é (`src/lib/apps.ts`):
 
 | Endereço | App | Manifesto |
 | --- | --- | --- |
 | `izifood.app` | iziFood, para quem pede | `public/manifest.webmanifest` |
 | `loja.izifood.app` | iziFood Loja | `public/loja.webmanifest` |
 | `entrega.izifood.app` | iziFood Entrega | `public/entrega.webmanifest` |
+| `vendas.izifood.app` | iziFood Vendas, a área do representante | `public/vendas.webmanifest` |
 
-Cada um é instalado separado, com nome, ícone, login e avisos próprios. Os três endereços ficam ligados ao mesmo projeto na Vercel, e os três entram em Redirect URLs no Supabase. No computador, use `localhost`, `loja.localhost` e `entrega.localhost`. Em qualquer outro endereço, tudo funciona junto, com o painel em `/painel`.
+Cada um é instalado separado, com nome, ícone, login e avisos próprios. Os quatro endereços ficam ligados ao mesmo projeto na Vercel, e os quatro entram em Redirect URLs no Supabase. No computador, use `localhost`, `loja.localhost`, `entrega.localhost` e `vendas.localhost`. Em qualquer outro endereço, tudo funciona junto, com o painel em `/painel`.
 
 O e-mail padrão do Supabase só chega para quem é da equipe do projeto. Para outras pessoas criarem conta, configure um SMTP próprio em Authentication ou, só para testar, desligue a confirmação de e-mail. Os textos dos e-mails ficam em `supabase/templates` e são colados à mão em Authentication > Emails.
 
-O botão do Google aparece quando o provedor e a confirmação de e-mail estão ligados no Supabase. Nos três endereços oficiais, o Google volta direto para o app, em `/entrar/google`, e por isso mostra o nosso domínio, não o do Supabase (`src/lib/google.ts`). Cada endereço precisa estar em Authorized redirect URIs, no Google Cloud, e o ID do cliente é o de `src/projeto.ts`. Em qualquer outro endereço, a volta passa pelo Supabase. Para testar em outro, use `VITE_GOOGLE_CLIENTE`.
+O botão do Google aparece quando o provedor e a confirmação de e-mail estão ligados no Supabase. Nos quatro endereços oficiais, o Google volta direto para o app, em `/entrar/google`, e por isso mostra o nosso domínio, não o do Supabase (`src/lib/google.ts`). Cada endereço precisa estar em Authorized redirect URIs, no Google Cloud, e o ID do cliente é o de `src/projeto.ts`. Em qualquer outro endereço, a volta passa pelo Supabase. Para testar em outro, use `VITE_GOOGLE_CLIENTE`.
 
 ## Aprovar cadastros
 

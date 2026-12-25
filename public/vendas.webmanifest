@@ -1,0 +1,17 @@
+{
+  "name": "iziFood Vendas",
+  "short_name": "iziFood Vendas",
+  "lang": "pt-BR",
+  "id": "/",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#4e0880",
+  "theme_color": "#4e0880",
+  "description": "Área do representante: documentos, links e apresentação.",
+  "scope": "/",
+  "icons": [
+    { "src": "/icone-vendas-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icone-vendas-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icone-vendas-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

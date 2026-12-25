@@ -8,6 +8,15 @@
       "has": [{ "type": "host", "value": "(loja|entrega)\\.izifood\\.app" }],
       "destination": "/painel",
       "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        { "type": "host", "value": "vendas\\.izifood\\.app" },
+        { "type": "header", "key": "user-agent", "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|LinkedInBot|Slackbot|Discordbot|Pinterest).*" }
+      ],
+      "destination": "/representante",
+      "permanent": false
     }
   ],
   "rewrites": [

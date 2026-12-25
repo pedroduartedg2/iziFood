@@ -39,7 +39,7 @@ export function Apresentacao(props: { visita: Visita; precos: Tabela | null; aoS
   const { hoje, taxa } = v.cenario;
   const e = EXEMPLOS[v.tipo];
   const cadastro = `${enderecoDo("loja")}/painel?criar=loja`;
-  const recado = `Oi! Aqui está o iziFood que mostrei para ${v.nome}. Para criar a loja: ${cadastro} E para refazer a conta: ${window.location.origin}/sobre#simular`;
+  const recado = `Oi! Aqui está o iziFood que mostrei para ${v.nome}. Para criar a loja: ${cadastro} E para refazer a conta: ${enderecoDo("cliente")}/sobre#simular`;
 
   const telas: [string, string, ReactNode][] = [
     ["Abertura", "capa", (

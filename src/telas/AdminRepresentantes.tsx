@@ -1,15 +1,14 @@
 import { FileText, MessageCircle, Trash2, Upload } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { Link } from "react-router";
 import { Campo, Carregando } from "../componentes/Base";
-import { enderecoDo } from "../lib/apps";
+import { AREA_DE_VENDAS } from "../lib/apps";
 import { apagarMaterial, type Area, enviarMaterial } from "../lib/material";
 import { chamar } from "../lib/supabase";
 
 interface Pessoa { email: string; nome: string; tem_conta: boolean }
 
 const convite = (p: Pessoa) => `https://wa.me/?text=${encodeURIComponent(
-  `Oi, ${p.nome.split(" ")[0]}! Sua área de representante do iziFood está pronta: ${enderecoDo("cliente")}/representante\n\n`
+  `Oi, ${p.nome.split(" ")[0]}! Sua área de representante do iziFood está pronta: ${AREA_DE_VENDAS}\n\n`
   + (p.tem_conta ? `Entre com o e-mail ${p.email}.` : `Toque em Criar conta e use o e-mail ${p.email}. Se for Gmail, pode continuar com Google.`),
 )}`;
 
@@ -61,7 +60,7 @@ export function Representantes() {
     <>
       <div className="titulo-acao">
         <h1>Representantes</h1>
-        <Link className="botao secundario pequeno" to="/representante">Ver a área</Link>
+        <a className="botao secundario pequeno" href={AREA_DE_VENDAS} target="_blank" rel="noreferrer">Ver a área</a>
       </div>
       {erro && <p className="erro" role="alert">{erro}</p>}
       <section className="cartao largo">

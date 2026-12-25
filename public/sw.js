@@ -1,6 +1,6 @@
 // Só cuida das notificações. Não guarda nada em cache, para o app nunca ficar numa versão velha.
 // Os nomes dos apps e dos ícones seguem src/lib/apps.ts.
-const icone = { loja: "/icone-loja-192.png", entrega: "/icone-entrega-192.png" }[self.location.hostname.split(".")[0]] ?? "/icone-192.png";
+const icone = { loja: "/icone-loja-192.png", entrega: "/icone-entrega-192.png", vendas: "/icone-vendas-192.png" }[self.location.hostname.split(".")[0]] ?? "/icone-192.png";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));

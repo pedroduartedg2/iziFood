@@ -3,7 +3,8 @@ import { Bike, Calculator, Download, FileText, MessageCircle, Play, Send, Store,
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { BotaoAcao, Carregando, Marca, TelaMarca, Vazio } from "../componentes/Base";
-import { enderecoDo } from "../lib/apps";
+import { CartaoInstalar } from "../componentes/Instalar";
+import { enderecoDo, ESTE_APP } from "../lib/apps";
 import { completarConta } from "../lib/entrada";
 import { type Area, baixarMaterial, linkDoMaterial, type Material } from "../lib/material";
 import { chamar, supabase } from "../lib/supabase";
@@ -67,7 +68,7 @@ export function Representante() {
   if (!sessao) {
     return (
       <TelaMarca>
-        <FormEntrar aviso="Área do representante. Entre com o e-mail que o iziFood liberou." inicial="entrar" volta="/representante" />
+        <FormEntrar aviso="Área do representante. Entre com o e-mail que o iziFood liberou." inicial="entrar" volta={window.location.pathname} />
       </TelaMarca>
     );
   }
@@ -78,7 +79,7 @@ export function Representante() {
         <h1>Acesso não liberado</h1>
         <p>Esta área é só do representante do iziFood. A conta {sessao.user.email} ainda não está na lista. Peça para liberarem este e-mail.</p>
         <button className="botao principal" onClick={() => void supabase.auth.signOut()}>Entrar com outra conta</button>
-        <Link className="botao texto" to="/">Ir para o iziFood</Link>
+        <a className="botao texto" href={enderecoDo("cliente")}>Ir para o iziFood</a>
       </TelaMarca>
     );
   }
@@ -122,6 +123,7 @@ function Dentro({ area }: { area: Area }) {
             <small>Taxa de entrega, vendas do balcão e pedidos registrados à mão não pagam comissão.</small>
           </section>
         )}
+        {ESTE_APP === "vendas" && <CartaoInstalar para="vendas" />}
       </main>
     </div>
   );

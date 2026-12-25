@@ -6,7 +6,7 @@ import { GOOGLE_PADRAO } from "../projeto";
  * Cada endereço precisa estar em Authorized redirect URIs, no Google Cloud. Nos outros, vale o caminho do Supabase.
  */
 const CLIENTE: string = import.meta.env.VITE_GOOGLE_CLIENTE
-  || (/^((loja|entrega)\.)?izifood\.app$/.test(window.location.host) ? GOOGLE_PADRAO : "");
+  || (/^((loja|entrega|vendas)\.)?izifood\.app$/.test(window.location.host) ? GOOGLE_PADRAO : "");
 const VOLTA = "/entrar/google";
 const GUARDADO = "izifood:google";
 

@@ -3,10 +3,11 @@
 
 import { CHAVE_PADRAO, URL_PADRAO } from "../src/projeto.js";
 
-// Os outros dois apps, pelo começo do endereço, como em src/lib/apps.ts.
+// Os outros apps, pelo começo do endereço, como em src/lib/apps.ts.
 const APPS: Partial<Record<string, [string, string, string]>> = {
   loja: ["iziFood Loja", "Receba os pedidos, cuide do cardápio e chame o entregador.", "/icone-loja-512.png"],
   entrega: ["iziFood Entrega", "Receba as entregas das lojas da sua cidade.", "/icone-entrega-512.png"],
+  vendas: ["iziFood Vendas", "Área do representante: documentos, links e apresentação.", "/icone-vendas-512.png"],
 };
 
 declare const process: { env: Record<string, string | undefined> };
