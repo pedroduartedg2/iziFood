@@ -11,6 +11,7 @@ import { CHEGADA } from "./lib/google";
 import "./lib/instalar"; // cedo, para não perder o aviso do navegador de que dá para instalar
 import { acompanharLogin } from "./lib/entrada";
 import { concluirEntrada } from "./lib/supabase";
+import "./lib/teclado";
 import { Acompanhar } from "./telas/cliente/Acompanhar";
 import { AreaDoCliente } from "./telas/cliente/AreaDoCliente";
 import { Inicio } from "./telas/cliente/Inicio";

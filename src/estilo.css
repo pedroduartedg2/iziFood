@@ -28,8 +28,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; }
 button:disabled { opacity: .55; cursor: progress; }
 li > button:disabled { opacity: 1; cursor: default; }
-:focus-visible { outline: 2px solid var(--limao); outline-offset: 2px; box-shadow: 0 0 0 4px var(--marca-escura); }
-:is(input, select, textarea):focus-visible { outline: 3px solid var(--marca); outline-offset: 0; box-shadow: none; }
+/* data-teclado vem de src/lib/teclado.ts. Só o campo de digitar mostra o foco também no toque. */
+:focus { outline: none; }
+:where([data-teclado]) :focus-visible { outline: 2px solid var(--limao); outline-offset: 2px; box-shadow: 0 0 0 4px var(--marca-escura); }
+:where([data-teclado]) :is(input, select, textarea):focus-visible,
+:is(input, textarea):where(:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"])):focus-visible { outline: 3px solid var(--marca); outline-offset: 0; box-shadow: none; }
+/* Lugar que só recebe o foco para a leitura continuar dali, nunca marcado. */
+[tabindex="-1"]:focus { outline: none; box-shadow: none; }
 h1, h2, h3 { font-family: "Cairo Variable", "Inter Variable", system-ui, sans-serif; line-height: 1.3; letter-spacing: -.01em; }
 h1 { font-size: 1.5rem; font-weight: 800; }
 h2 { font-size: 1.15rem; font-weight: 800; }
@@ -70,7 +75,7 @@ select {
 /* No iPhone, o campo de data do sistema tem largura própria e empurra a tela para o lado. */
 input:is([type="date"], [type="time"]) { -webkit-appearance: none; appearance: none; max-width: 100%; }
 input::-webkit-date-and-time-value { margin: 0; min-height: 1.4em; text-align: inherit; }
-input::placeholder { color: #7d6a8f; }
+input::placeholder { color: color-mix(in srgb, var(--cinza) 80%, #fff); }
 .lado-a-lado { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 12px; }
 .lado-a-lado.junto { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .lado-a-lado.cidade { grid-template-columns: 92px minmax(0, 1fr); }
@@ -120,7 +125,7 @@ input::placeholder { color: #7d6a8f; }
 .etapa.volta { animation-name: etapa-volta; }
 .etapa[hidden] { display: none; }
 .etapa:not([hidden]) ~ .etapa:not([hidden]) { margin-top: 6px; padding-top: 18px; border-top: 1px solid var(--linha); }
-.titulo-etapa { font-size: 1.3rem; outline: none; }
+.titulo-etapa { font-size: 1.3rem; }
 .titulo-etapa + p { color: var(--cinza); }
 @keyframes etapa-vem { from { opacity: 0; translate: 16px 0; } }
 @keyframes etapa-volta { from { opacity: 0; translate: -16px 0; } }
@@ -264,7 +269,6 @@ dialog > .acoes { margin-top: 18px; }
 .recados .abre { position: relative; padding-right: 48px; }
 .recados .abre svg { position: absolute; right: 14px; top: calc(50% - 12px); }
 [id^="pedido-"], [id^="cadastro-"], #acertos { scroll-margin-top: 84px; }
-:is([id^="pedido-"], [id^="cadastro-"], #acertos):focus { outline: none; }
 @keyframes descer { from { translate: 0 -16px; opacity: 0; } }
 
 /* ---------- catálogo ---------- */
@@ -294,7 +298,7 @@ section.cartao.largo { max-width: none; }
 .escolher-foto input { position: absolute; inset: 0; opacity: 0; min-height: 0; cursor: pointer; }
 .escolher-foto small { display: block; font-weight: 400; }
 .escolher-foto span { overflow-wrap: anywhere; min-width: 0; }
-.escolher-foto:focus-within { outline: 3px solid var(--marca); }
+:where([data-teclado]) .escolher-foto:focus-within { outline: 3px solid var(--marca); }
 
 a.linha { text-decoration: none; align-items: center; }
 a.linha:hover, button.linha:hover { background: var(--fundo); }
@@ -313,7 +317,6 @@ a.linha:hover, button.linha:hover { background: var(--fundo); }
 .secoes a { flex: none; padding: 14px 10px; font-weight: 600; font-size: .9rem; text-decoration: none; color: var(--cinza); box-shadow: inset 0 0 var(--marca); transition: color .2s, box-shadow .2s; }
 .secoes a:hover, .secoes a[aria-current] { color: var(--marca); }
 .secoes a[aria-current] { box-shadow: inset 0 -3px var(--marca); }
-section[id^="secao-"]:focus { outline: none; }
 button.linha { width: 100%; text-align: left; align-items: center; }
 .produto > div { flex: 1; gap: 2px; }
 .produto .foto { width: 88px; height: 88px; }
@@ -362,7 +365,7 @@ button.linha { width: 100%; text-align: left; align-items: center; }
 .dar-nota label { position: relative; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px; color: var(--borda); }
 .dar-nota svg { width: 36px; height: 36px; }
 .dar-nota input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.dar-nota label:focus-within:has(:focus-visible) { outline: 3px solid var(--marca); }
+:where([data-teclado]) .dar-nota label:focus-within:has(:focus-visible) { outline: 3px solid var(--marca); }
 .sentido { font-weight: 600; }
 .dada { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .dada .estrelas { flex: none; }
@@ -405,7 +408,7 @@ button.linha { width: 100%; text-align: left; align-items: center; }
 .cores .outra span { color: var(--cinza); }
 .cores .outra svg { filter: none; }
 .cores input:checked + span { outline: 2px solid var(--tinta); outline-offset: 2px; }
-.cores input:focus-visible + span { outline: 3px solid var(--marca); outline-offset: 2px; }
+:where([data-teclado]) .cores input:focus-visible + span { outline: 3px solid var(--marca); outline-offset: 2px; }
 .cores .ligacao { justify-self: start; min-height: 44px; }
 .previa-cor { overflow: hidden; border: 1px solid var(--linha); border-radius: 12px; background: var(--fundo); }
 .previa-cor b { display: block; padding: 16px 14px; background: var(--capa); color: var(--sobre-capa); font: 800 1.15rem/1.2 "Cairo Variable", system-ui, sans-serif; }
@@ -448,7 +451,7 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 }
 .pilulas button { min-height: 40px; padding: 6px 12px; font-size: .85rem; font-weight: 500; }
 .pilulas input:checked + span, .pilulas [aria-pressed="true"] { border-color: var(--marca); background: var(--lilas); }
-.pilulas input:focus-visible + span { outline: 3px solid var(--marca); outline-offset: 2px; }
+:where([data-teclado]) .pilulas input:focus-visible + span { outline: 3px solid var(--marca); outline-offset: 2px; }
 .editor-opcoes { display: grid; gap: 8px; justify-items: start; }
 .editor-opcoes > div { display: grid; grid-template-columns: 1fr 106px 40px; gap: 6px; width: 100%; align-items: center; }
 .editor-opcoes .icone { width: 40px; }
@@ -542,7 +545,7 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
 .quem div > span { color: var(--cinza); }
 .arquivo { position: relative; cursor: pointer; }
 .arquivo input { position: absolute; inset: 0; min-height: 0; opacity: 0; cursor: pointer; }
-.arquivo:focus-within { outline: 3px solid var(--marca); }
+:where([data-teclado]) .arquivo:focus-within { outline: 3px solid var(--marca); }
 .com-botao { display: flex; gap: 8px; }
 .com-botao :is(input, select) { flex: 1; min-width: 0; }
 .com-botao select { padding-left: 12px; }
