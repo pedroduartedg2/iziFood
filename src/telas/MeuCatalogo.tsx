@@ -3,12 +3,12 @@ import { useState } from "react";
 import { BotaoAcao, Carregando, Vazio } from "../componentes/Base";
 import { Formulario } from "../componentes/Formulario";
 import { Foto } from "../componentes/Foto";
-import { paraCentavos, reais } from "../lib/formato";
+import { reais } from "../lib/formato";
 import { mensagemDeErro, supabase } from "../lib/supabase";
 import type { Acesso, Loja, Perfil, Produto } from "../lib/tipos";
 import { criarLoja } from "../lib/unidades";
 import { type Catalogo, linkDaLoja } from "../lib/useCatalogo";
-import { CamposVenda } from "./FormPerfil";
+import { CamposEntrega, CamposVenda, lojaDoCadastro } from "./FormPerfil";
 import { FormProduto } from "./FormProduto";
 
 export type Mostrar = (r: { titulo: string; corpo?: string; erro?: boolean }) => void;
@@ -119,7 +119,7 @@ function CriarCatalogo({ perfil, aoCriar }: { perfil: Perfil; aoCriar: (l: Loja)
     setErro("");
     setOcupado(true);
     try {
-      aoCriar(await criarLoja(perfil, { categoria: String(dados.get("categoria")), taxa_centavos: paraCentavos(String(dados.get("taxa")))! }));
+      aoCriar(await criarLoja(perfil, lojaDoCadastro(dados)!));
     } catch (falha) {
       setErro((falha as Error).message);
       setOcupado(false);
@@ -130,7 +130,7 @@ function CriarCatalogo({ perfil, aoCriar }: { perfil: Perfil; aoCriar: (l: Loja)
     <section className="cartao">
       <h1>Crie seu catálogo</h1>
       <p>Você ganha um link para divulgar, e os pedidos caem direto aqui.</p>
-      <Formulario erro={erro} ocupado={ocupado} botao="Criar catálogo" aoEnviar={criar}><CamposVenda /></Formulario>
+      <Formulario erro={erro} ocupado={ocupado} botao="Criar catálogo" aoEnviar={criar}><CamposVenda /><CamposEntrega /></Formulario>
     </section>
   );
 }

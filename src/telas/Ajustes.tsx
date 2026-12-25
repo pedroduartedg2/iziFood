@@ -12,6 +12,7 @@ import { normalizarChave, type TipoChave, tipoDaChave } from "../lib/pix";
 import { mensagemDeErro, supabase } from "../lib/supabase";
 import type { Horarios, Loja } from "../lib/tipos";
 
+export const QUEM_ENTREGA = [["app", "Entregadores do iziFood"], ["loja", "A própria loja"]] as const;
 export const CATEGORIAS = [
   "Lanches", "Pizza", "Brasileira", "Japonesa", "Açaí", "Doces e bolos", "Padaria", "Saudável", "Bebidas", "Mercado",
 ];
@@ -105,20 +106,20 @@ function Entrega(props: Props) {
     }}>
       <div className="campo">
         <Escolha rotulo="Quem leva os pedidos" valor={quem} aoMudar={setQuem}
-          opcoes={[["app", "Entregadores do iziFood"], ["loja", "A própria loja"]]} />
+          opcoes={QUEM_ENTREGA} />
         <small>{propria
-          ? "Você avisa quando sair e quando entregar, e o cliente acompanha. Se precisar, ainda dá para chamar um entregador."
+          ? "Você avisa quando sair e quando entregar, e o cliente acompanha. O app não oferece entregadores do iziFood. Quem você convidou para a equipe continua podendo ser chamado."
           : "Você chama quando o pedido fica pronto. Em qualquer pedido, dá para a loja levar."}</small>
       </div>
       <Escolha rotulo={`Entrega em ${local.cidade}`} valor={modo} aoMudar={setModo}
         opcoes={[["unica", "Mesma taxa para todos"], ["bairro", "Taxa por bairro"]]} />
       {modo === "unica" ? (
-        <CampoDinheiro rotulo="Taxa de entrega" nome="taxa" inicial={loja.taxa_centavos} dica={propria ? "Fica com a loja quando ela mesma leva." : "Vai inteira para o entregador."} />
+        <CampoDinheiro rotulo="Taxa de entrega" nome="taxa" inicial={loja.taxa_centavos} dica={propria ? "Fica com a loja." : "Vai inteira para o entregador."} />
       ) : (
         <div className="campo">
           <span>Bairros que você atende</span>
           <EditorOpcoes linhas={bairros} aoMudar={setBairros} exemplo="Ex.: Centro" botao="Bairro" />
-          <small>{propria ? "A taxa fica com a loja quando ela mesma leva." : "A taxa vai inteira para o entregador."} Quem mora em outro bairro não consegue pedir.</small>
+          <small>{propria ? "A taxa fica com a loja." : "A taxa vai inteira para o entregador."} Quem mora em outro bairro não consegue pedir.</small>
         </div>
       )}
       <div className="campo">

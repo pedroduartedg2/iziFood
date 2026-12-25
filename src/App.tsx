@@ -6,7 +6,6 @@ import { Ir } from "./componentes/Ir";
 import { gravarAbreNoPainel, gravarAcesso, gravarConvite, lerAcesso, lerConvite } from "./lib/aparelho";
 import { enderecoDo, ESTE_APP, NOMES, PAINEL_ANTIGO } from "./lib/apps";
 import { appDoConvite, type Convite, querCriar, textoDoConvite } from "./lib/convite";
-import { paraCentavos } from "./lib/formato";
 import { completarConta } from "./lib/entrada";
 import { chamar, supabase } from "./lib/supabase";
 import type { Acesso, Papel, Perfil } from "./lib/tipos";
@@ -16,7 +15,7 @@ import { Admin } from "./telas/Admin";
 import { AceitarConvite } from "./telas/Convite";
 import { Entrar, NovaSenha } from "./telas/Entrar";
 import { ExcluirConta } from "./telas/ExcluirConta";
-import { FormPerfil } from "./telas/FormPerfil";
+import { FormPerfil, lojaDoCadastro } from "./telas/FormPerfil";
 import { Painel } from "./telas/Painel";
 
 const TIPO = { cliente: undefined, loja: "empresa", entregador: "entregador", vendas: undefined } as const;
@@ -156,10 +155,8 @@ export default function App({ admin = false }: { admin?: boolean }) {
         )}
         <FormPerfil usuario={sessao.user.id} perfil={null} comCatalogo tipo={TIPO[ESTE_APP]} aoSalvar={async (perfil, dados) => {
           // Se o catálogo falhar, a loja já existe, e a aba Catálogo oferece criar de novo.
-          const taxa = paraCentavos(String(dados.get("taxa") ?? ""));
-          if (perfil.tipo === "empresa" && taxa !== null) {
-            await criarLoja(perfil, { categoria: String(dados.get("categoria")), taxa_centavos: taxa }).catch(() => {});
-          }
+          const loja = perfil.tipo === "empresa" && lojaDoCadastro(dados);
+          if (loja) await criarLoja(perfil, loja).catch(() => {});
           await carregar();
         }} />
         <div className="alternativas">

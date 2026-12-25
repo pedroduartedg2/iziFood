@@ -39,6 +39,8 @@ A entrega só aparece para os entregadores quando a loja toca em "Pronto, chamar
 
 A loja também pode levar por conta própria. Em Loja > Entrega e retirada, ela escolhe quem leva os pedidos. Com "A própria loja", o botão principal do pedido vira "Saiu para entrega", e ela mesma encerra em "Entreguei". Nas outras, "Nós vamos levar" aparece em cada pedido, inclusive depois de já ter chamado entregador e ninguém ter aceitado. A taxa fica com a loja, e não há acerto de dinheiro.
 
+No cadastro, a loja diz quem entrega. Se for ela mesma, os botões de chamar entregador do iziFood somem, e o banco também recusa. Os entregadores que ela convidou para a equipe continuam podendo ser chamados. Dá para mudar em Entrega, nos ajustes da loja.
+
 Em "Novo pedido", a loja escolhe os produtos do catálogo, e o total soma os itens e a entrega. Dá para mudar o total ou escrever à mão o que não está no catálogo.
 
 Antes de aceitar, o entregador vê só a loja, o bairro (e a cidade, se for outra), a taxa e a forma de pagamento. Nome, telefone e endereço do cliente aparecem no aceite e somem quando a entrega termina.

@@ -55,9 +55,9 @@ export interface Online {
   todos: number;
 }
 
-function quemFoiChamado({ so_fixos }: Pedido, { fixos, todos }: Online) {
+function quemFoiChamado({ so_fixos }: Pedido, { fixos, todos }: Online, semApp: boolean) {
   if (so_fixos) {
-    if (!fixos) return "Nenhum dos seus entregadores está online agora. Se tiver pressa, chame todos da cidade.";
+    if (!fixos) return `Nenhum dos seus entregadores está online agora. Se tiver pressa, ${semApp ? "leve você mesmo" : "chame todos da cidade"}.`;
     return fixos === 1 ? "1 entregador seu foi avisado." : `${fixos} entregadores seus foram avisados.`;
   }
   if (!todos) return "Nenhum entregador online agora. Espere alguém entrar ou leve você mesmo.";
@@ -65,7 +65,7 @@ function quemFoiChamado({ so_fixos }: Pedido, { fixos, todos }: Online) {
 }
 
 /** O que a loja precisa saber: o que preparar, para quem e quem está levando. */
-export function CartaoLoja(props: { pedido: Pedido; online: Online | null; pixAutomatico: boolean; aoImprimir: () => void; children: ReactNode }) {
+export function CartaoLoja(props: { pedido: Pedido; online: Online | null; semApp: boolean; pixAutomatico: boolean; aoImprimir: () => void; children: ReactNode }) {
   const { pedido: p, online, children } = props;
   const { cliente } = p;
   if (!cliente) return null;
@@ -112,7 +112,7 @@ export function CartaoLoja(props: { pedido: Pedido; online: Online | null; pixAu
         </div>
       )}
       {p.status === "buscando" && online !== null && (
-        <p className="observacao">{quemFoiChamado(p, online)}</p>
+        <p className="observacao">{quemFoiChamado(p, online, props.semApp)}</p>
       )}
       <div className="acoes">{children}</div>
     </article>

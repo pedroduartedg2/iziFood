@@ -6,10 +6,10 @@ import { CamposEndereco } from "../componentes/CamposEndereco";
 import { CampoDinheiro, CampoTelefone, Escolha } from "../componentes/Campos";
 import { type Etapa, Formulario } from "../componentes/Formulario";
 import { querCriar } from "../lib/convite";
-import { telefoneValido } from "../lib/formato";
+import { paraCentavos, telefoneValido } from "../lib/formato";
 import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
-import { type Perfil, type Precos as TabelaPrecos, ROTULO_VEICULO, type Veiculo } from "../lib/tipos";
-import { CATEGORIAS } from "./Ajustes";
+import { type Loja, type Perfil, type Precos as TabelaPrecos, ROTULO_VEICULO, type Veiculo } from "../lib/tipos";
+import { CATEGORIAS, QUEM_ENTREGA } from "./Ajustes";
 import { descreverPrecos } from "./Plano";
 
 const DESENHOS: Record<Veiculo, ReactNode> = { moto: <Motorbike />, bicicleta: <Bike />, carro: <Car />, a_pe: <Footprints /> };
@@ -23,7 +23,7 @@ interface Props {
   sugestao?: Partial<Perfil>;
   /** Quando a tela já sabe o que a pessoa vai cadastrar. */
   tipo?: Perfil["tipo"];
-  /** Loja nova já sai com o catálogo criado: a última etapa pergunta o que ela vende e quanto é a entrega. */
+  /** Loja nova já sai com o catálogo criado: as últimas etapas perguntam o que ela vende e quem entrega. */
   comCatalogo?: boolean;
   /** Campos a mais, antes do botão. */
   children?: ReactNode;
@@ -126,9 +126,10 @@ export function FormPerfil(props: Props) {
     ? [
         { chave: "quem", titulo: "Qual é o seu negócio?", conteudo: quem },
         { chave: "onde", titulo: "Onde ele fica?", conteudo: props.comCatalogo ? onde : <>{onde}{fim}</> },
-        ...(props.comCatalogo ? [{
-          chave: "vende", titulo: "O que você vende?", apoio: "Com isso, o link da sua loja já fica pronto.", conteudo: <><CamposVenda />{fim}</>,
-        }] : []),
+        ...(props.comCatalogo ? [
+          { chave: "vende", titulo: "O que você vende?", conteudo: <CamposVenda /> },
+          { chave: "entrega", titulo: "Como são as entregas?", apoio: "Com isso, o link da sua loja já fica pronto.", conteudo: <><CamposEntrega />{fim}</> },
+        ] : []),
       ]
     : [
         { chave: "voce", titulo: "Quem é você?", conteudo: quem },
@@ -141,16 +142,41 @@ export function FormPerfil(props: Props) {
   );
 }
 
-/** O mínimo para a loja ter um link: o tipo e a taxa. O resto vem com um padrão e fica nos ajustes. */
+/** O mínimo para a loja ter um link: o tipo, quem entrega e a taxa. O resto vem com um padrão e fica nos ajustes. */
 export function CamposVenda() {
   const [categoria, setCategoria] = useState<string>(CATEGORIAS[0]!);
   return (
     <>
       <Escolha rotulo="Tipo de loja" valor={categoria} aoMudar={setCategoria} opcoes={CATEGORIAS.map((c) => [c, c] as const)} />
       <input type="hidden" name="categoria" value={categoria} />
-      <CampoDinheiro rotulo="Taxa de entrega" nome="taxa" dica="Se for grátis, coloque 0. Dá para mudar por bairro depois." />
     </>
   );
+}
+
+export function CamposEntrega() {
+  const [quem, setQuem] = useState<"app" | "loja">("app");
+  const propria = quem === "loja";
+  return (
+    <>
+      <div className="campo">
+        <Escolha cartoes rotulo="Quem leva os pedidos" valor={quem} aoMudar={setQuem}
+          opcoes={[["app", <><Bike /> {QUEM_ENTREGA[0][1]}</>], ["loja", <><Store /> {QUEM_ENTREGA[1][1]}</>]]} />
+        <small>{propria
+          ? "Você ou o seu motoboy. O app não oferece entregadores do iziFood. Dá para mudar depois."
+          : "Quando o pedido fica pronto, você chama com um toque. Dá para mudar depois."}</small>
+      </div>
+      <input type="hidden" name="quem_entrega" value={quem} />
+      <CampoDinheiro rotulo="Taxa de entrega" nome="taxa"
+        dica={`${propria ? "Fica com a loja." : "Vai inteira para o entregador."} Se for grátis, coloque 0. Dá para mudar por bairro depois.`} />
+    </>
+  );
+}
+
+/** O que a pessoa respondeu em CamposVenda e CamposEntrega. null quando a taxa não veio. */
+export function lojaDoCadastro(dados: FormData): Partial<Loja> | null {
+  const taxa = paraCentavos(String(dados.get("taxa") ?? ""));
+  return taxa === null ? null
+    : { categoria: String(dados.get("categoria")), taxa_centavos: taxa, entrega_propria: dados.get("quem_entrega") === "loja" };
 }
 
 /** Ninguém se cadastra sem saber quanto custa. */

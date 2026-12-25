@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(44);
+select plan(50);
 
 create function entrar(id text) returns void language sql as $$
   select set_config('request.jwt.claims',
@@ -123,7 +123,20 @@ insert into t select 'g', criar_pedido(p_empresa_id => i('a1'), p_cliente_nome =
   p_cliente_endereco => 'Rua das Flores, 10', p_cliente_bairro => 'Pinheiros', p_itens => '1x Lanche', p_valor_centavos => 3200,
   p_taxa_centavos => 700, p_pagamento => 'pago', p_entrega_propria => true);
 select is((select row(status, pronto, entrega_propria)::text from pedidos where id = ped('g')), '(recebido,f,t)', 'fica em preparo e não chama ninguém');
-select lives_ok($$ select chamar_entregador(ped('g')) $$, 'mudou de ideia');
+-- quem entrega sozinho não chama os entregadores do iziFood, só os que convidou
+select throws_ok($$ select chamar_entregador(ped('g')) $$, 'Sua loja não usa os entregadores do iziFood. Para mudar, abra Entrega, nos ajustes da loja.', 'não chama o app');
+select is((select status::text from pedidos where id = ped('g')), 'recebido', 'e o pedido fica como estava');
+select throws_ok($$ select novo('h', agora => true) $$, 'Sua loja não usa os entregadores do iziFood. Para mudar, abra Entrega, nos ajustes da loja.', 'nem ao criar o pedido');
+reset role;
+insert into auth.users (id, email) values (i('01'), '01@teste.dev');
+insert into perfis (id, tipo, situacao, nome, telefone, cidade, uf, veiculo) values (i('01'), 'entregador', 'aprovado', 'Ana Souza', '11999990001', 'São Paulo', 'SP', 'bicicleta');
+insert into entregadores_fixos values (i('a1'), i('01'));
+select entrar('0a');
+select novo('i');
+select lives_ok($$ select chamar_entregador(ped('i'), true) $$, 'os convidados pela loja continuam valendo');
+select throws_ok($$ select chamar_entregador(ped('i')) $$, 'Sua loja não usa os entregadores do iziFood. Para mudar, abra Entrega, nos ajustes da loja.', 'mas não abre para a cidade toda');
+select lives_ok($$ update lojas set entrega_propria = false where id = i('a1') $$, 'o dono muda nos ajustes');
+select lives_ok($$ select chamar_entregador(ped('g')) $$, 'e passa a chamar');
 select is((select row(status, entrega_propria)::text from pedidos where id = ped('g')), '(buscando,f)', 'e vira entrega comum');
 select is((select entrega_propria from pedidos where id = ped('c')), false, 'retirada nunca é entrega da loja');
 

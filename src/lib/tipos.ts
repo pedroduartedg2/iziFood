@@ -248,7 +248,7 @@ export interface Loja {
   /** "#c62828". null: o roxo do iziFood. */
   cor: string | null;
   retirada: boolean;
-  /** A loja costuma levar sem chamar entregador. Em cada pedido dá para mudar. */
+  /** A loja não usa os entregadores do iziFood. Só pode chamar os que ela convidou. */
   entrega_propria: boolean;
   /** Aceita pedido com hora marcada. Precisa do horário automático. */
   agenda: boolean;

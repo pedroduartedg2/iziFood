@@ -250,7 +250,9 @@ export function Painel(props: {
         {p.pronto ? "Chamar todos da cidade" : "Pronto, chamar todos da cidade"}
       </BotaoAcao>
     );
-    const lojaLeva = recebido && (p.entrega_propria || Boolean(catalogo.loja?.entrega_propria));
+    /** A loja escolheu, nos ajustes, não usar os entregadores do iziFood. Os que ela convidou continuam valendo. */
+    const semApp = Boolean(catalogo.loja?.entrega_propria);
+    const lojaLeva = recebido && (p.entrega_propria || semApp);
     const levar = (
       <button className={lojaLeva ? "botao principal" : "botao secundario"} onClick={() =>
         setConfirmacao({
@@ -301,7 +303,7 @@ export function Painel(props: {
                   Pronto, chamar meus entregadores
                 </BotaoAcao>
               )}
-              {fixos.length ? todosDaCidade
+              {semApp ? null : fixos.length ? todosDaCidade
                 : <BotaoAcao classe="secundario" acao={() => executar("chamar_entregador", id)}>Pronto, chamar entregador</BotaoAcao>}
             </>
           ) : fixos.length ? (
@@ -314,7 +316,7 @@ export function Painel(props: {
             </>
           ) : <><BotaoAcao classe="principal" acao={() => executar("chamar_entregador", id)}>Pronto, chamar entregador</BotaoAcao>{levar}</>
         )}
-        {p.status === "buscando" && p.so_fixos && todosDaCidade}
+        {p.status === "buscando" && p.so_fixos && !semApp && todosDaCidade}
         {p.status === "buscando" && levar}
         {cancelamento}
       </>
@@ -383,7 +385,7 @@ export function Painel(props: {
     <div className="cartoes">
       {itens.map((p) =>
         empresa
-          ? <CartaoLoja key={p.id} pedido={p} online={online} pixAutomatico={Boolean(contaMp)} aoImprimir={() => imprimir(p)}>{acoesLoja(p)}</CartaoLoja>
+          ? <CartaoLoja key={p.id} pedido={p} online={online} semApp={Boolean(catalogo.loja?.entrega_propria)} pixAutomatico={Boolean(contaMp)} aoImprimir={() => imprimir(p)}>{acoesLoja(p)}</CartaoLoja>
           : <CartaoEntregador key={p.id} pedido={p}>{acoesEntregador(p)}</CartaoEntregador>,
       )}
     </div>
@@ -413,7 +415,7 @@ export function Painel(props: {
         {proximo?.acao
           ? <BotaoAcao classe="principal" acao={async () => void (await proximo.acao())}>{proximo.botao}</BotaoAcao>
           : <p className="observacao">Estamos conferindo seu cadastro. Você recebe um aviso assim que for aprovado.</p>}
-        {perfil.situacao === "aprovado" && (
+        {perfil.situacao === "aprovado" && !catalogo.loja?.entrega_propria && (
           <button className="botao texto" onClick={() => setCriando(true)}>Só quero chamar um entregador</button>
         )}
       </section>

@@ -38,6 +38,11 @@ export function NovoPedido(props: {
   const [pagamento, setPagamento] = useState<Pagar>("pago");
   const [quem, setQuem] = useState<"loja" | "fixos" | "todos">(props.loja?.entrega_propria ? "loja" : props.temFixos ? "fixos" : "todos");
   const lojaLeva = quem === "loja";
+  const quemLeva = [
+    ["loja", "Nós levamos"] as const,
+    ...(props.temFixos ? [["fixos", "Meus entregadores"] as const] : []),
+    ...(props.loja?.entrega_propria ? [] : [["todos", props.temFixos ? "Todos da cidade" : "Entregador do iziFood"] as const]),
+  ];
   const produtos = props.produtos.filter((p) => p.disponivel);
   const [aMao, setAMao] = useState(!produtos.length);
   const [itens, setItens] = useState<ItemSacola[]>([]);
@@ -196,13 +201,7 @@ export function NovoPedido(props: {
       chave: "fechar", titulo: retirada ? "Pagamento" : "Entrega e pagamento",
       conteudo: (
         <>
-          {!retirada && (
-            <Escolha rotulo="Quem leva" valor={quem} aoMudar={setQuem}
-              opcoes={[
-                ["loja", "Nós levamos"],
-                ...(props.temFixos ? [["fixos", "Meus entregadores"], ["todos", "Todos da cidade"]] as const : [["todos", "Entregador do iziFood"]] as const),
-              ]} />
-          )}
+          {!retirada && quemLeva.length > 1 && <Escolha rotulo="Quem leva" valor={quem} aoMudar={setQuem} opcoes={quemLeva} />}
           <div className="lado-a-lado junto">
             {!retirada && <CampoDinheiro key={`${cidade} ${bairros.length ? bairro : ""} ${taxaPadrao}`} rotulo={lojaLeva ? "Taxa de entrega" : "Entregador recebe"} nome="taxa"
               inicial={taxaPadrao} aoMudar={setTaxaDigitada} />}
