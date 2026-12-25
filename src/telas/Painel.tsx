@@ -172,10 +172,10 @@ export function Painel(props: {
     setConfirmacao(null);
     setRecebendo(null);
     marcar(feito);
-    const lido = espera(feito.texto ? 950 : 750);
+    const lido = espera(feito.texto ? 720 : 600);
     await Promise.all([atualizar(lido), lido]);
     marcar({ ...feito, saindo: true });
-    void espera(720).then(() => marcar());
+    void espera(500).then(() => marcar());
   };
 
   /** Cada aviso abre onde ele se resolve: o pedido, o acerto, a fatura ou o ajuste. */

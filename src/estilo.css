@@ -250,14 +250,14 @@ main > *, .cartoes > *, .capa > div, .caixa { animation: surgir .32s var(--calma
 /* O que a pessoa fez num pedido cobre o cartão, a partir do botão. Componente Movimento. */
 .painel > main { position: relative; }
 .cartao[data-cartao] { position: relative; }
-.acao-feita { position: absolute; inset: -1px; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 16px; border-radius: inherit; background: var(--limao); color: var(--sobre-limao); text-align: center; animation: cobrir .38s var(--calma); }
+.acao-feita { position: absolute; inset: -1px; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 16px; border-radius: inherit; background: var(--limao); color: var(--sobre-limao); text-align: center; animation: cobrir .3s var(--calma); }
 .cartao.novo > .acao-feita { inset: -2px; }
 .acao-feita.neutro { background: var(--tinta); color: #fff; }
-.acao-feita svg { width: 52px; height: 52px; margin-bottom: 4px; padding: 11px; border-radius: 50%; background: var(--sobre-limao); color: var(--limao); stroke-width: 3; animation: carimbar .42s .12s var(--calma) backwards; }
+.acao-feita svg { width: 52px; height: 52px; margin-bottom: 4px; padding: 11px; border-radius: 50%; background: var(--sobre-limao); color: var(--limao); stroke-width: 3; animation: carimbar .34s .06s var(--calma) backwards; }
 .acao-feita.neutro svg { background: #fff; color: var(--tinta); }
-.acao-feita svg path { stroke-dasharray: 24; animation: riscar .32s .26s ease-out backwards; }
+.acao-feita svg path { stroke-dasharray: 24; animation: riscar .24s .18s ease-out backwards; }
 .acao-feita b { font-size: 1.15rem; }
-.acao-feita.saindo { opacity: 0; animation: descobrir .3s .4s backwards; }
+.acao-feita.saindo { opacity: 0; animation: descobrir .22s .28s backwards; }
 .acao-feita.saindo *, .fantasma .acao-feita, .fantasma .acao-feita * { animation: none; }
 .cartao.fantasma { position: absolute; margin: 0; overflow: hidden; pointer-events: none; animation: none; }
 .quadro h2 span, .topo nav em { animation: contar .4s var(--calma); }
