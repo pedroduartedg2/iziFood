@@ -19,8 +19,9 @@ import { Compartilhar, type Mostrar } from "./MeuCatalogo";
 import { JanelaMercadoPago } from "./MercadoPago";
 import { JanelaEquipe, JanelaFixos } from "./Pessoas";
 import { JanelaPlano, situacaoFatura } from "./Plano";
+import { JanelaWhatsApp, resumoWhatsApp, type WhatsAppDaLoja } from "./WhatsApp";
 
-type Aberta = Ajuste | "mercado-pago" | "perfil" | "cupons" | "fidelidade" | "impressao" | "fixos" | "equipe" | "unidade" | "plano" | "qr" | "sair" | null;
+type Aberta = Ajuste | "mercado-pago" | "perfil" | "cupons" | "fidelidade" | "impressao" | "fixos" | "equipe" | "unidade" | "plano" | "whatsapp" | "qr" | "sair" | null;
 
 /** Tudo o que se ajusta de vez em quando. O dia a dia fica em Pedidos e Catálogo. */
 export function MinhaLoja(props: {
@@ -60,6 +61,11 @@ export function MinhaLoja(props: {
   useEffect(() => {
     if (dono) chamarPix<{ disponivel: boolean }>({ acao: "estado" }).then((r) => setTemMp(r.disponivel), () => {});
   }, [dono]);
+  const [zap, setZap] = useState<WhatsAppDaLoja | null>(null);
+  const recarregarZap = () => chamar<WhatsAppDaLoja>("whatsapp_da_loja", { p_empresa_id: perfil.id }).then(setZap, () => {});
+  useEffect(() => {
+    if (dono) void recarregarZap();
+  }, [dono, perfil.id]);
   const gerente = dono || papel === "gerente";
   if (loja === undefined && !catalogo.falhou) return <Carregando />;
 
@@ -104,6 +110,7 @@ export function MinhaLoja(props: {
                   qual === "pix" && (temMp || contaMp) && linha("mercado-pago", "Pix automático e cartão",
                     contaMp ? "Ligado. O pedido é confirmado sozinho" : "Pare de conferir o banco a cada pedido"),
                 ])}
+              {loja && zap && linha("whatsapp", "Avisos no WhatsApp", resumoWhatsApp(zap))}
               {loja && linha("cupons", "Cupons de desconto", "Crie um código para divulgar")}
               {loja && linha("fidelidade", "Cartão fidelidade", resumoFidelidade(loja))}
               {linha("perfil", "Nome, telefone e endereço", perfil.endereco ?? "")}
@@ -161,6 +168,13 @@ export function MinhaLoja(props: {
       )}
       {aberta === "equipe" && <JanelaEquipe perfil={perfil} usuario={props.usuario} aoFechar={fechar} />}
       {aberta === "plano" && plano && <JanelaPlano plano={plano} recarregar={props.recarregarPlano} aoFechar={fechar} />}
+      {aberta === "whatsapp" && zap && (
+        <JanelaWhatsApp perfil={perfil} atual={zap} aoFechar={fechar} aoSalvar={async () => {
+          await recarregarZap();
+          fechar();
+          mostrar({ titulo: "Salvo" });
+        }} />
+      )}
       {aberta === "qr" && loja && <JanelaQr loja={loja} nome={perfil.nome} aoFechar={fechar} />}
       {aberta === "unidade" && (
         <Janela espacada titulo="Nova unidade" aoFechar={fechar}>
