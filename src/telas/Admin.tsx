@@ -25,6 +25,8 @@ type Cadastro = Perfil & Precos & {
   pendencia: string | null;
   nota: number | null;
   avaliacoes: number;
+  /** Abre só pelo link, para o representante mostrar. */
+  demonstracao: boolean;
 };
 
 const ROTULO = { pendente: "Esperando aprovação", aprovado: "Aprovado", bloqueado: "Bloqueado" };
@@ -55,15 +57,17 @@ export function Admin({ usuario }: { usuario: string }) {
     return () => clearInterval(relogio);
   }, [carregar]);
 
-  const decidir = (c: Cadastro, situacao: Perfil["situacao"]) => async () => {
+  const mudar = (funcao: string, parametros: Record<string, unknown>) => async () => {
     try {
-      await chamar("admin_decidir", { p_id: c.id, p_situacao: situacao });
+      await chamar(funcao, parametros);
       await carregar();
     } catch (e) {
       await carregar();
       setErro((e as Error).message);
     }
   };
+
+  const decidir = (c: Cadastro, situacao: Perfil["situacao"]) => mudar("admin_decidir", { p_id: c.id, p_situacao: situacao });
 
   /** Quem já foi conferido fica numa linha. O resto abre no toque. */
   const linha = (c: Cadastro) => (
@@ -75,6 +79,7 @@ export function Admin({ usuario }: { usuario: string }) {
           {(c.situacao !== "aprovado" || c.pendencia) && (
             <small className={c.situacao === "bloqueado" ? "erro" : undefined}>{c.pendencia && c.situacao !== "bloqueado" ? "Cadastro incompleto" : ROTULO[c.situacao]}</small>
           )}
+          {c.demonstracao && <small>Demonstração, fora da lista</small>}
         </div>
         <ChevronRight />
       </button>
@@ -98,6 +103,7 @@ export function Admin({ usuario }: { usuario: string }) {
             {c.preco_proprio && ", preço combinado"}.
           </p>
         )}
+        {c.demonstracao && <p className="observacao">Loja de demonstração. Os clientes não acham na lista nem na busca. Só abre pelo link.</p>}
         {c.nota !== null && <p>Avaliação: <Media nota={c.nota} total={c.avaliacoes} /></p>}
         {c.pendencia && <p className="observacao">Cadastro incompleto. A pessoa vê no app o que falta.</p>}
         <div className="atalhos">
@@ -114,6 +120,11 @@ export function Admin({ usuario }: { usuario: string }) {
         <div className="acoes">
           {c.tipo === "empresa" && c.situacao === "aprovado" && (
             <button className="botao secundario" onClick={() => setPreco(c)}>Mudar preço</button>
+          )}
+          {c.loja_slug && c.situacao === "aprovado" && (
+            <BotaoAcao classe="secundario" acao={mudar("admin_demonstracao", { p_id: c.id, p_liga: !c.demonstracao })}>
+              {c.demonstracao ? "Mostrar aos clientes" : "Usar só para demonstração"}
+            </BotaoAcao>
           )}
           {c.situacao !== "aprovado" && !c.pendencia && <BotaoAcao classe="principal" acao={decidir(c, "aprovado")}>Aprovar</BotaoAcao>}
           {c.situacao !== "bloqueado" && <BotaoAcao classe="texto" acao={decidir(c, "bloqueado")}>{c.situacao === "pendente" ? "Recusar" : "Bloquear"}</BotaoAcao>}
