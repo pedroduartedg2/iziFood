@@ -111,9 +111,8 @@ function Dentro({ area, email }: { area: Area; email: string }) {
     <div className="painel">
       <header className="topo">
         <Link to="/" aria-label="Página inicial"><Marca /></Link>
-        <button className="conta rp-conta" onClick={() => setVendo(true)}>
+        <button className="conta rp-conta" aria-label="Sua conta" onClick={() => setVendo(true)}>
           <Avatar nome={nome} foto={conta?.foto} />
-          <span><span className="so-leitor">Sua conta: </span><b>{nome}</b>{nome !== email && <small>{email}</small>}</span>
         </button>
       </header>
       <main className="estreito">
