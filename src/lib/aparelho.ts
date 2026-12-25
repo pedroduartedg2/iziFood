@@ -1,4 +1,6 @@
-// Quem pede não precisa de conta: sacola, endereço e pedidos ficam neste aparelho. Com conta, também vão para ela.
+// Quem pede não precisa de conta: sacola, endereços e pedidos ficam neste aparelho. Com conta, também vão para ela.
+import type { Ponto } from "./cidades";
+import { mesmoNome } from "./texto";
 
 export interface ItemSacola {
   produto_id: string;
@@ -10,14 +12,37 @@ export interface ItemSacola {
   escolhas?: string[];
 }
 
-export interface DadosCliente {
-  nome: string;
-  telefone: string;
+export interface Endereco {
+  id: string;
+  /** "Casa", "Trabalho". Vazio no que veio de antes de existir apelido. */
+  apelido: string;
   endereco: string;
   bairro: string;
   /** Chave da cidade. Falta em quem pediu antes de as lojas atenderem mais de uma. */
   cidade?: string;
   complemento: string;
+  /** Onde fica, quando a pessoa disse que estava lá. Serve para avisar de um pedido para longe. */
+  ponto?: Ponto;
+  /** Já está na conta, do jeito que está aqui. */
+  naConta?: boolean;
+}
+
+/** Quem pede. O primeiro endereço é o último usado. */
+export interface Cliente {
+  nome?: string;
+  telefone?: string;
+  enderecos: Endereco[];
+}
+
+/** Como fica guardado, aqui e na conta: o último usado também vai solto, para quem ainda está com o app antigo. */
+export interface ClienteGuardado {
+  nome: string;
+  telefone: string;
+  endereco: string;
+  bairro: string;
+  cidade?: string | null;
+  complemento: string;
+  enderecos?: Endereco[];
 }
 
 export interface PedidoFeito {
@@ -47,8 +72,38 @@ function gravar(chave: string, valor: unknown) {
 export const lerSacola = (slug: string) => ler<ItemSacola[]>(`sacola:${slug}`, []);
 export const gravarSacola = (slug: string, itens: ItemSacola[]) => gravar(`sacola:${slug}`, itens);
 
-export const lerCliente = () => ler<Partial<DadosCliente>>("cliente", {});
-export const gravarCliente = (dados: DadosCliente) => gravar("cliente", dados);
+export const mesmaRua = (a: Pick<Endereco, "endereco" | "cidade">, b: Pick<Endereco, "endereco" | "cidade">) =>
+  mesmoNome(a.endereco, b.endereco) && (!a.cidade || !b.cidade || a.cidade === b.cidade);
+export const mesmoLugar = (a: Endereco, b: Endereco) => mesmaRua(a, b) && mesmoNome(a.complemento, b.complemento);
+
+/** Põe o endereço solto na lista, quando ele mudou num app antigo ou é de antes da lista. */
+export function montarCliente(g: Partial<ClienteGuardado>): Cliente {
+  const { nome, telefone, enderecos = [] } = g;
+  if (!g.endereco) return { nome, telefone, enderecos };
+  const solto: Endereco = {
+    id: "", apelido: "", endereco: g.endereco, bairro: g.bairro ?? "", cidade: g.cidade ?? undefined, complemento: g.complemento ?? "",
+  };
+  const igual = enderecos.find((e) => mesmoLugar(e, solto)) ?? enderecos.find((e) => mesmaRua(e, solto));
+  const primeiro = igual ? { ...igual, complemento: solto.complemento } : { ...solto, id: crypto.randomUUID() };
+  return { nome, telefone, enderecos: [primeiro, ...enderecos.filter((e) => e !== igual)] };
+}
+export const soltar = ({ nome, telefone, enderecos }: Cliente) => {
+  const { endereco = "", bairro = "", cidade, complemento = "" } = enderecos[0] ?? {};
+  return { nome, telefone, endereco, bairro, cidade, complemento, enderecos };
+};
+
+export const gravarCliente = (cliente: Cliente) => gravar("cliente", soltar(cliente));
+export function lerCliente(): Cliente {
+  const guardado = ler<Partial<ClienteGuardado>>("cliente", {});
+  const cliente = montarCliente(guardado);
+  if (cliente.enderecos.length !== (guardado.enderecos?.length ?? 0)) gravarCliente(cliente); // o endereço novo não muda mais de id
+  return cliente;
+}
+/** Guarda neste aparelho e deixa como o último usado. */
+export function lembrarEndereco(novo: Endereco, contato: Pick<Cliente, "nome" | "telefone">) {
+  const { enderecos } = lerCliente();
+  gravarCliente({ ...contato, enderecos: [{ ...novo, naConta: false }, ...enderecos.filter((e) => e.id !== novo.id)] });
+}
 
 /** Prêmio do cartão fidelidade, que entra sozinho na próxima sacola desta loja. */
 export const lerPremio = (slug: string) => ler(`premio:${slug}`, "");

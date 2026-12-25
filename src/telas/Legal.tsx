@@ -60,7 +60,7 @@ export function Termos() {
         )],
         ["Para quem faz um pedido", (
           <ul>
-            <li>Não precisa criar conta. Se quiser, com ela seus pedidos e seu endereço aparecem em qualquer aparelho. Informe nome, celular e endereço corretos, para o pedido chegar. Se a loja aceitar retirada, você pode buscar no balcão, sem taxa.</li>
+            <li>Não precisa criar conta. Se quiser, com ela seus pedidos e seus endereços aparecem em qualquer aparelho. Informe nome, celular e endereço corretos, para o pedido chegar. Se a loja aceitar retirada, você pode buscar no balcão, sem taxa.</li>
             <li>O pedido vale depois que a loja aceita. Até lá, você pode cancelar pelo app.</li>
             <li>Depois que a loja aceita, combine o cancelamento direto com ela. O telefone está na página do pedido.</li>
             <li>Se a loja aceitar hora marcada, o horário que você escolhe é uma previsão. Quem cumpre é a loja.</li>
@@ -190,7 +190,7 @@ export function Privacidade() {
             <li><b>De quem cuida de uma loja:</b> e-mail, senha, nome, telefone e endereço da loja, cardápio, fotos, chave Pix, faturas e, se ligar o Mercado Pago, o número da conta e a autorização de acesso.</li>
             <li><b>De quem entrega:</b> e-mail, senha, nome, celular, cidade, veículo, placa, CNH digital (o arquivo, com os dados e a foto que estão nela), categoria e validade, contato de emergência, se está online, as entregas feitas, as notas recebidas e os acertos em dinheiro com as lojas. Se quiser, também o CNPJ do MEI e o seguro.</li>
             <li><b>Se quiser:</b> sua foto, para aparecer na sua conta, para a loja saber quem pediu e, se você entrega, para quem pediu ver quem está levando.</li>
-            <li><b>Do aparelho:</b> endereço IP e tipo de navegador, nos registros de segurança dos servidores. Pelo endereço IP descobrimos a cidade aproximada, para já mostrar as lojas de perto. Ela não fica guardada. Se você permitir, usamos também a localização do aparelho para acertar a cidade: a conta é feita nele, e a localização não é enviada para nós. Se você ativar os avisos, também o código que permite enviar a notificação.</li>
+            <li><b>Do aparelho:</b> endereço IP e tipo de navegador, nos registros de segurança dos servidores. Pelo endereço IP descobrimos a cidade aproximada, para já mostrar as lojas de perto. Ela não fica guardada. Se você permitir, usamos também a localização do aparelho para acertar a cidade e para avisar quando você pede para um endereço longe de onde está: a conta é feita nele, e a localização não é enviada para nós. Só guardamos um local se você marcar “Estou neste endereço agora”: ele fica junto do endereço, e a loja e o entregador não veem. Se você ativar os avisos, também o código que permite enviar a notificação.</li>
           </ul>
         )],
         ["O que não coletamos", (
@@ -234,7 +234,7 @@ export function Privacidade() {
         )],
         ["O que fica no seu aparelho", (
           <p>
-            A sacola, seu nome, celular e endereço, os últimos 10 pedidos, o prêmio do cartão fidelidade, a cidade escolhida e o login ficam guardados no seu navegador,
+            A sacola, seu nome, celular e endereços, os últimos 10 pedidos, o prêmio do cartão fidelidade, a cidade escolhida e o login ficam guardados no seu navegador,
             para você não digitar tudo de novo. Para apagar, limpe os dados do site no navegador.
           </p>
         )],
@@ -251,7 +251,7 @@ export function Privacidade() {
         ["Seus direitos", (
           <>
             <ul>
-              <li><b>Fez um pedido:</b> abra esta página no aparelho em que pediu e toque em Apagar meus dados, logo abaixo. Se você entrou na conta, saem também os dados dos pedidos dela e o endereço guardado.</li>
+              <li><b>Fez um pedido:</b> abra esta página no aparelho em que pediu e toque em Apagar meus dados, logo abaixo. Se você entrou na conta, saem também os dados dos pedidos dela e os endereços guardados.</li>
               <li><b>Tem conta:</b> toque na sua foto, no alto da tela. No painel ou em Perfil, abra os dados da conta e toque em Excluir minha conta.</li>
             </ul>
             {lerPedidos().length > 0 && <ApagarDados />}

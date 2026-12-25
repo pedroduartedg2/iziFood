@@ -80,7 +80,7 @@ export function AreaDoCliente() {
         <Janela titulo="Sua conta iziFood" aoFechar={() => setEntrando(null)}>
           <Suspense fallback={<Carregando />}>
             <div className="entrar-cliente">
-              <p>Entre para ver seus pedidos e seu endereço em qualquer celular. É opcional: dá para pedir sem conta.</p>
+              <p>Entre para ver seus pedidos e seus endereços em qualquer celular. É opcional: dá para pedir sem conta.</p>
               <FormEntrar key={entrando} inicial={entrando} volta="/perfil" />
             </div>
           </Suspense>

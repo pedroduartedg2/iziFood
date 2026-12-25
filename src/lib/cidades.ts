@@ -9,7 +9,8 @@ export type Ponto = [number, number];
 const LONGE_KM = 100;
 
 const rad = (graus: number) => (graus * Math.PI) / 180;
-function distancia([lat1, lon1]: Ponto, [lat2, lon2]: Ponto) {
+/** Em km, em linha reta. */
+export function distancia([lat1, lon1]: Ponto, [lat2, lon2]: Ponto) {
   const a = Math.sin(rad(lat2 - lat1) / 2) ** 2
     + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lon2 - lon1) / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(a));
@@ -79,19 +80,26 @@ export async function permissaoDeLocalizacao(): Promise<PermissionState> {
   }
 }
 
+/** Onde o aparelho está e quanto ele pode estar errando, em km. exata: usa o GPS e não aceita uma leitura antiga. */
+export async function posicaoDoAparelho(exata: boolean): Promise<{ ponto: Ponto; erro: number }> {
+  const { coords } = await new Promise<GeolocationPosition>((certo, errado) =>
+    navigator.geolocation.getCurrentPosition(certo, errado, {
+      timeout: 15_000, enableHighAccuracy: exata, maximumAge: exata ? 60_000 : 600_000,
+    }),
+  );
+  return { ponto: [coords.latitude, coords.longitude], erro: coords.accuracy / 1000 };
+}
+
 /**
  * A cidade mais perto pela localização do aparelho, entre as dadas ou entre todas do Brasil.
  * A conta é feita aqui mesmo: a localização não sai do aparelho.
  */
 export async function cidadePeloAparelho(chaves?: string[]): Promise<string | null> {
-  const posicao = await new Promise<GeolocationPosition>((certo, errado) =>
-    navigator.geolocation.getCurrentPosition(certo, errado, { timeout: 15_000, maximumAge: 600_000 }),
-  ).catch((erro: GeolocationPositionError) => {
+  const { ponto } = await posicaoDoAparelho(false).catch((erro: GeolocationPositionError) => {
     throw new Error(erro.code === 1
       ? "A localização está bloqueada para este site. Escolha a cidade na lista."
       : "Não conseguimos achar sua localização. Escolha a cidade na lista.");
   });
   const { COORDENADAS } = await import("./coordenadas");
-  const { latitude, longitude } = posicao.coords;
-  return maisPerto([latitude, longitude], chaves ?? Object.keys(COORDENADAS), COORDENADAS);
+  return maisPerto(ponto, chaves ?? Object.keys(COORDENADAS), COORDENADAS);
 }

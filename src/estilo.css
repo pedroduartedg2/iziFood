@@ -493,6 +493,13 @@ input[type="checkbox"], input[type="radio"] { width: 22px; min-height: 0; height
 .endereco { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; border: 1.5px solid var(--linha); border-radius: 12px; }
 .endereco div { display: grid; gap: 2px; }
 .endereco span { font-size: .88rem; color: var(--cinza); }
+.endereco > svg { flex: none; color: var(--marca); }
+.endereco > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.endereco > .botao { flex: none; }
+.estou-aqui { display: grid; }
+.estou-aqui small { padding-left: 32px; }
+button.linha:disabled { opacity: .55; }
+button.linha:disabled:hover { background: none; }
 .atalhos { display: flex; flex-wrap: wrap; gap: 8px; }
 .logo { text-decoration: none; display: grid; place-items: center; min-height: 44px; }
 .titulo-acao { display: flex; align-items: center; justify-content: space-between; }
