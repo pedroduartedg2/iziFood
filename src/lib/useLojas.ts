@@ -7,6 +7,17 @@ import type { LojaResumo } from "./tipos";
 // Fica entre uma tela e outra, para a lista não piscar ao voltar de uma loja.
 let ultimas: LojaResumo[] | null = null;
 
+/** Pela cópia que a Vercel guarda por alguns segundos. Sem ela, como no computador de quem programa, direto do banco. */
+async function buscarLojas() {
+  try {
+    const resposta = await fetch("/api/lojas");
+    if (resposta.ok && resposta.headers.get("content-type")?.includes("json")) return (await resposta.json()) as LojaResumo[];
+  } catch {
+    // segue para o banco
+  }
+  return chamar<LojaResumo[]>("listar_lojas");
+}
+
 /** Todas as lojas do catálogo e a cidade de quem está pedindo. */
 export function useLojas() {
   const [lojas, setLojas] = useState(ultimas);
@@ -18,7 +29,7 @@ export function useLojas() {
 
   const carregarLojas = useCallback(() => {
     setErro("");
-    chamar<LojaResumo[]>("listar_lojas").then((l) => setLojas(ultimas = l), (e: Error) => setErro(e.message));
+    buscarLojas().then((l) => setLojas(ultimas = l), (e: Error) => setErro(e.message));
   }, []);
   useEffect(carregarLojas, [carregarLojas]);
 

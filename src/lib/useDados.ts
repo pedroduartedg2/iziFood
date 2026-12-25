@@ -5,7 +5,8 @@ import { supabase } from "./supabase";
 import type { Aviso, Pedido, Perfil } from "./tipos";
 
 // O realtime avisa na hora. A consulta periódica cobre queda de conexão e pedidos
-// que somem da lista porque outro entregador aceitou (isso não gera aviso).
+// que somem da lista porque outro entregador aceitou (isso não gera aviso). Ela pergunta só se algo mudou:
+// baixar tudo de novo a cada volta gastaria internet da pessoa e do servidor à toa.
 const INTERVALO = 15_000;
 
 export function useDados(usuario: string, perfil: Perfil, aoChegarAviso: (aviso: Aviso) => void) {
@@ -19,6 +20,7 @@ export function useDados(usuario: string, perfil: Perfil, aoChegarAviso: (aviso:
   const conhecidos = useRef<Set<number> | null>(null);
   const vez = useRef(0);
   const ultima = useRef<Promise<void>>(undefined);
+  const falhou = useRef(false);
   const avisar = useRef(aoChegarAviso);
   avisar.current = aoChegarAviso;
 
@@ -45,7 +47,8 @@ export function useDados(usuario: string, perfil: Perfil, aoChegarAviso: (aviso:
       segurar,
     ]);
     if (minha !== vez.current) return ultima.current; // uma consulta mais nova já saiu, e é ela que vale
-    setSemConexao(Boolean(p.error || a.error || d.error));
+    falhou.current = Boolean(p.error || a.error || d.error);
+    setSemConexao(falhou.current);
     if (p.error || a.error || d.error) return;
 
     setPedidos(p.data as Pedido[]);
@@ -83,7 +86,14 @@ export function useDados(usuario: string, perfil: Perfil, aoChegarAviso: (aviso:
         () => void atualizar(),
       )
       .subscribe((estado) => estado === "SUBSCRIBED" && void atualizar());
-    const relogio = setInterval(atualizar, INTERVALO);
+    let marca: string | null = null;
+    const conferir = async () => {
+      const { data, error } = await supabase.rpc("marca_do_painel", { p_id: id });
+      if (!error && data === marca) return setSemConexao(false);
+      await atualizar();
+      marca = error || falhou.current ? null : data;
+    };
+    const relogio = setInterval(conferir, INTERVALO);
     const aoVoltar = () => document.visibilityState === "visible" && void atualizar();
     document.addEventListener("visibilitychange", aoVoltar);
     window.addEventListener("online", aoVoltar);
@@ -93,7 +103,7 @@ export function useDados(usuario: string, perfil: Perfil, aoChegarAviso: (aviso:
       document.removeEventListener("visibilitychange", aoVoltar);
       window.removeEventListener("online", aoVoltar);
     };
-  }, [atualizar, usuario]);
+  }, [atualizar, usuario, id]);
 
   /** Um aviso só, quando a pessoa toca nele, ou todos. */
   const marcarLidos = useCallback(async (um?: number) => {
