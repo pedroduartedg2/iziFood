@@ -11,11 +11,8 @@
     },
     {
       "source": "/",
-      "has": [
-        { "type": "host", "value": "vendas\\.izifood\\.app" },
-        { "type": "header", "key": "user-agent", "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|LinkedInBot|Slackbot|Discordbot|Pinterest).*" }
-      ],
-      "destination": "/representante",
+      "has": [{ "type": "host", "value": "vendas\\.izifood\\.app" }],
+      "destination": "/inicio",
       "permanent": false
     }
   ],
@@ -29,6 +26,9 @@
       }],
       "destination": "/api/previa?slug=:slug"
     },
+    { "source": "/((?!api/|assets/).*)", "has": [{ "type": "host", "value": "loja\\.izifood\\.app" }], "destination": "/loja.html" },
+    { "source": "/((?!api/|assets/).*)", "has": [{ "type": "host", "value": "entrega\\.izifood\\.app" }], "destination": "/entrega.html" },
+    { "source": "/((?!api/|assets/).*)", "has": [{ "type": "host", "value": "vendas\\.izifood\\.app" }], "destination": "/vendas.html" },
     { "source": "/((?!api/|assets/).*)", "destination": "/index.html" }
   ]
 }

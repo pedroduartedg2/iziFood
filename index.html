@@ -13,7 +13,7 @@
     <link rel="apple-touch-icon" href="/icone-192.png" />
     <meta name="apple-mobile-web-app-title" content="iziFood" />
     <script>
-      // Antes de tudo, para o navegador já instalar o app certo. O resto está em src/lib/apps.ts.
+      // No endereço oficial, cada app já sai com a página dele (vite.config.js). Isto vale para os outros, como localhost.
       (function () {
         var app = { loja: ["loja", "iziFood Loja", "#7700b3"], entrega: ["entrega", "iziFood Entrega", "#1f0a33"], vendas: ["vendas", "iziFood Vendas", "#4e0880"] }[location.hostname.split(".")[0]];
         if (!app) return;

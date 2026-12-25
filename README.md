@@ -112,7 +112,7 @@ São quatro apps no mesmo site, e o endereço diz qual é (`src/lib/apps.ts`):
 | `entrega.izifood.app` | iziFood Entrega | `public/entrega.webmanifest` |
 | `vendas.izifood.app` | iziFood Vendas, a área do representante | `public/vendas.webmanifest` |
 
-Cada um é instalado separado, com nome, ícone, login e avisos próprios. Os quatro endereços ficam ligados ao mesmo projeto na Vercel, e os quatro entram em Redirect URLs no Supabase. No computador, use `localhost`, `loja.localhost`, `entrega.localhost` e `vendas.localhost`. Em qualquer outro endereço, tudo funciona junto, com o painel em `/painel`.
+Cada um é instalado separado, com nome, ícone, login e avisos próprios. Na Vercel, cada endereço recebe a própria página, já com o nome certo para instalar (`vite.config.js` e `vercel.json`). Os quatro endereços ficam ligados ao mesmo projeto na Vercel, e os quatro entram em Redirect URLs no Supabase. No computador, use `localhost`, `loja.localhost`, `entrega.localhost` e `vendas.localhost`. Em qualquer outro endereço, tudo funciona junto, com o painel em `/painel`.
 
 O e-mail padrão do Supabase só chega para quem é da equipe do projeto. Para outras pessoas criarem conta, configure um SMTP próprio em Authentication ou, só para testar, desligue a confirmação de e-mail. Os textos dos e-mails ficam em `supabase/templates` e são colados à mão em Authentication > Emails.
 

@@ -80,9 +80,10 @@ const doPainel = (
 );
 const deVendas = (
   <>
-    <Route path="/" element={<Representante />} />
+    <Route path="/inicio" element={<Representante />} />
     <Route path="/apresentar" element={<Apresentar />} />
-    <Route path="/representante" element={<Navigate to="/" replace />} />
+    <Route path="/" element={<Navigate to="/inicio" replace />} />
+    <Route path="/representante" element={<Navigate to="/inicio" replace />} />
     <Route path="*" element={<NoAppDoCliente />} />
   </>
 );
