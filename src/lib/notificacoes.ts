@@ -1,4 +1,5 @@
 import { ESTE_APP, ICONE } from "./apps";
+import { etiqueta } from "./destino";
 import { chamar } from "./supabase";
 import type { Aviso } from "./tipos";
 
@@ -78,7 +79,7 @@ export async function alertar(aviso: Aviso) {
   const sw = await navigator.serviceWorker.ready;
   await sw.showNotification(aviso.titulo, {
     body: aviso.corpo,
-    tag: `${aviso.pedido_id}-${aviso.tipo}`,
+    tag: etiqueta(aviso),
     icon: ICONE,
   });
 }

@@ -40,11 +40,20 @@ export function MinhaLoja(props: {
   imprimeSozinha: boolean;
   setImprimeSozinha: (ligada: boolean) => void;
   imprimir: (pedido: Pedido) => void;
+  /** O ajuste que um aviso pediu para abrir. */
+  ajuste: Aberta;
+  aoAbrirAjuste: () => void;
 }) {
   const { acesso: { perfil, papel }, catalogo, fixos, plano, contaMp, mostrar } = props;
   const { loja } = catalogo;
   const [aberta, setAberta] = useState<Aberta>(null);
   const fechar = () => setAberta(null);
+  const { ajuste, aoAbrirAjuste } = props;
+  useEffect(() => {
+    if (!ajuste) return;
+    setAberta(ajuste);
+    aoAbrirAjuste();
+  }, [ajuste]);
   const dono = papel === "dono";
   // Até o iziFood ter cadastro no Mercado Pago, o ajuste não aparece.
   const [temMp, setTemMp] = useState(false);

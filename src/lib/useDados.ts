@@ -86,10 +86,12 @@ export function useDados(usuario: string, perfil: Perfil, aoChegarAviso: (aviso:
     };
   }, [atualizar, usuario]);
 
-  const marcarLidos = useCallback(async () => {
+  /** Um aviso só, quando a pessoa toca nele, ou todos. */
+  const marcarLidos = useCallback(async (um?: number) => {
     const agora = new Date().toISOString();
-    setAvisos((lista) => lista.map((a) => ({ ...a, lido_em: a.lido_em ?? agora })));
-    await supabase.from("avisos").update({ lido_em: agora }).is("lido_em", null).eq("usuario_id", usuario).eq("app", app);
+    setAvisos((lista) => lista.map((a) => (um && a.id !== um ? a : { ...a, lido_em: a.lido_em ?? agora })));
+    const todos = supabase.from("avisos").update({ lido_em: agora }).is("lido_em", null).eq("usuario_id", usuario).eq("app", app);
+    await (um ? todos.eq("id", um) : todos);
   }, [usuario, app]);
 
   return { pedidos, acertos, avisos, novos, semConexao, atualizar, marcarLidos };

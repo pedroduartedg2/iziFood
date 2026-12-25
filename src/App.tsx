@@ -1,14 +1,15 @@
 import type { Session } from "@supabase/supabase-js";
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { Carregando, TelaMarca } from "./componentes/Base";
 import { Ir } from "./componentes/Ir";
 import { gravarAbreNoPainel, gravarAcesso, gravarConvite, lerAcesso, lerConvite } from "./lib/aparelho";
 import { enderecoDo, ESTE_APP, NOMES, PAINEL_ANTIGO } from "./lib/apps";
 import { appDoConvite, type Convite, querCriar, textoDoConvite } from "./lib/convite";
+import { acharAviso, doAdmin } from "./lib/destino";
 import { completarConta } from "./lib/entrada";
 import { chamar, supabase } from "./lib/supabase";
-import type { Acesso, Papel, Perfil } from "./lib/tipos";
+import type { Acesso, Aviso, Papel, Perfil } from "./lib/tipos";
 import { criarLoja } from "./lib/unidades";
 import { AbrirApp } from "./telas/AbrirApp";
 import { Admin } from "./telas/Admin";
@@ -106,6 +107,32 @@ export default function App({ admin = false }: { admin?: boolean }) {
     window.scrollTo(0, 0);
   }, []);
 
+  // Quem toca num aviso vai para onde ele se resolve, na unidade certa.
+  const [destino, setDestino] = useState<Aviso | null>(null);
+  const aoChegar = useCallback(() => setDestino(null), []);
+  const irPara = useCallback((aviso: Aviso) => {
+    if (doAdmin(aviso)) return void navegar("/admin", { state: { aviso } });
+    if (aviso.empresa_id) abrir(aviso.empresa_id);
+    setDestino(aviso);
+  }, [abrir, navegar]);
+  // A notificação do celular abre o app com a etiqueta no endereço, ou manda para a janela já aberta.
+  useEffect(() => {
+    const ouvir = (e: MessageEvent) => {
+      if (e.data?.aviso) void navegar(`/painel?aviso=${encodeURIComponent(e.data.aviso)}`, { replace: true });
+    };
+    navigator.serviceWorker?.addEventListener("message", ouvir);
+    return () => navigator.serviceWorker?.removeEventListener("message", ouvir);
+  }, [navegar]);
+  const [busca] = useSearchParams();
+  const tocado = busca.get("aviso");
+  useEffect(() => {
+    if (!tocado || !usuario) return;
+    void acharAviso(tocado).then((aviso) => {
+      void navegar("/painel", { replace: true });
+      if (aviso) irPara(aviso);
+    });
+  }, [tocado, usuario, navegar, irPara]);
+
   if (sessao === undefined || convite === undefined || outroApp) return <Carregando />;
   if (recuperando && sessao) return <NovaSenha aoTerminar={() => setRecuperando(false)} />;
   if (!sessao && !token && !admin && PAINEL_ANTIGO) return <AbrirApp criar={querCriar()} />;
@@ -176,6 +203,9 @@ export default function App({ admin = false }: { admin?: boolean }) {
       acessos={daqui}
       abrir={abrir}
       recarregar={carregar}
+      destino={destino}
+      irPara={irPara}
+      aoChegar={aoChegar}
     />
   );
 }

@@ -22,11 +22,16 @@ self.addEventListener("push", (e) => {
 
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  const destino = e.notification.data?.url ?? "/painel";
+  // Quem fez o pedido vai para a página dele. Quem trabalha vai para o painel, que acha pela etiqueta onde o aviso se resolve.
+  const { tag, data } = e.notification;
+  const pagina = data?.url;
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((janelas) => {
-      const aberta = janelas.find((j) => new URL(j.url).pathname.startsWith(destino));
-      return aberta ? aberta.focus() : self.clients.openWindow(destino);
+      const servem = janelas.filter((j) => (pagina ? [pagina] : ["/painel", "/admin"]).includes(new URL(j.url).pathname));
+      const aberta = servem.find((j) => j.visibilityState === "visible") ?? servem[0];
+      if (!aberta) return self.clients.openWindow(pagina ?? `/painel?aviso=${encodeURIComponent(tag)}`);
+      if (!pagina) aberta.postMessage({ aviso: tag });
+      return aberta.focus();
     }),
   );
 });

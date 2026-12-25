@@ -186,6 +186,7 @@ export interface Pedido {
 
 export interface Aviso {
   id: number;
+  empresa_id: string | null;
   pedido_id: string | null;
   tipo: string;
   titulo: string;

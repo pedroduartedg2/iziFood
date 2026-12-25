@@ -1,14 +1,15 @@
 import { Bike, Briefcase, ChevronRight, KeyRound, Receipt, Store } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { AcertosPendentes } from "../componentes/Acertos";
 import { BotaoAcao, Carregando, Janela, Marca, Vazio } from "../componentes/Base";
 import { Media } from "../componentes/Estrelas";
 import { Ir } from "../componentes/Ir";
+import { mostrarNaTela } from "../lib/destino";
 import { formatarTelefone, linkWhatsApp, quando } from "../lib/formato";
 import { chamar } from "../lib/supabase";
 import { simples } from "../lib/texto";
-import { type Perfil, type Precos, ROTULO_VEICULO } from "../lib/tipos";
+import { type Aviso, type Perfil, type Precos, ROTULO_VEICULO } from "../lib/tipos";
 import { Cobranca, JanelaPreco } from "./AdminCobranca";
 import { Representantes } from "./AdminRepresentantes";
 import { BotaoConta } from "./Conta";
@@ -42,11 +43,17 @@ export function Admin({ usuario }: { usuario: string }) {
   const [documentos, setDocumentos] = useState<Cadastro | null>(null);
   const [senha, setSenha] = useState(false);
   const [aberto, setAberto] = useState("");
+  /** O aviso que trouxe a pessoa até aqui. */
+  const { state } = useLocation();
+  const navegar = useNavigate();
+  const aviso = (state as { aviso?: Aviso } | null)?.aviso;
 
   const carregar = useCallback(async () => {
     try {
-      setLista(await chamar<Cadastro[]>("admin_perfis"));
+      const nova = await chamar<Cadastro[]>("admin_perfis");
+      setLista(nova);
       setErro("");
+      return nova;
     } catch (e) {
       setErro((e as Error).message);
     }
@@ -56,6 +63,23 @@ export function Admin({ usuario }: { usuario: string }) {
     const relogio = setInterval(carregar, 30_000);
     return () => clearInterval(relogio);
   }, [carregar]);
+  useEffect(() => {
+    if (!aviso) return;
+    void navegar("/admin", { replace: true });
+    setBusca("");
+    if (aviso.tipo !== "novo_cadastro") return setAba(aviso.tipo === "acerto" ? "entregador" : "cobranca");
+    void carregar().then((nova) => {
+      const quem = nova?.find((c) => aviso.corpo === `${c.nome}, ${c.cidade} - ${c.uf}`);
+      if (!quem) return;
+      setAba(quem.tipo);
+      // Quem espera aprovação tem cartão no alto da tela. Os outros abrem na janela.
+      if (quem.situacao !== "pendente" || quem.pendencia) return setAberto(quem.id);
+      setTimeout(() => {
+        const cartao = document.getElementById(`cadastro-${quem.id}`);
+        if (cartao) mostrarNaTela(cartao);
+      });
+    });
+  }, [aviso]);
 
   const mudar = (funcao: string, parametros: Record<string, unknown>) => async () => {
     try {
@@ -170,7 +194,7 @@ export function Admin({ usuario }: { usuario: string }) {
               ? (
                 <div className="cartoes">
                   {pendentes.map((c) => (
-                    <article key={c.id} className="cartao">
+                    <article key={c.id} id={`cadastro-${c.id}`} className="cartao">
                       <header>
                         <div>
                           <strong>{c.nome}</strong>

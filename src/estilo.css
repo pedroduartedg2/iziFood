@@ -261,6 +261,10 @@ dialog > .acoes { margin-top: 18px; }
 .recados { position: fixed; z-index: 3; top: calc(8px + env(safe-area-inset-top)); left: 16px; right: 16px; display: grid; justify-items: center; pointer-events: none; }
 .recados button { display: grid; width: min(420px, 100%); padding: 14px 18px; border-radius: var(--raio); background: var(--tinta); color: #fff; text-align: left; box-shadow: 0 8px 28px rgb(31 10 51 / .3); pointer-events: auto; animation: descer .25s ease-out; }
 .recados .falha { background: var(--erro); }
+.recados .abre { position: relative; padding-right: 48px; }
+.recados .abre svg { position: absolute; right: 14px; top: calc(50% - 12px); }
+[id^="pedido-"], [id^="cadastro-"], #acertos { scroll-margin-top: 84px; }
+:is([id^="pedido-"], [id^="cadastro-"], #acertos):focus { outline: none; }
 @keyframes descer { from { translate: 0 -16px; opacity: 0; } }
 
 /* ---------- catálogo ---------- */

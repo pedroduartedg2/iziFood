@@ -1,4 +1,4 @@
-import { Bell, BellRing, Check, ClipboardList, HandCoins, History, Plus, Store, UserRound, Utensils } from "lucide-react";
+import { Bell, BellRing, Check, ChevronRight, ClipboardList, HandCoins, History, Plus, Store, UserRound, Utensils } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useFotosDeQuemPediu } from "../componentes/Avatar";
@@ -10,11 +10,12 @@ import { AppMudou, CartaoInstalar, ConviteInstalar, InstalarParaAvisos } from ".
 import { Ir } from "../componentes/Ir";
 import { SeletorUnidade } from "../componentes/SeletorUnidade";
 import { gravarImpressao, gravarNoBalcao, lerImpressao, lerNoBalcao } from "../lib/aparelho";
+import { mostrarNaTela } from "../lib/destino";
 import { ehHoje, linkMapa, quando, reais } from "../lib/formato";
 import { registrarAparelho, situacaoNotificacao, tocar } from "../lib/notificacoes";
 import type { ContaMp } from "../lib/mercadoPago";
 import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
-import { type Acesso, type Conta, faltaPagar, type Fixo, finalizado, paraDepois, type Pedido, type Plano, ROTULO_PAPEL } from "../lib/tipos";
+import { type Acesso, type Aviso, type Conta, faltaPagar, type Fixo, finalizado, paraDepois, type Pedido, type Plano, ROTULO_PAPEL } from "../lib/tipos";
 import { useCatalogo } from "../lib/useCatalogo";
 import { useDados } from "../lib/useDados";
 import { Balcao, type Cobranca, CobrarPix, Receber } from "./Balcao";
@@ -44,8 +45,12 @@ export function Painel(props: {
   acessos: Acesso[];
   abrir: (id: string) => void;
   recarregar: () => Promise<unknown>;
+  /** O aviso que a pessoa tocou, aqui dentro ou na notificação do celular. */
+  destino: Aviso | null;
+  irPara: (aviso: Aviso) => void;
+  aoChegar: () => void;
 }) {
-  const { usuario, acesso, acessos, abrir, recarregar } = props;
+  const { usuario, acesso, acessos, abrir, recarregar, destino, irPara, aoChegar } = props;
   const { perfil, papel } = acesso;
   const [aba, setAba] = useState<Aba>(() => (lerNoBalcao() ? "balcao" : "pedidos"));
   const [recebendo, setRecebendo] = useState<Pedido | null>(null);
@@ -55,13 +60,16 @@ export function Painel(props: {
   const [criando, setCriando] = useState(false);
   const [confirmacao, setConfirmacao] = useState<Confirmacao | null>(null);
   const [notificacao, setNotificacao] = useState(situacaoNotificacao);
-  const [recado, setRecado] = useState<{ titulo: string; corpo?: string; erro?: boolean } | null>(null);
+  const [recado, setRecado] = useState<{ titulo: string; corpo?: string; erro?: boolean; aviso?: Aviso } | null>(null);
+  /** O que rolar até ficar à vista, assim que aparecer na tela. */
+  const [foco, setFoco] = useState("");
+  const [ajuste, setAjuste] = useState<"fixos" | "equipe" | "mercado-pago" | null>(null);
   const relogio = useRef<number>(undefined);
 
   const mostrar = useCallback((r: NonNullable<typeof recado>) => {
     setRecado(r);
     clearTimeout(relogio.current);
-    relogio.current = window.setTimeout(() => setRecado(null), r.corpo || r.erro ? 5000 : 2000);
+    relogio.current = window.setTimeout(() => setRecado(null), r.aviso ? 8000 : r.corpo || r.erro ? 5000 : 2000);
   }, []);
 
   const catalogo = useCatalogo(perfil);
@@ -96,7 +104,7 @@ export function Painel(props: {
   }, [recarregarFixos, recarregarPlano, recarregarContaMp]);
 
   const { pedidos, acertos, avisos, novos: novosPorUnidade, semConexao, atualizar, marcarLidos } = useDados(usuario, perfil, (aviso) => {
-    mostrar(aviso);
+    mostrar({ titulo: aviso.titulo, corpo: aviso.corpo, aviso });
     if (aviso.tipo === "cadastro") void recarregar();
     if (aviso.tipo === "equipe") void recarregarFixos();
     if (aviso.tipo === "pix") void recarregarContaMp();
@@ -122,6 +130,49 @@ export function Painel(props: {
     }
     await atualizar();
   };
+
+  /** Cada aviso abre onde ele se resolve: o pedido, o acerto, a fatura ou o ajuste. */
+  async function levarAte({ id, tipo, titulo, pedido_id, empresa_id }: Aviso) {
+    setRecado(null);
+    setAvisosAbertos(false);
+    setContaAberta(false);
+    setConfirmacao(null);
+    setEditandoDocumentos(false);
+    setPlanoAberto(false);
+    if (id) void marcarLidos(id);
+    if (pedido_id) {
+      void atualizar();
+      const { data: p, error } = await supabase.from("pedidos").select("status, devolver_centavos, acertado_em").eq("id", pedido_id).maybeSingle();
+      if (!p && !error) {
+        setAba("pedidos");
+        return mostrar({ titulo: tipo === "nova_entrega" ? "Esta entrega já foi para outra pessoa" : "Este pedido não está mais aqui" });
+      }
+      const encerrado = Boolean(p && finalizado(p.status));
+      const acertar = encerrado && Boolean(p!.devolver_centavos) && !p!.acertado_em;
+      setAba(encerrado && !acertar ? "historico" : "pedidos");
+      return setFoco(acertar ? "acertos" : `pedido-${pedido_id}`);
+    }
+    const dono = papel === "dono";
+    const ajustar = tipo === "equipe" && empresa_id ? (titulo.includes("entregador") ? "fixos" : dono ? "equipe" : null)
+      : tipo === "pix" && dono ? "mercado-pago" : null;
+    const faturas = dono && (tipo === "fatura" || tipo === "preco");
+    setAba(ajustar || faturas ? "perfil" : "pedidos");
+    setAjuste(ajustar);
+    setPlanoAberto(faturas);
+    window.scrollTo(0, 0);
+  }
+  useEffect(() => {
+    if (!destino) return;
+    aoChegar();
+    void levarAte(destino);
+  }, [destino]);
+  // Sem lista de dependências: o pedido pode demorar a chegar, e a tela dele também.
+  useEffect(() => {
+    const alvo = foco && document.getElementById(foco);
+    if (!alvo) return;
+    setFoco("");
+    mostrarNaTela(alvo);
+  });
 
   async function ativarNotificacoes() {
     await Notification.requestPermission();
@@ -578,6 +629,7 @@ export function Painel(props: {
           ] as const).map(([valor, nome, Icone]) => (
             <button key={valor} aria-current={atual === valor ? "page" : undefined} onClick={() => {
               setAba(valor);
+              setFoco("");
               if (temBalcao && (valor === "balcao" || valor === "pedidos")) gravarNoBalcao(valor === "balcao");
               window.scrollTo(0, 0);
             }}>
@@ -673,6 +725,8 @@ export function Painel(props: {
                   setImprimeSozinha(ligada);
                 }}
                 imprimir={imprimir}
+                ajuste={ajuste}
+                aoAbrirAjuste={() => setAjuste(null)}
               />
             ) : (
               <section className="cartao">
@@ -735,9 +789,16 @@ export function Painel(props: {
           {avisos.length ? (
             <ul className="linhas">
               {avisos.map((a) => (
-                <li key={a.id} className={a.lido_em ? "linha" : "linha nova"}>
-                  <div><b>{a.titulo}</b><span>{a.corpo}</span></div>
-                  <small>{quando(a.criado_em)}</small>
+                <li key={a.id}>
+                  <button className={a.lido_em ? "linha" : "linha nova"} onClick={() => {
+                    setAvisosAbertos(false);
+                    void marcarLidos();
+                    irPara(a);
+                  }}>
+                    <div><b>{a.titulo}</b><span>{a.corpo}</span></div>
+                    <small>{quando(a.criado_em)}</small>
+                    <ChevronRight aria-hidden />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -775,9 +836,13 @@ export function Painel(props: {
 
       <div className="recados" aria-live="assertive">
         {recado && (
-          <button className={recado.erro ? "falha" : ""} onClick={() => setRecado(null)}>
+          <button className={recado.erro ? "falha" : recado.aviso ? "abre" : ""} onClick={() => {
+            setRecado(null);
+            if (recado.aviso) irPara(recado.aviso);
+          }}>
             <b>{recado.titulo}</b>
             {recado.corpo && <span>{recado.corpo}</span>}
+            {recado.aviso && <ChevronRight aria-label="Abrir" />}
           </button>
         )}
       </div>

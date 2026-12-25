@@ -97,7 +97,7 @@ export function Acertos(props: {
   }
 
   return (
-    <section className="grupo" aria-label="Acerto do dinheiro">
+    <section id="acertos" className="grupo" aria-label="Acerto do dinheiro">
       {empresa && <h2>Dinheiro para receber</h2>}
       <div className="cartoes">
         {agrupar(pedidos, empresa).map((g) => {

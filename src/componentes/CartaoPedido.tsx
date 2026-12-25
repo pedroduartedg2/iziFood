@@ -71,7 +71,7 @@ export function CartaoLoja(props: { pedido: Pedido; online: Online | null; semAp
   const { cliente } = p;
   if (!cliente) return null;
   return (
-    <article className={p.confirmado_em ? "cartao" : "cartao novo"}>
+    <article id={`pedido-${p.id}`} className={p.confirmado_em ? "cartao" : "cartao novo"}>
       <header>
         <div>
           <strong className={`estado ${p.status}`}>{rotuloParaLoja(p)}</strong>
@@ -127,7 +127,7 @@ export function CartaoEntregador({ pedido: p, children }: { pedido: Pedido; chil
   const naColeta = p.status === "aceito" || p.status === "na_loja";
   const indoAoCliente = p.status === "coletado";
   return (
-    <article className="cartao">
+    <article id={`pedido-${p.id}`} className="cartao">
       <header>
         <strong className={`estado ${p.status}`}>
           {p.status === "buscando" ? "Entrega disponível" : p.status === "aceito" ? "Vá até a loja" : p.status === "na_loja" ? "Pegue o pedido" : "Leve ao cliente"}
@@ -179,7 +179,7 @@ export function CartaoEntregador({ pedido: p, children }: { pedido: Pedido; chil
 export function LinhaHistorico({ pedido: p, papel }: { pedido: Pedido; papel: Perfil["tipo"] }) {
   const empresa = papel === "empresa";
   return (
-    <li className="linha">
+    <li id={`pedido-${p.id}`} className="linha">
       <div>
         <b>{empresa ? (p.cliente?.nome ?? p.destino_bairro) : `${p.loja_nome} → ${p.destino_bairro}`}</b>
         <small>
