@@ -24,6 +24,8 @@ insert into lojas (id, slug, categoria, taxa_centavos) select id, 'loja-' || n, 
 insert into produtos (loja_id, nome, categoria, preco_centavos) select id, 'X-Burger ' || n, 'Lanches', 4000 from u;
 reset role;
 update perfis set situacao = 'aprovado';
+create temp table santos as select chave_cidade('Santos', 'SP') as chave;
+grant select on santos to anon;
 set local role authenticated;
 
 select is((select count(*)::int from listar_lojas()), 2, 'loja nova não nasce como demonstração');
@@ -37,7 +39,7 @@ reset role;
 set local role anon;
 select results_eq($$ select slug from listar_lojas() $$, array['loja-1'], 'sai da lista, e a cidade dela também');
 select results_eq($$ select loja_slug from buscar_produtos('burger') $$, array['loja-1'], 'sai da busca');
-select is((select count(*)::int from buscar_produtos('burger', chave_cidade('Santos', 'SP'))), 0, 'mesmo procurando na cidade dela');
+select is((select count(*)::int from buscar_produtos('burger', (select chave from santos))), 0, 'mesmo procurando na cidade dela');
 select is(ver_loja('loja-2') ->> 'nome', 'Loja Modelo', 'o link continua abrindo');
 
 reset role;

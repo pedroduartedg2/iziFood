@@ -101,5 +101,24 @@ begin
   update public.lojas set demonstracao = p_liga where id = p_id;
 end $$;
 
+-- Quem opera não é da equipe da loja. A marca passa pelo gatilho porque só a função acima consegue mudá-la.
+create or replace function privado.limitar_atendente() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  livre text[] := case tg_table_name when 'lojas' then array['aberta', 'demonstracao'] else array['disponivel'] end;
+  empresa uuid := (to_jsonb(new) ->> case tg_table_name when 'lojas' then 'id' else 'loja_id' end)::uuid;
+begin
+  if auth.uid() is null then
+    return new; -- manutenção pelo painel do Supabase
+  end if;
+  if to_jsonb(new) - livre is distinct from to_jsonb(old) - livre then
+    perform privado.exigir_papel(empresa, 'gerente');
+  end if;
+  if to_jsonb(new) -> 'chave_pix' is distinct from to_jsonb(old) -> 'chave_pix' then
+    perform privado.exigir_papel(empresa, 'dono');
+  end if;
+  return new;
+end $$;
+
 revoke execute on function public.admin_perfis, public.admin_demonstracao from public, anon, authenticated;
 grant execute on function public.admin_perfis, public.admin_demonstracao to authenticated;

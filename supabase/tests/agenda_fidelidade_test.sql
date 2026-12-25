@@ -72,7 +72,8 @@ select entrar('0a');
 select lives_ok($$ update lojas set agenda = true, horarios = dia_todo() $$, 'dono liga');
 select entrar('');
 select is(ver_loja('burger') -> 'agenda', 'true', 'quem pede vê que dá para marcar');
-select cmp_ok(jsonb_array_length(horarios_para_marcar('burger')), '>=', 7, 'uma semana de horários');
+-- Depois das 22h30, hoje já não tem horário, e sobram os outros 6 dias.
+select cmp_ok(jsonb_array_length(horarios_para_marcar('burger')), '>=', 6, 'uma semana de horários');
 select throws_ok($$ select pede('11', 5010, '2020-01-01 19:00') $$, 'Esse horário não está mais disponível. Escolha outro.', 'horário que passou não vale');
 select throws_ok($$ select pede('11', 5010, (vaga(3)::timestamp + interval '7 minutes')::text) $$, 'Esse horário não está mais disponível. Escolha outro.', 'horário quebrado também não');
 select lives_ok($$ select pede('11', 5010, vaga(3)) $$, 'marca');
