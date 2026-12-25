@@ -37,6 +37,8 @@ export function Sacola(props: {
   /** Os itens já estão à vista, ao lado do cardápio. */
   direto: boolean;
   aoFechar: () => void;
+  /** Na loja de demonstração, no lugar de enviar o pedido. */
+  aoDemonstrar: () => void;
 }) {
   const { loja, itens, aoFechar } = props;
   const navegar = useNavigate();
@@ -133,6 +135,8 @@ export function Sacola(props: {
     if (troco !== null && troco < total) {
       return setErro(`O troco precisa ser para um valor maior que ${reais(total)}.`);
     }
+    // Nada do que foi digitado na demonstração fica guardado.
+    if (loja.demonstracao) return props.aoDemonstrar();
     const contato = pedeContato ? lerContato(dados) : { nome: cliente.nome!, telefone: cliente.telefone! };
     // Quem vai buscar não digita endereço, e o que já estava guardado continua.
     const destino = retirada ? null

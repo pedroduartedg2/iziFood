@@ -30,8 +30,9 @@ export async function chamar<T = void>(funcao: string, parametros: Record<string
 export type Balde = BaldePublico | "cnh" | "material";
 export type BaldePublico = "produtos" | "pessoas";
 
+/** Com barra na frente é uma foto do próprio site, das lojas de demonstração. */
 export const urlDaFoto = (caminho: string, balde: BaldePublico = "produtos") =>
-  supabase.storage.from(balde).getPublicUrl(caminho).data.publicUrl;
+  caminho.startsWith("/") ? caminho : supabase.storage.from(balde).getPublicUrl(caminho).data.publicUrl;
 
 export function mensagemDeErro(erro: { message: string; code?: string }) {
   if (/fetch|network/i.test(erro.message)) return "Sem conexão. Confira sua internet e tente de novo.";

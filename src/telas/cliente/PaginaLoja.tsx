@@ -1,24 +1,27 @@
-import { ArrowLeft, Gift, ShoppingBag } from "lucide-react";
+import { Gift, Search, ShoppingBag, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { Carregando, Rodape, TelaMarca, Vazio } from "../../componentes/Base";
 import { EscolherProduto } from "../../componentes/EscolherProduto";
-import { Media } from "../../componentes/Estrelas";
 import { Foto } from "../../componentes/Foto";
 import { ConviteInstalar } from "../../componentes/Instalar";
 import { gravarPremio, gravarSacola, type ItemSacola, lembrarSacola, lerSacola } from "../../lib/aparelho";
 import { useSessao } from "../../lib/conta";
 import { useTema } from "../../lib/cores";
+import { cardapioDaDemo } from "../../lib/demonstracao";
 import { reais } from "../../lib/formato";
-import { comPartes, daParaMontar, ondeEntrega, precoDoItem, somarItem, taxasDe } from "../../lib/preco";
+import { comPartes, daParaMontar, precoDoItem, somarItem } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
+import { acha } from "../../lib/texto";
 import { type Acompanhamento, type Cardapio, finalizado, type MeuPedido } from "../../lib/tipos";
 import { useLargo } from "../../lib/useLargo";
 import { usePedidos } from "../../lib/usePedidos";
 import { BarraSacola } from "./BarraSacola";
 import { CartaoFeito, EmAndamento, paraRepetir } from "./PedidosFeitos";
+import { PedidoDeDemonstracao } from "./PedidoDeDemonstracao";
 import { ItensDaSacola, Sacola } from "./Sacola";
 import { idDaSecao, Secoes } from "./Secoes";
+import { TopoLoja } from "./TopoLoja";
 
 type ProdutoDaLoja = Cardapio["produtos"][number];
 
@@ -35,21 +38,6 @@ function textoCartao({ selo, pedidos, porcento, premio }: NonNullable<Acompanham
   return `Cartão fidelidade: ${selo} de ${pedidos}. ${falta === 1 ? "Falta 1 pedido" : `Faltam ${falta} pedidos`} para ganhar ${porcento}% de desconto.`;
 }
 
-function textoEntrega(loja: Cardapio) {
-  const taxas = ondeEntrega(loja).flatMap(taxasDe);
-  const menor = Math.min(...taxas);
-  if (menor !== Math.max(...taxas)) return menor ? `Entrega a partir de ${reais(menor)}` : "Entrega grátis em alguns lugares";
-  return menor ? `Entrega ${reais(menor)}` : "Entrega grátis";
-}
-
-/** "Entrega em Tombos, Carangola e Faria Lemos". Com muitas, só diz quantas. */
-function textoCidades(loja: Cardapio) {
-  const nomes = ondeEntrega(loja).map((c) => c.cidade);
-  return nomes.length > 4
-    ? `Entrega em ${nomes[0]} e mais ${nomes.length - 1} cidades`
-    : `Entrega em ${new Intl.ListFormat("pt-BR").format(nomes)}`;
-}
-
 const SAIU = "Alguns itens saíram do cardápio ou mudaram. Confira sua sacola.";
 const aindaTem = (loja: Cardapio, itens: ItemSacola[]) => {
   const produtos = new Map(loja.produtos.map((p) => [p.id, p]));
@@ -61,7 +49,13 @@ export function PaginaLoja() {
   return <Conteudo key={slug} slug={slug} />;
 }
 
-function Conteudo({ slug }: { slug: string }) {
+/** Uma loja de exemplo, para mostrar a quem ainda não tem a sua. */
+export function PaginaDemo() {
+  const { tipo = "" } = useParams();
+  return <Conteudo key={tipo} slug={`demo/${tipo}`} demo={tipo} />;
+}
+
+function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
   // Quem chega pelo link da loja vê só a loja. O caminho para as outras é de quem veio da lista.
   const lugar = useLocation();
   const navegar = useNavigate();
@@ -77,6 +71,9 @@ function Conteudo({ slug }: { slug: string }) {
   const [itens, setItens] = useState<ItemSacola[]>(() => lerSacola(slug));
   const [escolhido, setEscolhido] = useState<ProdutoDaLoja | null>(null);
   const [sacolaAberta, setSacolaAberta] = useState(false);
+  const [demonstrado, setDemonstrado] = useState(false);
+  const [busca, setBusca] = useState("");
+  const fixo = useRef<HTMLDivElement>(null);
   const largo = useLargo();
 
   const mudarItens = useCallback((novos: ItemSacola[]) => {
@@ -87,7 +84,7 @@ function Conteudo({ slug }: { slug: string }) {
   const carregar = useCallback(async () => {
     setErro("");
     try {
-      const nova = await chamar<Cardapio | null>("ver_loja", { p_slug: slug });
+      const nova = demo === undefined ? await chamar<Cardapio | null>("ver_loja", { p_slug: slug }) : cardapioDaDemo(demo);
       if (nova) nova.produtos = comPartes(nova.produtos).filter(daParaMontar);
       setLoja(nova);
       if (nova) {
@@ -100,7 +97,7 @@ function Conteudo({ slug }: { slug: string }) {
     } catch (e) {
       setErro((e as Error).message);
     }
-  }, [slug, mudarItens]);
+  }, [slug, demo, mudarItens]);
   useEffect(() => void carregar(), [carregar]);
 
   // Abre direto no item achado ou na sacola refeita, só na chegada.
@@ -139,8 +136,8 @@ function Conteudo({ slug }: { slug: string }) {
   // Para a sacola continuar à vista nas outras telas.
   const { nome, logo = null } = loja ?? {};
   useEffect(() => {
-    if (nome) lembrarSacola({ slug, nome, logo, quantidade, subtotal });
-  }, [slug, nome, logo, quantidade, subtotal]);
+    if (nome && demo === undefined) lembrarSacola({ slug, nome, logo, quantidade, subtotal });
+  }, [slug, demo, nome, logo, quantidade, subtotal]);
 
   if (loja === undefined) {
     return erro
@@ -159,6 +156,16 @@ function Conteudo({ slug }: { slug: string }) {
 
   const doCartao = cartao ? textoCartao(cartao) : "";
   const secoes = [...new Set(loja.produtos.map((p) => p.categoria))];
+  const buscando = busca.trim() !== "";
+  const achados = buscando ? loja.produtos.filter((p) => acha(busca, `${p.nome} ${p.descricao ?? ""} ${p.categoria}`)) : [];
+
+  function buscar(texto: string) {
+    setBusca(texto);
+    // A lista muda de tamanho: os resultados começam logo abaixo da barra, e não no meio da rolagem.
+    const barra = fixo.current!;
+    const inicio = (barra.nextElementSibling as HTMLElement).offsetTop - barra.offsetHeight;
+    if (window.scrollY > inicio) window.scrollTo({ top: inicio, behavior: "instant" });
+  }
 
   function adicionar(novo: ItemSacola) {
     mudarItens(somarItem(itens, novo));
@@ -173,60 +180,67 @@ function Conteudo({ slug }: { slug: string }) {
     if (!largo) setSacolaAberta(true);
   }
 
+  const lista = (produtos: ProdutoDaLoja[]) => (
+    <ul className="linhas grade">
+      {produtos.map((p) => {
+        const naSacola = itens.filter((x) => x.produto_id === p.id).reduce((n, x) => n + x.quantidade, 0);
+        return (
+          <li key={p.id}>
+            <button className="linha produto" onClick={() => setEscolhido(p)}>
+              <div>
+                <b>{p.nome}</b>
+                {p.descricao && <span>{p.descricao}</span>}
+                <strong>
+                  {p.tamanhos.length > 1 && <small>a partir de </small>}{reais(p.preco_centavos)}
+                  {naSacola > 0 && <em>{naSacola} na sacola</em>}
+                </strong>
+              </div>
+              {p.foto && <Foto caminho={p.foto} />}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
   return (
     <div className="painel">
-      <header className="capa">
-        <div>
-          {veioDaLista && <Link to="/" className="icone" aria-label="Todas as lojas"><ArrowLeft /></Link>}
-          <div className="nome-loja">
-            {loja.logo && <Foto caminho={loja.logo} />}
-            <h1>{loja.nome}</h1>
-          </div>
-          {loja.descricao && <p>{loja.descricao}</p>}
-          {loja.avaliacao && <p><Media nota={loja.avaliacao.media} total={loja.avaliacao.total} /></p>}
-          <p>{textoEntrega(loja)}{loja.retirada && " ou retirada na loja"}{loja.minimo_centavos > 0 && `, pedido mínimo ${reais(loja.minimo_centavos)}`}</p>
-          {loja.cidades.length > 0 && <p>{textoCidades(loja)}</p>}
+      <TopoLoja loja={loja} voltar={veioDaLista && demo === undefined ? "/" : null} />
+      <div ref={fixo} className="fixo">
+        <div className="procurar" role="search">
+          <Search aria-hidden />
+          <input type="search" enterKeyHint="search" autoComplete="off" aria-label={`Buscar em ${loja.nome}`} placeholder={`Buscar em ${loja.nome}`}
+            value={busca} onChange={(e) => buscar(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+          {busca && <button className="icone" aria-label="Limpar" onClick={() => buscar("")}><X /></button>}
         </div>
-      </header>
-      {secoes.length > 1 && <Secoes nomes={secoes} />}
-      <main className="cardapio">
+        {secoes.length > 1 && !buscando && <Secoes nomes={secoes} />}
+      </div>
+      <main className={`cardapio ${buscando ? "buscando" : ""}`}>
         <div className="grupo">
+          {demo !== undefined && !buscando && <p className="faixa">Loja de demonstração. Os preços, as notas e os tempos são de exemplo. Peça à vontade: nada é enviado.</p>}
           {!loja.aberta && <p className="faixa">{textoFechada(loja)}</p>}
           {aviso && <p className="faixa" role="status">{aviso}</p>}
-          {andando.length > 0 && <EmAndamento pedidos={andando} />}
-          {feitos.length > 0 && (
+          {!buscando && andando.length > 0 && <EmAndamento pedidos={andando} />}
+          {!buscando && feitos.length > 0 && (
             <section className="grupo">
               <h2>Seus últimos pedidos aqui</h2>
               <div className="faixa-rola">{feitos.map((p) => <CartaoFeito key={p.token} semLoja pedido={p} aoRepetir={repetir} />)}</div>
             </section>
           )}
-          {doCartao ? <p className="faixa"><Gift aria-hidden /> <span>{doCartao}</span></p> : loja.fidelidade && (
-            <p className="faixa"><Gift aria-hidden /> <span>A cada {loja.fidelidade.pedidos} pedidos, você ganha {loja.fidelidade.porcento}% de desconto no próximo.</span></p>
-          )}
+          {!buscando && doCartao && <p className="faixa"><Gift aria-hidden /> <span>{doCartao}</span></p>}
           {!loja.produtos.length && <Vazio titulo="Cardápio em preparo">Volte daqui a pouco.</Vazio>}
-          {secoes.map((c, i) => (
+          {buscando && (
+            <section className="grupo" aria-live="polite">
+              {achados.length
+                ? <><h2>{achados.length === 1 ? "1 item" : `${achados.length} itens`} para "{busca.trim()}"</h2>{lista(achados)}</>
+                : <Vazio titulo={`Nada com "${busca.trim()}"`}>Tente outra palavra ou veja o cardápio todo.
+                  <button className="botao secundario" onClick={() => buscar("")}>Ver tudo</button></Vazio>}
+            </section>
+          )}
+          {!buscando && secoes.map((c, i) => (
             <section key={c} id={idDaSecao(i)} className="grupo" tabIndex={-1}>
               <h2>{c}</h2>
-              <ul className="linhas grade">
-                {loja.produtos.filter((p) => p.categoria === c).map((p) => {
-                  const naSacola = itens.filter((x) => x.produto_id === p.id).reduce((n, x) => n + x.quantidade, 0);
-                  return (
-                    <li key={p.id}>
-                      <button className="linha produto" onClick={() => setEscolhido(p)}>
-                        <div>
-                          <b>{p.nome}</b>
-                          {p.descricao && <span>{p.descricao}</span>}
-                          <strong>
-                            {p.tamanhos.length > 1 && <small>a partir de </small>}{reais(p.preco_centavos)}
-                            {naSacola > 0 && <em>{naSacola} na sacola</em>}
-                          </strong>
-                        </div>
-                        {p.foto && <Foto caminho={p.foto} />}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+              {lista(loja.produtos.filter((p) => p.categoria === c))}
             </section>
           ))}
         </div>
@@ -248,15 +262,17 @@ function Conteudo({ slug }: { slug: string }) {
           </button>
         </div>
       )}
-      {veioDaLista && !quantidade && <BarraSacola menos={slug} />}
-      {veioDaLista && !quantidade && <ConviteInstalar para="cliente" />}
+      {veioDaLista && demo === undefined && !quantidade && <BarraSacola menos={slug} />}
+      {veioDaLista && demo === undefined && !quantidade && <ConviteInstalar para="cliente" />}
       {escolhido && (
         <EscolherProduto produto={escolhido} aviso={loja.aberta ? undefined : textoFechada(loja)} bloqueado={!podePedir(loja)}
           aoFechar={() => setEscolhido(null)} aoAdicionar={adicionar} />
       )}
       {sacolaAberta && (
-        <Sacola loja={loja} itens={itens} mudarItens={mudarItens} recarregar={carregar} direto={largo} aoFechar={() => setSacolaAberta(false)} />
+        <Sacola loja={loja} itens={itens} mudarItens={mudarItens} recarregar={carregar} direto={largo} aoFechar={() => setSacolaAberta(false)}
+          aoDemonstrar={() => { mudarItens([]); setSacolaAberta(false); setDemonstrado(true); }} />
       )}
+      {demonstrado && <PedidoDeDemonstracao aoFechar={() => setDemonstrado(false)} />}
     </div>
   );
 }

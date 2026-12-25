@@ -15,7 +15,7 @@ import "./lib/teclado";
 import { Acompanhar } from "./telas/cliente/Acompanhar";
 import { AreaDoCliente } from "./telas/cliente/AreaDoCliente";
 import { Inicio } from "./telas/cliente/Inicio";
-import { PaginaLoja } from "./telas/cliente/PaginaLoja";
+import { PaginaDemo, PaginaLoja } from "./telas/cliente/PaginaLoja";
 import { Pedidos } from "./telas/cliente/Pedidos";
 
 // O cliente que só quer pedir não baixa o painel da loja.
@@ -66,6 +66,7 @@ const doCliente = (
     </Route>
     <Route path="/:slug" element={<PaginaLoja />} />
     <Route path="/loja/:slug" element={<PaginaLoja />} />
+    <Route path="/demo/:tipo" element={<PaginaDemo />} />
     <Route path="/pedido/:token" element={<Acompanhar />} />
     <Route path="/sobre" element={<Sobre />} />
     <Route path="/apresentar" element={<Apresentar />} />

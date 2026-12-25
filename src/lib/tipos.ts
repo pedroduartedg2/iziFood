@@ -336,6 +336,12 @@ export type MediaPublica = { media: number; total: number } | null;
 export interface Cardapio extends Omit<Loja, "id" | "chave_pix" | "fidelidade_pedidos" | "fidelidade_porcento"> {
   fidelidade: { pedidos: number; porcento: number } | null;
   avaliacao: MediaPublica;
+  /** Quantas de 5, 4, 3, 2 e 1 estrela. null com menos de 5 notas. */
+  notas?: number[] | null;
+  /** Em quantos minutos os últimos pedidos chegaram. null com menos de 5 entregas. */
+  tempo?: { de: number; ate: number } | null;
+  /** Loja de exemplo, em /demo: nada é enviado. */
+  demonstracao?: boolean;
   aceita_pix: boolean;
   /** Cartão de crédito no app. */
   aceita_credito: boolean;

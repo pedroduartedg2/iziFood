@@ -20,7 +20,7 @@ function secaoNaTela(total: number, topo: number) {
   return atual;
 }
 
-/** As seções do cardápio, presas no topo. Acompanham a rolagem e levam até a seção tocada. */
+/** As seções do cardápio, presas no topo junto com a busca. Acompanham a rolagem e levam até a seção tocada. */
 export function Secoes({ nomes }: { nomes: string[] }) {
   const barra = useRef<HTMLElement>(null);
   const [ativa, setAtiva] = useState(0);
@@ -32,7 +32,7 @@ export function Secoes({ nomes }: { nomes: string[] }) {
     let quadro = 0;
     const conferir = () => {
       quadro = 0;
-      if (!tocada.current) setAtiva(secaoNaTela(total, barra.current!.offsetHeight + 24));
+      if (!tocada.current) setAtiva(secaoNaTela(total, (barra.current!.parentElement!).offsetHeight + 24));
     };
     const aoRolar = () => void (quadro ||= requestAnimationFrame(conferir));
     const soltar = () => void (tocada.current = false);

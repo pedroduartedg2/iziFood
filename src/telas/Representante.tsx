@@ -3,8 +3,10 @@ import { Bike, Calculator, Download, FileText, MessageCircle, Play, Send, Store,
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { BotaoAcao, Carregando, Marca, TelaMarca, Vazio } from "../componentes/Base";
+import { Foto } from "../componentes/Foto";
 import { CartaoInstalar } from "../componentes/Instalar";
 import { enderecoDo, ESTE_APP } from "../lib/apps";
+import { DEMOS, linkDaDemo, logoDaDemo, TIPOS_DEMO } from "../lib/demonstracao";
 import { completarConta } from "../lib/entrada";
 import { type Area, baixarMaterial, linkDoMaterial, type Material } from "../lib/material";
 import { chamar, supabase } from "../lib/supabase";
@@ -16,7 +18,7 @@ const LINKS = [
   { Icone: Calculator, nome: "Simulador", para: "Mande depois da visita, para a loja fazer a conta", link: `${enderecoDo("cliente")}/sobre#simular`, texto: "Veja quanto o iziFood custa para a sua loja" },
   { Icone: Store, nome: "Cadastrar loja", para: "Abra no celular do dono e crie a conta junto", link: `${enderecoDo("loja")}/?criar=loja`, texto: "Cadastre sua loja no iziFood" },
   { Icone: Bike, nome: "Cadastrar entregador", para: "De moto ou carro, precisa da CNH digital em PDF", link: `${enderecoDo("entregador")}/?criar=entregador`, texto: "Cadastre-se para fazer entregas com o iziFood" },
-  { Icone: UtensilsCrossed, nome: "Loja de demonstração", para: "Para ver o cardápio como o cliente vê", link: `${enderecoDo("cliente")}/izi-burger`, texto: "Veja como fica o cardápio de uma loja no iziFood" },
+  { Icone: UtensilsCrossed, nome: "Loja para testar de verdade", para: "O pedido chega no painel, do começo ao fim", link: `${enderecoDo("cliente")}/izi-burger`, texto: "Veja como fica o cardápio de uma loja no iziFood" },
 ];
 
 /** No celular o PDF vai direto para o WhatsApp. No computador, baixa. */
@@ -101,6 +103,17 @@ function Dentro({ area }: { area: Area }) {
           <p>Coloque o nome, o logo e a cor dela, e apresente como se já estivesse pronta.</p>
           <Link className="botao principal" to="/apresentar"><Play /> Preparar visita</Link>
         </section>
+        <h2>Cardápios de demonstração</h2>
+        <p>Um para cada tipo de negócio. Dá para escolher, montar a sacola e ver como o pedido andaria. Nada é enviado.</p>
+        <ul className="demos">
+          {TIPOS_DEMO.map((tipo) => (
+            <li key={tipo}>
+              <a href={linkDaDemo(tipo)} target="_blank" rel="noreferrer"><Foto caminho={logoDaDemo(tipo)} />{DEMOS[tipo].tipo}</a>
+              <a className="botao texto" href={`https://wa.me/?text=${encodeURIComponent(`Veja como fica o seu cardápio no iziFood: ${linkDaDemo(tipo)}`)}`}
+                target="_blank" rel="noreferrer" aria-label={`Enviar ${DEMOS[tipo].tipo} pelo WhatsApp`}><MessageCircle aria-hidden /> Enviar</a>
+            </li>
+          ))}
+        </ul>
         <h2>Documentos</h2>
         {area.materiais.length
           ? <ul className="linhas">{area.materiais.map((m) => <Documento key={m.id} material={m} />)}</ul>
