@@ -17,6 +17,7 @@ import { useLargo } from "../../lib/useLargo";
 import { usePedidos } from "../../lib/usePedidos";
 import { CartaoFeito, EmAndamento, paraRepetir } from "./PedidosFeitos";
 import { ItensDaSacola, Sacola } from "./Sacola";
+import { idDaSecao, Secoes } from "./Secoes";
 
 type ProdutoDaLoja = Cardapio["produtos"][number];
 
@@ -180,11 +181,7 @@ function Conteudo({ slug }: { slug: string }) {
           {loja.cidades.length > 0 && <p>{textoCidades(loja)}</p>}
         </div>
       </header>
-      {secoes.length > 1 && (
-        <nav className="secoes" aria-label="Seções do cardápio">
-          {secoes.map((c, i) => <a key={c} href={`#secao-${i}`}>{c}</a>)}
-        </nav>
-      )}
+      {secoes.length > 1 && <Secoes nomes={secoes} />}
       <main className="cardapio">
         <div className="grupo">
           {!loja.aberta && <p className="faixa">{textoFechada(loja)}</p>}
@@ -201,7 +198,7 @@ function Conteudo({ slug }: { slug: string }) {
           )}
           {!loja.produtos.length && <Vazio titulo="Cardápio em preparo">Volte daqui a pouco.</Vazio>}
           {secoes.map((c, i) => (
-            <section key={c} id={`secao-${i}`} className="grupo">
+            <section key={c} id={idDaSecao(i)} className="grupo" tabIndex={-1}>
               <h2>{c}</h2>
               <ul className="linhas grade">
                 {loja.produtos.filter((p) => p.categoria === c).map((p) => {
