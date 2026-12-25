@@ -189,7 +189,7 @@ export function Privacidade() {
             <li><b>De quem pede:</b> nome, celular, endereço, itens, observações, valor, forma de pagamento, cupom usado e, se quiser, as notas da loja e da entrega e o comentário. Se a loja tiver cartão fidelidade, contamos seus pedidos nela pelo celular. Se você criar uma conta, também o e-mail, a senha e quais pedidos são dela. Se entrar com o Google, o Facebook ou a Apple, recebemos deles seu nome, seu e-mail e o endereço da sua foto, e nunca a sua senha.</li>
             <li><b>De quem cuida de uma loja:</b> e-mail, senha, nome, telefone e endereço da loja, cardápio, fotos, chave Pix, faturas e, se ligar o Mercado Pago, o número da conta e a autorização de acesso.</li>
             <li><b>De quem entrega:</b> e-mail, senha, nome, celular, cidade, veículo, placa, CNH digital (o arquivo, com os dados e a foto que estão nela), categoria e validade, contato de emergência, se está online, as entregas feitas, as notas recebidas e os acertos em dinheiro com as lojas. Se quiser, também o CNPJ do MEI e o seguro.</li>
-            <li><b>Se quiser:</b> sua foto, para aparecer na sua conta e, se você entrega, para quem pediu ver quem está levando.</li>
+            <li><b>Se quiser:</b> sua foto, para aparecer na sua conta, para a loja saber quem pediu e, se você entrega, para quem pediu ver quem está levando.</li>
             <li><b>Do aparelho:</b> endereço IP e tipo de navegador, nos registros de segurança dos servidores. Pelo endereço IP descobrimos a cidade aproximada, para já mostrar as lojas de perto. Ela não fica guardada. Se você permitir, usamos também a localização do aparelho para acertar a cidade: a conta é feita nele, e a localização não é enviada para nós. Se você ativar os avisos, também o código que permite enviar a notificação.</li>
           </ul>
         )],
@@ -208,7 +208,7 @@ export function Privacidade() {
         )],
         ["Quem vê o quê", (
           <ul>
-            <li><b>A loja</b> vê os dados do pedido que você fez nela, com as notas e o comentário, e o nome, celular, veículo, placa e média das notas de quem entrega.</li>
+            <li><b>A loja</b> vê os dados do pedido que você fez nela, com as notas e o comentário, e o nome, celular, veículo, placa e média das notas de quem entrega. Se você pediu com a sua conta e tem foto, a loja vê a foto enquanto o pedido está em andamento.</li>
             <li><b>Sua equipe</b> vê seu nome e sua foto. Quem é entregador fixo de uma loja aparece para a equipe dela. A foto abre para quem tiver o endereço dela, e você pode tirar quando quiser.</li>
             <li><b>Só quem opera o iziFood</b> vê a CNH, o contato de emergência, o MEI e o seguro de quem entrega. As lojas não veem.</li>
             <li><b>O entregador</b> vê só o bairro, e a cidade quando é outra, antes de aceitar. Depois de aceitar, vê seu nome, celular, endereço e os detalhes do pedido. Quando a entrega termina, o app deixa de mostrar esses dados a ele.</li>

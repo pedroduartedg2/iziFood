@@ -67,11 +67,14 @@ select {
   appearance: none; padding-right: 38px; text-overflow: ellipsis;
   background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f4a73' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 18px;
 }
+/* No iPhone, o campo de data do sistema tem largura própria e empurra a tela para o lado. */
+input:is([type="date"], [type="time"]) { -webkit-appearance: none; appearance: none; max-width: 100%; }
+input::-webkit-date-and-time-value { margin: 0; min-height: 1.4em; text-align: inherit; }
 input::placeholder { color: #7d6a8f; }
-.lado-a-lado { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
-.lado-a-lado.junto { grid-template-columns: 1fr 1fr; }
-.lado-a-lado.cidade { grid-template-columns: 92px 1fr; }
-.lado-a-lado.rua { grid-template-columns: 1fr 104px; }
+.lado-a-lado { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 12px; }
+.lado-a-lado.junto { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lado-a-lado.cidade { grid-template-columns: 92px minmax(0, 1fr); }
+.lado-a-lado.rua { grid-template-columns: minmax(0, 1fr) 104px; }
 .erro { color: var(--erro); font-weight: 600; }
 .recado { color: var(--verde); font-weight: 600; }
 .acoes { display: grid; gap: 6px; }
@@ -219,7 +222,7 @@ section.cartao { width: 100%; max-width: 480px; margin: auto; }
 .nova { background: var(--lilas); }
 
 
-dialog { width: min(560px, 100%); max-width: none; max-height: 92dvh; margin: auto; padding: 0 20px 20px; border: 0; border-radius: 20px; color: inherit; }
+dialog { width: min(560px, 100%); max-width: none; max-height: 92dvh; margin: auto; padding: 0 20px 20px; overflow: hidden auto; border: 0; border-radius: 20px; color: inherit; }
 dialog.espacada[open] { display: grid; gap: 14px; align-content: start; }
 dialog.espacada > header { margin-bottom: 0; }
 dialog::backdrop { background: color-mix(in srgb, var(--tinta, #1f0a33) 60%, transparent); }
@@ -315,7 +318,7 @@ button.linha { width: 100%; text-align: left; align-items: center; }
 .escolher > .foto { width: 100%; height: min(300px, 40dvh); }
 .escolher label span { font-size: .87rem; font-weight: 600; }
 .adicionar { display: flex; gap: 12px; }
-.adicionar .botao { flex: 1; }
+.adicionar .botao { flex: 1; min-width: 0; padding-inline: 10px; }
 .quantidade { display: flex; align-items: center; border: 1.5px solid var(--linha); border-radius: 999px; }
 .quantidade b { min-width: 20px; text-align: center; font-variant-numeric: tabular-nums; }
 .quantidade .icone:disabled { cursor: default; opacity: .35; }
@@ -469,6 +472,7 @@ input[type="checkbox"], input[type="radio"] { width: 22px; min-height: 0; height
 .titulo-acao { display: flex; align-items: center; justify-content: space-between; }
 button.linha > div, a.linha > div { flex: 1; }
 .pessoa { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 14px; border-top: 1px solid var(--linha); }
+.pessoa > div:not([class]) { flex: 1; }
 .pessoa div { display: grid; min-width: 0; }
 .pessoa div span { font-size: .88rem; color: var(--cinza); }
 .pessoa.entregador { padding: 8px 4px 8px 14px; border: 0; }
@@ -657,7 +661,6 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
     position: fixed; inset: auto 0 0; z-index: 2; justify-content: space-around; background: #fff;
     border-top: 1px solid var(--linha); padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
   }
-  .topo nav :is(button, a) { flex: 1; }
   /* Acima da barra de navegação, onde ela existe. */
   .painel:has(> .topo nav) .convite-instalar { bottom: calc(78px + env(safe-area-inset-bottom)); }
   .rodape { flex-direction: column; }
@@ -672,6 +675,10 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
   .conta b { display: none; }
   .topo nav :is(button, a) { flex-direction: column; gap: 2px; padding: 8px; min-width: 66px; font-size: .76rem; }
   .topo nav em { position: absolute; top: 3px; right: calc(50% - 26px); }
+}
+@media (max-width: 640px) {
+  /* As abas dividem a largura: com largura mínima, a última saía da tela nos celulares estreitos. */
+  .topo nav :is(button, a) { flex: 1 1 0; min-width: 0; padding: 8px 2px; }
 }
 /* ---------- blocos que mudam de forma no computador ---------- */
 .comando { display: grid; gap: 14px; }

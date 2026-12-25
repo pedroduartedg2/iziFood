@@ -1,6 +1,7 @@
 import { Clock, MapPin, MessageCircle, Phone, Printer, Star, Store } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatarTelefone, haQuanto, linkMapa, linkWhatsApp, marcado, quando, reais } from "../lib/formato";
+import { Avatar } from "./Avatar";
 import { Media } from "./Estrelas";
 import { type Pedido, type Perfil, ROTULO_STATUS, ROTULO_VEICULO, rotuloParaLoja } from "../lib/tipos";
 
@@ -65,7 +66,7 @@ function quemFoiChamado({ so_fixos }: Pedido, { fixos, todos }: Online, semApp: 
 }
 
 /** O que a loja precisa saber: o que preparar, para quem e quem está levando. */
-export function CartaoLoja(props: { pedido: Pedido; online: Online | null; semApp: boolean; pixAutomatico: boolean; aoImprimir: () => void; children: ReactNode }) {
+export function CartaoLoja(props: { pedido: Pedido; online: Online | null; semApp: boolean; foto?: string; pixAutomatico: boolean; aoImprimir: () => void; children: ReactNode }) {
   const { pedido: p, online, children } = props;
   const { cliente } = p;
   if (!cliente) return null;
@@ -92,6 +93,7 @@ export function CartaoLoja(props: { pedido: Pedido; online: Online | null; semAp
         ? <p className={p.pix_informado_em && !p.pix_confirmado_em ? "cobranca cobrar" : "cobranca"}>{situacaoNoApp(p, props.pixAutomatico)}</p>
         : <Cobranca pedido={p} />}
       <div className="pessoa">
+        {p.origem !== "balcao" && <Avatar medio nome={cliente.nome} foto={props.foto} />}
         <div>
           <b>{cliente.nome}</b>
           <span>{p.origem === "balcao" ? "Pediu no balcão" : p.retirada ? "Vai buscar no balcão" : cliente.endereco}{cliente.complemento && ` (${cliente.complemento})`}</span>

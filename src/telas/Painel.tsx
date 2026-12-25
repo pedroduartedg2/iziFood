@@ -1,6 +1,7 @@
 import { Bell, BellRing, Check, ClipboardList, HandCoins, History, Plus, Store, UserRound, Utensils } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { useFotosDeQuemPediu } from "../componentes/Avatar";
 import { BotaoAcao, Carregando, Janela, Marca, Vazio, LinksLegais } from "../componentes/Base";
 import { Acertos } from "../componentes/Acertos";
 import { Comanda, marcarImpressos, useImpressao, useImpressaoAutomatica } from "../componentes/Comanda";
@@ -146,6 +147,7 @@ export function Painel(props: {
   const ativos = (pedidos ?? [])
     .filter((p) => !finalizado(p.status))
     .sort((a, b) => Number(Boolean(a.confirmado_em)) - Number(Boolean(b.confirmado_em)));
+  const fotos = useFotosDeQuemPediu(empresa ? ativos.filter((p) => p.origem === "catalogo").map((p) => p.id) : []);
   const marcados = ativos.filter(paraDepois).sort((a, b) => a.agendado_para!.localeCompare(b.agendado_para!));
   const novos = Object.values(novosPorUnidade).reduce((soma, n) => soma + n, 0);
   const aguardando = empresa ? (novosPorUnidade[perfil.id] ?? 0) : 0;
@@ -385,7 +387,7 @@ export function Painel(props: {
     <div className="cartoes">
       {itens.map((p) =>
         empresa
-          ? <CartaoLoja key={p.id} pedido={p} online={online} semApp={Boolean(catalogo.loja?.entrega_propria)} pixAutomatico={Boolean(contaMp)} aoImprimir={() => imprimir(p)}>{acoesLoja(p)}</CartaoLoja>
+          ? <CartaoLoja key={p.id} pedido={p} online={online} semApp={Boolean(catalogo.loja?.entrega_propria)} foto={fotos[p.id]} pixAutomatico={Boolean(contaMp)} aoImprimir={() => imprimir(p)}>{acoesLoja(p)}</CartaoLoja>
           : <CartaoEntregador key={p.id} pedido={p}>{acoesEntregador(p)}</CartaoEntregador>,
       )}
     </div>
