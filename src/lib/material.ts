@@ -1,7 +1,8 @@
+import type { Local } from "./cidadeDemo";
 import { chamar, supabase } from "./supabase";
 
 export interface Material { id: string; titulo: string; arquivo: string }
-export interface Area { nome: string | null; materiais: Material[] }
+export interface Area { nome: string | null; cidades: Local[]; materiais: Material[] }
 
 const balde = () => supabase.storage.from("material");
 

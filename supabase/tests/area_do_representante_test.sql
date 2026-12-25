@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(24);
+select plan(33);
 
 create function entrar(id text) returns void language sql as $$
   select set_config('request.jwt.claims',
@@ -29,8 +29,17 @@ select entrar('0a');
 select lives_ok($$ select admin_liberar_representante(' 0B@Teste.dev ', ' Bia Dias ') $$, 'libera pelo e-mail');
 select lives_ok($$ select admin_liberar_representante('0d@teste.dev', 'Davi') $$, 'libera antes de a conta existir');
 select throws_ok($$ select admin_liberar_representante('sem-arroba', 'Bia') $$, '23514', null, 'e-mail inválido não entra');
-select is(admin_representantes() -> 0, '{"nome": "Bia Dias", "email": "0b@teste.dev", "tem_conta": true}', 'mostra quem já tem conta');
+select is(admin_representantes() -> 0, '{"nome": "Bia Dias", "email": "0b@teste.dev", "cidades": [], "tem_conta": true}', 'mostra quem já tem conta');
 select is(admin_representantes() -> 1 ->> 'tem_conta', 'false', 'e quem ainda não tem');
+select lives_ok($$ select admin_liberar_representante('0b@teste.dev', 'Bia Dias', '[{"cidade": " Tombos ", "uf": "MG", "x": 1}, {"cidade": "Tombos", "uf": "MG"}]') $$, 'coloca as cidades');
+select is(admin_representantes() #> '{0,cidades}', '[{"uf": "MG", "cidade": "Tombos"}]', 'sem repetir e só com o que importa');
+select admin_liberar_representante('0b@teste.dev', 'Bia Dias');
+select is(jsonb_array_length(admin_representantes() #> '{0,cidades}'), 1, 'mudar só o nome não apaga as cidades');
+select throws_ok($$ select admin_liberar_representante('0b@teste.dev', 'Bia', '[]') $$, '22023', null, 'lista vazia não entra');
+select throws_ok($$ select admin_liberar_representante('0b@teste.dev', 'Bia', '[{"cidade": "Tombos", "uf": "mg"}]') $$, '22023', null, 'estado errado não entra');
+select throws_ok($$ select admin_liberar_representante('0b@teste.dev', 'Bia', '["Tombos"]') $$, '22023', null, 'cidade sem estado não entra');
+select admin_liberar_representante('0d@teste.dev', 'Davi', '[{"cidade": "Natividade", "uf": "RJ"}]');
+select is(jsonb_array_length(area_do_representante() -> 'cidades'), 2, 'quem opera vê as cidades de todos');
 select is(admin_guardar_material('Guia', 'a.pdf'), null, 'material novo');
 select is(admin_guardar_material('Lojas', 'b.pdf'), null, 'segundo material');
 select is(admin_guardar_material(' Guia ', 'c.pdf'), 'a.pdf', 'mesmo título troca e devolve o antigo');
@@ -38,6 +47,8 @@ select lives_ok($$ insert into storage.objects (bucket_id, name) values ('materi
 
 select entrar('0b');
 select is(area_do_representante() ->> 'nome', 'Bia Dias', 'liberado, entra na área');
+select is(area_do_representante() -> 'cidades', '[{"uf": "MG", "cidade": "Tombos"}]', 'vê só as cidades dele');
+select throws_ok($$ select admin_liberar_representante('0b@teste.dev', 'Bia', '[{"cidade": "Santos", "uf": "SP"}]') $$, '42501', null, 'e não muda as próprias cidades');
 select is(area_do_representante() #>> '{materiais,0,arquivo}', 'c.pdf', 'na ordem em que entraram');
 select is((select count(*)::int from storage.objects where bucket_id = 'material'), 1, 'e abre o arquivo');
 select throws_ok($$ insert into storage.objects (bucket_id, name) values ('material', 'x.pdf') $$, '42501', null, 'mas não envia');

@@ -963,10 +963,22 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
 .rp-linha > .icone { flex: none; }
 .rp-linha > .icone + .icone { margin-left: -8px; }
 .rp-form { display: grid; gap: 14px; }
-.rp-sair { margin-left: auto; }
+.rp-conta { min-width: 0; margin-left: auto; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.rp-conta > .avatar, .rp-quem > .avatar { flex: none; }
+.rp-conta > span:not(.avatar) { min-width: 0; padding-right: 8px; line-height: 1.25; }
+.rp-conta :is(b, small) { display: block; max-width: 240px; padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-quem { display: flex; align-items: center; gap: 12px; }
+.rp-quem > div { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .rp-conta small { display: none; }
+}
 .rp-visita { display: grid; gap: 8px; justify-items: start; padding: 22px 20px; border-radius: 18px; background: var(--marca-escura); color: #fff; }
 .rp-visita p { color: #e3cdf5; }
 .rp-visita .botao { margin-top: 8px; }
+.cidades-escolhidas { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.cidades-escolhidas li { display: flex; align-items: center; padding-left: 14px; border-radius: 999px; background: var(--lilas); font-weight: 600; }
+.cidades-escolhidas button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 999px; background: none; color: var(--marca); cursor: pointer; }
+.cidades-escolhidas svg { width: 18px; height: 18px; }
 .rp-market { display: grid; gap: 8px; padding: 20px; border: 1px solid var(--linha); border-radius: 18px; background: #fff; }
 .rp-market > div:not(.rp-logos) { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 8px; }
 .rp-logos { display: flex; overflow: hidden; margin-bottom: 4px; }

@@ -2,6 +2,8 @@ import { Bike, Check, CookingPot, House, ReceiptText } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Janela } from "../../componentes/Base";
 import { enderecoDo } from "../../lib/apps";
+import { cidadeDaDemo } from "../../lib/cidadeDemo";
+import { linkDaDemo, type TipoDemo } from "../../lib/demonstracao";
 
 const PASSOS = [
   { Icone: ReceiptText, titulo: "Pedido enviado", texto: "Toca na hora no celular da loja, com os itens, o endereço e o pagamento." },
@@ -30,7 +32,7 @@ export function PedidoDeDemonstracao({ tipo, aoFechar }: { tipo: string; aoFecha
       </ol>
       <p className="faixa">Esta é uma loja de demonstração. O pedido só aparece no painel de exemplo, neste aparelho.</p>
       <div className="acoes">
-        <a className="botao principal" href={`/demo/${tipo}/painel`}>Ver chegar no painel da loja</a>
+        <a className="botao principal" href={linkDaDemo(`/${tipo as TipoDemo}/painel`, [cidadeDaDemo()])}>Ver chegar no painel da loja</a>
         <a className="botao secundario" href={`${enderecoDo("loja")}/?criar=loja`}>Quero uma loja assim</a>
         <button className="botao texto" onClick={aoFechar}>Voltar para o cardápio</button>
       </div>

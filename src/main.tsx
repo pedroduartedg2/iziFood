@@ -7,6 +7,7 @@ import { Carregando } from "./componentes/Base";
 import "./estilo.css";
 import { abreNoPainel } from "./lib/aparelho";
 import { AREA_DE_VENDAS, enderecoDo, ESTE_APP, PAINEL_DEMO, SEPARADOS } from "./lib/apps";
+import { lerCidadeDoLink } from "./lib/cidadeDemo";
 import { CHEGADA } from "./lib/google";
 import "./lib/instalar"; // cedo, para não perder o aviso do navegador de que dá para instalar
 import { acompanharLogin } from "./lib/entrada";
@@ -123,7 +124,7 @@ const daDemonstracao = (
 const raiz = createRoot(document.getElementById("root")!);
 if (CHEGADA) raiz.render(<Carregando />);
 acompanharLogin();
-void concluirEntrada().finally(() => raiz.render(
+void lerCidadeDoLink().catch(() => {}).then(concluirEntrada).finally(() => raiz.render(
   <StrictMode>
     <BrowserRouter>
       <Suspense fallback={<Carregando />}>

@@ -1,4 +1,5 @@
 import { enderecoDo } from "./apps";
+import { chaveDe, cidadeDaDemo, type Local } from "./cidadeDemo";
 import type { Cardapio, Opcao } from "./tipos";
 
 /**
@@ -171,10 +172,9 @@ export const DEMOS = {
 
 export type TipoDemo = keyof typeof DEMOS;
 export const TIPOS_DEMO = Object.keys(DEMOS) as TipoDemo[];
-export const painelDaDemo = (tipo: TipoDemo) => `${linkDaDemo(tipo)}/painel`;
-/** O marketplace com todas elas juntas. */
-export const MARKETPLACE_DEMO = `${enderecoDo("cliente")}/demo`;
-export const linkDaDemo = (tipo: TipoDemo) => `${enderecoDo("cliente")}/demo/${tipo}`;
+/** /demo é o marketplace com todas elas, /demo/pizza o cardápio e /demo/pizza/painel o painel. Abre na primeira das cidades. */
+export const linkDaDemo = (pagina: "" | `/${TipoDemo}` | `/${TipoDemo}/painel`, cidades: Local[]) =>
+  `${enderecoDo("cliente")}/demo${pagina}${cidades.length ? `?cidade=${cidades.map(chaveDe).join(",")}` : ""}`;
 
 const caminho = (foto: string) => `/demonstracao/${foto}.webp`;
 export const logoDaDemo = (tipo: TipoDemo) => caminho(`logo-${tipo}`);
@@ -200,8 +200,8 @@ export function cardapioDaDemo(tipo: string): Cardapio | null {
   }));
   return {
     demonstracao: true, slug: `demo/${tipo}`, nome: modelo.nome, descricao: modelo.sobre, categoria: modelo.tipo, logo: logoDaDemo(tipo as TipoDemo), cor: modelo.cor,
-    cidade: "Tombos", uf: "MG", taxa_centavos: 500, minimo_centavos: modelo.minimo ?? 0, cidades: [], horarios: HORARIOS,
-    bairros: opcoes([["Centro", 500], ["Bela Vista", 600], ["Niterói", 700]]),
+    ...cidadeDaDemo(), taxa_centavos: 500, minimo_centavos: modelo.minimo ?? 0, cidades: [], horarios: HORARIOS,
+    bairros: opcoes([["Centro", 500], ["Bela Vista", 600], ["São José", 700]]),
     aceita_pix: true, aceita_credito: false, retirada: true, endereco: "Rua de exemplo, 100, Centro", entrega_propria: false,
     tem_cupom: false, agenda: false, fidelidade: { pedidos: 10, porcento: 15 }, aberta: true, abre: null, meio_secoes: modelo.meio ?? [], meio_preco: "media",
     avaliacao: { media: Math.round((notas.reduce((soma, n, i) => soma + n * (5 - i), 0) / total) * 10) / 10, total }, notas,

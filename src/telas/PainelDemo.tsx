@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Navigate } from "react-router";
 import { BotaoAcao, Carregando } from "../componentes/Base";
-import { enderecoDo, PAINEL_DEMO } from "../lib/apps";
-import { DEMOS, type TipoDemo } from "../lib/demonstracao";
+import { PAINEL_DEMO } from "../lib/apps";
+import { cidadeDaDemo } from "../lib/cidadeDemo";
+import { DEMOS, linkDaDemo, type TipoDemo } from "../lib/demonstracao";
 import { daDemonstracao } from "../lib/estadoDemo";
 import { chamar, supabase } from "../lib/supabase";
 import type { Acesso, Aviso, Perfil } from "../lib/tipos";
@@ -53,7 +54,7 @@ export function PainelDemo() {
         <p><b>Demonstração.</b> {erro || "Mexa à vontade: tudo aqui é de exemplo e só existe neste aparelho."}</p>
         <div>
           <BotaoAcao classe="principal pequeno" acao={fazer("demo_chegar_pedido")}>Chegar pedido</BotaoAcao>
-          <a className="botao pequeno" href={`${enderecoDo("cliente")}/demo/${tipo}`}>Cardápio</a>
+          <a className="botao pequeno" href={linkDaDemo(`/${tipo}`, [cidadeDaDemo()])}>Cardápio</a>
           <BotaoAcao classe="pequeno" acao={async () => {
             await fazer("demo_recomecar")();
             await carregar();

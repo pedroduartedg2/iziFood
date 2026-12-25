@@ -2,14 +2,18 @@ import type { Session } from "@supabase/supabase-js";
 import { Bike, Calculator, Download, FileText, LayoutGrid, MessageCircle, Play, Send, Store, UtensilsCrossed } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { BotaoAcao, Carregando, Marca, TelaMarca, Vazio } from "../componentes/Base";
+import { Avatar } from "../componentes/Avatar";
+import { BotaoAcao, Carregando, Janela, Marca, TelaMarca, Vazio } from "../componentes/Base";
+import { Escolha } from "../componentes/Campos";
 import { Foto } from "../componentes/Foto";
 import { CartaoInstalar } from "../componentes/Instalar";
 import { enderecoDo, ESTE_APP } from "../lib/apps";
-import { DEMOS, linkDaDemo, logoDaDemo, MARKETPLACE_DEMO, painelDaDemo, TIPOS_DEMO } from "../lib/demonstracao";
+import { DEMOS, linkDaDemo, logoDaDemo, TIPOS_DEMO } from "../lib/demonstracao";
+import { chaveDe, nomeDe } from "../lib/cidadeDemo";
 import { completarConta } from "../lib/entrada";
 import { type Area, baixarMaterial, linkDoMaterial, type Material } from "../lib/material";
 import { chamar, supabase } from "../lib/supabase";
+import type { Conta } from "../lib/tipos";
 import { usePrecos } from "../lib/usePrecos";
 import { FormEntrar, NovaSenha } from "./Entrar";
 import { descreverPrecos } from "./Plano";
@@ -20,6 +24,9 @@ const LINKS = [
   { Icone: Bike, nome: "Cadastrar entregador", para: "De moto ou carro, precisa da CNH digital em PDF", link: `${enderecoDo("entregador")}/?criar=entregador`, texto: "Cadastre-se para fazer entregas com o iziFood" },
   { Icone: UtensilsCrossed, nome: "Loja para testar de verdade", para: "O pedido chega no painel, do começo ao fim", link: `${enderecoDo("cliente")}/izi-burger`, texto: "Veja como fica o cardápio de uma loja no iziFood" },
 ];
+
+/** A última cidade escolhida, neste aparelho. */
+const CIDADE = "representante-cidade";
 
 /** No celular o PDF vai direto para o WhatsApp. No computador, baixa. */
 const MANDA_ARQUIVO = Boolean(navigator.canShare?.({ files: [new File(["x"], "x.pdf", { type: "application/pdf" })] }));
@@ -85,16 +92,29 @@ export function Representante() {
       </TelaMarca>
     );
   }
-  return <Dentro area={area} />;
+  return <Dentro area={area} email={sessao.user.email ?? ""} />;
 }
 
-function Dentro({ area }: { area: Area }) {
+function Dentro({ area, email }: { area: Area; email: string }) {
+  const [conta, setConta] = useState<Conta | null>(null);
+  useEffect(() => void chamar<Conta>("minha_conta").then(setConta, () => {}), []); // sem ela, ficam o nome da lista e as iniciais
+  const [vendo, setVendo] = useState(false);
+  const nome = area.nome ?? conta?.nome ?? email;
   const { precos } = usePrecos();
+  const [chave, setChave] = useState(() => localStorage.getItem(CIDADE) ?? "");
+  const cidades = [...area.cidades].sort((a, b) => a.cidade.localeCompare(b.cidade, "pt-BR"));
+  const daqui = cidades.find((l) => chaveDe(l) === chave) ?? cidades[0];
+  /** Para quem recebe o link, só a escolhida. Para o representante, todas, para trocar lá dentro. */
+  const mandar = daqui ? [daqui] : [];
+  const abrir = daqui ? [daqui, ...cidades.filter((l) => l !== daqui)] : [];
   return (
     <div className="painel">
       <header className="topo">
         <Link to="/" aria-label="Página inicial"><Marca /></Link>
-        <button className="botao texto rp-sair" onClick={() => void supabase.auth.signOut()}>Sair</button>
+        <button className="conta rp-conta" onClick={() => setVendo(true)}>
+          <Avatar nome={nome} foto={conta?.foto} />
+          <span><span className="so-leitor">Sua conta: </span><b>{nome}</b>{nome !== email && <small>{email}</small>}</span>
+        </button>
       </header>
       <main className="estreito">
         <h1>{area.nome ? `Oi, ${area.nome.split(" ")[0]}` : "Área do representante"}</h1>
@@ -103,13 +123,25 @@ function Dentro({ area }: { area: Area }) {
           <p>Coloque o nome, o logo e a cor dela, e apresente como se já estivesse pronta.</p>
           <Link className="botao principal" to="/apresentar"><Play /> Preparar visita</Link>
         </section>
+        {daqui && (
+          <section className="cartao largo">
+            <h2>Cidade das demonstrações</h2>
+            {cidades.length > 1 ? (
+              <Escolha rotulo="As lojas de exemplo aparecem nela" valor={chaveDe(daqui)} opcoes={cidades.map((l) => [chaveDe(l), nomeDe(l)] as const)}
+                aoMudar={(nova) => {
+                  setChave(nova);
+                  localStorage.setItem(CIDADE, nova);
+                }} />
+            ) : <p>As lojas de exemplo aparecem em {nomeDe(daqui)}.</p>}
+          </section>
+        )}
         <section className="rp-market">
           <div className="rp-logos" aria-hidden>{TIPOS_DEMO.map((tipo) => <Foto key={tipo} caminho={logoDaDemo(tipo)} />)}</div>
           <h2>Marketplace</h2>
           <p>O iziFood como o cliente vê: todas as lojas de demonstração juntas, com busca por loja e por comida.</p>
           <div>
-            <a className="botao principal" href={MARKETPLACE_DEMO} target="_blank" rel="noreferrer" aria-label="Abrir o marketplace"><LayoutGrid aria-hidden /> Abrir</a>
-            <a className="botao secundario" href={`https://wa.me/?text=${encodeURIComponent(`Veja como o iziFood mostra as lojas para quem vai pedir: ${MARKETPLACE_DEMO}`)}`}
+            <a className="botao principal" href={linkDaDemo("", abrir)} target="_blank" rel="noreferrer" aria-label="Abrir o marketplace"><LayoutGrid aria-hidden /> Abrir</a>
+            <a className="botao secundario" href={`https://wa.me/?text=${encodeURIComponent(`Veja como o iziFood mostra as lojas para quem vai pedir: ${linkDaDemo("", mandar)}`)}`}
               target="_blank" rel="noreferrer" aria-label="Enviar o marketplace pelo WhatsApp"><MessageCircle aria-hidden /> Enviar</a>
           </div>
           <a className="botao texto" href={enderecoDo("cliente")} target="_blank" rel="noreferrer">Ver as lojas que já estão no iziFood</a>
@@ -121,9 +153,9 @@ function Dentro({ area }: { area: Area }) {
             <li key={tipo}>
               <Foto caminho={logoDaDemo(tipo)} />
               <b>{DEMOS[tipo].tipo}</b>
-              <a className="botao principal pequeno" href={painelDaDemo(tipo)} target="_blank" rel="noreferrer" aria-label={`Painel de ${DEMOS[tipo].tipo}`}>Painel</a>
-              <a className="botao secundario pequeno" href={linkDaDemo(tipo)} target="_blank" rel="noreferrer" aria-label={`Cardápio de ${DEMOS[tipo].tipo}`}>Cardápio</a>
-              <a className="botao texto pequeno" href={`https://wa.me/?text=${encodeURIComponent(`Veja como fica o seu cardápio no iziFood: ${linkDaDemo(tipo)}`)}`}
+              <a className="botao principal pequeno" href={linkDaDemo(`/${tipo}/painel`, abrir)} target="_blank" rel="noreferrer" aria-label={`Painel de ${DEMOS[tipo].tipo}`}>Painel</a>
+              <a className="botao secundario pequeno" href={linkDaDemo(`/${tipo}`, abrir)} target="_blank" rel="noreferrer" aria-label={`Cardápio de ${DEMOS[tipo].tipo}`}>Cardápio</a>
+              <a className="botao texto pequeno" href={`https://wa.me/?text=${encodeURIComponent(`Veja como fica o seu cardápio no iziFood: ${linkDaDemo(`/${tipo}`, mandar)}`)}`}
                 target="_blank" rel="noreferrer" aria-label={`Enviar ${DEMOS[tipo].tipo} pelo WhatsApp`}><MessageCircle aria-hidden /> Enviar</a>
             </li>
           ))}
@@ -144,7 +176,7 @@ function Dentro({ area }: { area: Area }) {
           ))}
         </ul>
         {precos && descreverPrecos(precos) !== "nada" && (
-          <section className="cartao">
+          <section className="cartao largo">
             <h2>Preço de hoje</h2>
             <p>{precos.dias_gratis > 0 && `${precos.dias_gratis} dias grátis. Depois, `}{descreverPrecos(precos)}.</p>
             <small>Taxa de entrega, vendas do balcão e pedidos registrados à mão não pagam comissão.</small>
@@ -152,6 +184,15 @@ function Dentro({ area }: { area: Area }) {
         )}
         {ESTE_APP === "vendas" && <CartaoInstalar para="vendas" />}
       </main>
+      {vendo && (
+        <Janela espacada titulo="Sua conta" aoFechar={() => setVendo(false)}>
+          <div className="rp-quem">
+            <Avatar nome={nome} foto={conta?.foto} medio />
+            <div><b>{nome}</b>{nome !== email && <p>{email}</p>}</div>
+          </div>
+          <button className="botao secundario" onClick={() => void supabase.auth.signOut()}>Sair</button>
+        </Janela>
+      )}
     </div>
   );
 }

@@ -34,9 +34,9 @@ type PedidoGuardado = Pedido & { linhas?: Venda["linhas"]; avaliado_em?: string;
 
 /** Celulares que não existem: ninguém de verdade recebe uma ligação por engano. */
 const GENTE: [nome: string, endereco: string, bairro: string][] = [
-  ["Ana Souza", "Rua de exemplo, 45", "Centro"], ["Carlos Lima", "Rua de exemplo, 310", "Bela Vista"], ["Júlia Rocha", "Rua de exemplo, 12", "Niterói"],
+  ["Ana Souza", "Rua de exemplo, 45", "Centro"], ["Carlos Lima", "Rua de exemplo, 310", "Bela Vista"], ["Júlia Rocha", "Rua de exemplo, 12", "São José"],
   ["Marcos Dias", "Rua de exemplo, 87", "Centro"], ["Paula Reis", "Rua de exemplo, 150", "Bela Vista"], ["Rafael Melo", "Rua de exemplo, 22", "Centro"],
-  ["Tereza Alves", "Rua de exemplo, 201", "Niterói"], ["Diego Nunes", "Rua de exemplo, 64", "Bela Vista"],
+  ["Tereza Alves", "Rua de exemplo, 201", "São José"], ["Diego Nunes", "Rua de exemplo, 64", "Bela Vista"],
 ];
 const celular = (n: number) => `3290000${String(n).padStart(4, "0")}`;
 const ENTREGADOR = { entregador_id: "entregador-da-demonstracao", entregador_nome: "Beto Silva", entregador_telefone: celular(90), entregador_veiculo: "moto", entregador_placa: "ABC1D23", entregador_nota: 4.9 } as const;

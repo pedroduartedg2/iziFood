@@ -1,3 +1,4 @@
+import { chaveDe, cidadeDaDemo } from "./cidadeDemo";
 import { cardapioDaDemo } from "./demonstracao";
 import type { ItemSacola } from "./aparelho";
 import type { Cardapio, Loja, Pagamento, Produto } from "./tipos";
@@ -36,8 +37,10 @@ export interface PedidoDemo {
 
 const VERSAO = 1;
 const DURA = 12 * 3600_000;
-const chaveDoEstado = (tipo: string) => `demonstracao:${tipo}`;
-const chaveDaFila = (tipo: string) => `demonstracao-pedidos:${tipo}`;
+// Cada cidade tem a sua: trocar de cidade não mistura os pedidos nem o que mudou no painel.
+const daqui = (tipo: string) => `${tipo}:${chaveDe(cidadeDaDemo())}`;
+const chaveDoEstado = (tipo: string) => `demonstracao:${daqui(tipo)}`;
+const chaveDaFila = (tipo: string) => `demonstracao-pedidos:${daqui(tipo)}`;
 
 /** Sem espaço, ou em navegação privada, vale enquanto a página estiver aberta. */
 const memoria = new Map<string, string>();

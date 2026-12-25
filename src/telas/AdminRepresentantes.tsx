@@ -1,11 +1,13 @@
-import { FileText, MessageCircle, Trash2, Upload } from "lucide-react";
+import { FileText, MessageCircle, Pencil, Trash2, Upload } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { Campo, Carregando } from "../componentes/Base";
+import { Campo, Carregando, Janela } from "../componentes/Base";
+import { EscolherCidades } from "../componentes/EscolherCidades";
 import { AREA_DE_VENDAS } from "../lib/apps";
+import { type Local, nomeDe } from "../lib/cidadeDemo";
 import { apagarMaterial, type Area, enviarMaterial } from "../lib/material";
 import { chamar } from "../lib/supabase";
 
-interface Pessoa { email: string; nome: string; tem_conta: boolean }
+interface Pessoa { email: string; nome: string; cidades: Local[]; tem_conta: boolean }
 
 const convite = (p: Pessoa) => `https://wa.me/?text=${encodeURIComponent(
   `Oi, ${p.nome.split(" ")[0]}! Sua área de representante do iziFood está pronta: ${AREA_DE_VENDAS}\n\n`
@@ -18,7 +20,7 @@ export function Representantes() {
   const [area, setArea] = useState<Area | null>(null);
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState("");
-  const [ocupado, setOcupado] = useState(false);
+  const [editando, setEditando] = useState<Pessoa | null>(null);
 
   const carregar = useCallback(async () => {
     const [lista, dentro] = await Promise.all([chamar<Pessoa[]>("admin_representantes"), chamar<Area>("area_do_representante")]);
@@ -35,14 +37,11 @@ export function Representantes() {
   }, [carregar]);
   useEffect(() => void fazer(async () => {}), [fazer]);
 
-  async function liberar(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const formulario = e.currentTarget;
-    const dados = new FormData(formulario);
-    setOcupado(true);
-    if (await fazer(() => chamar("admin_liberar_representante", { p_email: dados.get("email"), p_nome: dados.get("nome") }))) formulario.reset();
-    setOcupado(false);
-  }
+  const salvar = async (email: string, nome: string, cidades: Local[]) => {
+    await chamar("admin_liberar_representante", { p_email: email, p_nome: nome, p_cidades: cidades });
+    setEditando(null);
+    await fazer(async () => {});
+  };
 
   async function enviar(arquivos: File[]) {
     await fazer(async () => {
@@ -69,7 +68,8 @@ export function Representantes() {
           <ul className="linhas">
             {pessoas.map((p) => (
               <li key={p.email} className="linha rp-linha">
-                <div><b>{p.nome}</b><span>{p.email}</span>{!p.tem_conta && <small>Ainda não criou a conta</small>}</div>
+                <div><b>{p.nome}</b><span>{p.email}</span><small>{p.cidades.map(nomeDe).join(", ") || "Sem cidade ainda"}</small>{!p.tem_conta && <small>Ainda não criou a conta</small>}</div>
+                <button className="icone" aria-label={`Mudar ${p.nome}`} onClick={() => setEditando(p)}><Pencil /></button>
                 <a className="icone" href={convite(p)} target="_blank" rel="noreferrer" aria-label={`Enviar o convite de ${p.nome} pelo WhatsApp`}><MessageCircle /></a>
                 <button className="icone" aria-label={`Tirar ${p.nome}`} onClick={() => {
                   if (window.confirm(`Tirar o acesso de ${p.nome}?`)) void fazer(() => chamar("admin_tirar_representante", { p_email: p.email }));
@@ -78,14 +78,7 @@ export function Representantes() {
             ))}
           </ul>
         )}
-        <form className="rp-form" onSubmit={(e) => void liberar(e)}>
-          <div className="lado-a-lado">
-            <Campo rotulo="Nome">{(id) => <input id={id} name="nome" required minLength={2} maxLength={80} autoComplete="off" />}</Campo>
-            <Campo rotulo="E-mail">{(id) => <input id={id} name="email" type="email" required maxLength={200} autoComplete="off" autoCapitalize="none" />}</Campo>
-          </div>
-          <small>A pessoa entra com esse e-mail, por senha ou pelo Google.</small>
-          <button className="botao principal" disabled={ocupado}>Liberar acesso</button>
-        </form>
+        <FormPessoa key={pessoas.length} salvar={salvar} />
       </section>
       <section className="cartao largo">
         <h2>Documentos</h2>
@@ -112,6 +105,42 @@ export function Representantes() {
           }} />
         </label>
       </section>
+      {editando && (
+        <Janela espacada titulo={editando.nome} aoFechar={() => setEditando(null)}>
+          <FormPessoa pessoa={editando} salvar={salvar} />
+        </Janela>
+      )}
     </>
+  );
+}
+
+function FormPessoa({ pessoa, salvar }: { pessoa?: Pessoa; salvar: (email: string, nome: string, cidades: Local[]) => Promise<void> }) {
+  const [cidades, setCidades] = useState(pessoa?.cidades ?? []);
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState("");
+  async function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!cidades.length) return setErro("Escolha pelo menos uma cidade.");
+    const dados = new FormData(e.currentTarget);
+    setErro("");
+    setOcupado(true);
+    await salvar(pessoa?.email ?? String(dados.get("email")), String(dados.get("nome")), cidades).catch((falha: Error) => setErro(falha.message));
+    setOcupado(false);
+  }
+  return (
+    <form className="rp-form" onSubmit={(e) => void enviar(e)}>
+      <div className={pessoa ? undefined : "lado-a-lado"}>
+        <Campo rotulo="Nome">{(id) => <input id={id} name="nome" defaultValue={pessoa?.nome} required minLength={2} maxLength={80} autoComplete="off" />}</Campo>
+        {!pessoa && <Campo rotulo="E-mail">{(id) => <input id={id} name="email" type="email" required maxLength={200} autoComplete="off" autoCapitalize="none" />}</Campo>}
+      </div>
+      {!pessoa && <small>A pessoa entra com esse e-mail, por senha ou pelo Google.</small>}
+      <EscolherCidades cidades={cidades} aoMudar={(novas) => {
+        setCidades(novas);
+        setErro("");
+      }} />
+      <small>Nas lojas de demonstração, a pessoa escolhe entre essas cidades.</small>
+      {erro && <p className="erro" role="alert">{erro}</p>}
+      <button className="botao principal" disabled={ocupado}>{pessoa ? "Salvar" : "Liberar acesso"}</button>
+    </form>
   );
 }
