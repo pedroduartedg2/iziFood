@@ -38,6 +38,8 @@ export async function copiarCatalogo(loja: Loja, produtos: Produto[], para: Perf
     agenda: loja.agenda,
     chave_pix: loja.chave_pix,
     cor: loja.cor,
+    meio_secoes: loja.meio_secoes,
+    meio_preco: loja.meio_preco,
     logo: await copiarFoto(loja.logo, para.id),
   });
   const linhaDe = async (p: Produto) => ({

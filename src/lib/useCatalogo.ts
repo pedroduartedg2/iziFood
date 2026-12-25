@@ -8,7 +8,7 @@ import type { Cardapio, Loja, Perfil, Produto } from "./tipos";
 export function useCatalogo(perfil: Perfil) {
   const [loja, setLoja] = useState<Loja | null | undefined>();
   const [lista, setProdutos] = useState<Produto[]>([]);
-  const produtos = useMemo(() => comPartes(lista), [lista]);
+  const produtos = useMemo(() => comPartes(lista, loja), [lista, loja]);
   const [falhou, setFalhou] = useState(false);
   const { id, tipo } = perfil;
 

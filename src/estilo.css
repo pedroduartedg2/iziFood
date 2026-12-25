@@ -600,6 +600,15 @@ button.linha > div, a.linha > div { flex: 1; }
 .opcoes label { display: flex; align-items: center; gap: 12px; min-height: 50px; border-bottom: 1px solid var(--linha); cursor: pointer; }
 .opcoes label span { flex: 1; font-size: 1rem !important; font-weight: 500 !important; }
 .opcoes label b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.meio { display: grid; gap: 8px; }
+.escolher .meio legend { font-size: 1rem; font-weight: 700; }
+.meio .opcoes > button:not(.ligacao) { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 6px 0; border-bottom: 1px solid var(--linha); text-align: left; }
+.meio .opcoes > button .foto { flex: none; width: 48px; height: 48px; border-radius: 10px; }
+.meio .opcoes > button span:not(.foto) { flex: 1; font-weight: 500; }
+.meio .opcoes > button b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.meio-convite { border-radius: var(--raio); background: var(--lilas); }
+.dica-meio { display: flex; align-items: center; gap: 8px; margin-top: -6px; }
+.dica-meio svg, .meio-convite > svg:first-child { flex: none; width: 20px; height: 20px; color: var(--marca); }
 .produto strong em { display: block; font-style: normal; font-size: .8rem; font-weight: 600; color: var(--verde); }
 dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px; padding: 12px 20px 20px; background: #fff; border-top: 1px solid var(--linha); }
 .pix { display: grid; gap: 12px; }

@@ -1,9 +1,10 @@
 import { useState } from "react";
 import type { ItemSacola } from "../lib/aparelho";
 import { reais } from "../lib/formato";
-import { precoDoItem } from "../lib/preco";
+import { precoDoItem, precoNoTamanho } from "../lib/preco";
 import type { Produto } from "../lib/tipos";
 import { Janela } from "./Base";
+import { Escolha } from "./Campos";
 import { Foto } from "./Foto";
 import { Quantidade } from "./Quantidade";
 
@@ -25,7 +26,14 @@ export function EscolherProduto(props: {
   const adicionais = produto.adicionais.map((a) => a.nome).filter((n) => marcados.includes(n));
   const partes = produto.partes ?? [];
   const [escolhas, setEscolhas] = useState(() => partes.map((p) => (p.opcoes.length === 1 ? p.opcoes[0]!.nome : "")));
-  const preco = precoDoItem(produto, { tamanho, adicionais, escolhas });
+  const [meio, setMeio] = useState(false);
+  const [outro, setOutro] = useState("");
+  // Trocar o tamanho pode tirar o outro sabor da lista.
+  const semTamanho = produto.tamanhos.length > 0 && !tamanho;
+  const sabores = (produto.metades?.sabores ?? []).filter((s) => semTamanho || precoNoTamanho(s, tamanho) !== null);
+  const segundo = meio ? sabores.find((s) => s.id === outro) : undefined;
+  const metade = segundo?.id;
+  const preco = precoDoItem(produto, { tamanho, adicionais, escolhas, metade });
   const falta = partes.find((_, i) => !escolhas[i]);
   const fixos = partes.filter((p) => p.opcoes.length === 1).map((p) => p.opcoes[0]!.nome);
   const separado = partes.reduce((soma, p, i) => soma + (p.opcoes.find((o) => o.nome === escolhas[i])?.separado ?? 0), 0);
@@ -47,6 +55,31 @@ export function EscolherProduto(props: {
               </label>
             ))}
           </fieldset>
+        )}
+        {sabores.length > 0 && (
+          <div className="meio">
+            <Escolha rotulo="Quantos sabores?" valor={meio ? "meio" : "inteira"} opcoes={[["inteira", "Um só"], ["meio", "Meio a meio"]]}
+              aoMudar={(v) => setMeio(v === "meio")} />
+            {meio && (segundo ? (
+              <div className="opcoes">
+                <p><b>Metade {produto.nome}, metade {segundo.nome}</b></p>
+                <button type="button" className="ligacao" onClick={() => setOutro("")}>Trocar o outro sabor</button>
+              </div>
+            ) : (
+              <div className="opcoes" role="group" aria-label="Escolha o outro sabor">
+                <b>Metade {produto.nome}. E a outra metade?</b>
+                {sabores.map((s) => {
+                  const fica = precoDoItem(produto, { tamanho, adicionais: [], metade: s.id });
+                  return (
+                    <button key={s.id} type="button" onClick={() => setOutro(s.id)}>
+                      <Foto caminho={s.foto} /><span>{s.nome}</span>{fica !== null && <b>{reais(fica)}</b>}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+            {meio && <small>{produto.metades!.preco === "maior" ? "Vale o preço do sabor mais caro." : "O preço é metade de cada sabor."}</small>}
+          </div>
         )}
         {fixos.length > 0 && <p><b>Vem com:</b> {fixos.join(", ")}</p>}
         {partes.map((parte, i) => parte.opcoes.length > 1 && (
@@ -82,9 +115,9 @@ export function EscolherProduto(props: {
       </div>
       <div className="adicionar">
         <Quantidade valor={quantidade} minimo={1} nome={produto.nome} aoMudar={setQuantidade} />
-        <button className="botao principal" disabled={bloqueado || preco === null}
-          onClick={() => props.aoAdicionar({ produto_id: produto.id, quantidade, observacao: observacao.trim(), tamanho, adicionais, ...(partes.length && { escolhas }) })}>
-          {bloqueado ? "Loja fechada" : falta ? `Escolha: ${falta.nome}` : preco === null ? "Escolha o tamanho" : <>Adicionar <b>{reais(preco * quantidade)}</b></>}
+        <button className="botao principal" disabled={bloqueado || preco === null || (meio && sabores.length > 0 && !segundo)}
+          onClick={() => props.aoAdicionar({ produto_id: produto.id, quantidade, observacao: observacao.trim(), tamanho, adicionais, ...(partes.length && { escolhas }), ...(metade && { metade }) })}>
+          {bloqueado ? "Loja fechada" : falta ? `Escolha: ${falta.nome}` : preco === null ? "Escolha o tamanho" : meio && sabores.length > 0 && !segundo ? "Escolha o outro sabor" : <>Adicionar <b>{reais(preco * quantidade)}</b></>}
         </button>
       </div>
     </Janela>

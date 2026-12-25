@@ -1,4 +1,4 @@
-import { Plus, Share2 } from "lucide-react";
+import { ChevronRight, Pizza, Plus, Share2 } from "lucide-react";
 import { useState } from "react";
 import { BotaoAcao, Carregando, Vazio } from "../componentes/Base";
 import { Formulario } from "../componentes/Formulario";
@@ -11,6 +11,7 @@ import { criarLoja } from "../lib/unidades";
 import { type Catalogo, linkDaLoja } from "../lib/useCatalogo";
 import { CamposEntrega, CamposVenda, lojaDoCadastro } from "./FormPerfil";
 import { FormProduto } from "./FormProduto";
+import { JanelaMeio, vendePizza } from "./MeioAMeio";
 
 export type Mostrar = (r: { titulo: string; corpo?: string; erro?: boolean }) => void;
 
@@ -37,6 +38,7 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
   const podeEditar = papel !== "atendente";
   const { loja, setLoja, produtos, setProdutos, falhou, recarregar } = props.catalogo;
   const [editando, setEditando] = useState<Produto | "novo" | "combo" | null>(null);
+  const [meio, setMeio] = useState(false);
   /** Muda a cada produto novo, para o formulário recomeçar limpo. */
   const [vez, setVez] = useState(0);
 
@@ -72,6 +74,13 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
             </div>
           )}
         </div>
+        {podeEditar && !loja.meio_secoes.length && vendePizza(loja, produtos) && (
+          <button className="linha meio-convite" onClick={() => setMeio(true)}>
+            <Pizza aria-hidden />
+            <div><b>Vende pizza meio a meio?</b><span>Deixe o cliente juntar dois sabores no pedido</span></div>
+            <ChevronRight aria-hidden />
+          </button>
+        )}
         {!produtos.length && <Vazio titulo="Nenhum produto ainda">Comece pelo que você mais vende.</Vazio>}
         {secoes.map((secao) => (
           <div key={secao} className="grupo">
@@ -98,6 +107,13 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
         ))}
       </section>
 
+      {meio && (
+        <JanelaMeio loja={loja} produtos={produtos} aoFechar={() => setMeio(false)} aoSalvar={(nova) => {
+          setLoja(nova);
+          setMeio(false);
+          mostrar({ titulo: "Meio a meio ligado" });
+        }} />
+      )}
       {editando && (
         <FormProduto
           key={vez}

@@ -15,13 +15,14 @@ import { QrCode } from "./cliente/PagarPix";
 import { JanelaFidelidade, resumoFidelidade } from "./Fidelidade";
 import { FormPerfil } from "./FormPerfil";
 import { JanelaImpressao } from "./Impressao";
+import { JanelaMeio, resumoMeio } from "./MeioAMeio";
 import { Compartilhar, type Mostrar } from "./MeuCatalogo";
 import { JanelaMercadoPago } from "./MercadoPago";
 import { JanelaEquipe, JanelaFixos } from "./Pessoas";
 import { JanelaPlano, situacaoFatura } from "./Plano";
 import { JanelaWhatsApp, resumoWhatsApp, type WhatsAppDaLoja } from "./WhatsApp";
 
-type Aberta = Ajuste | "mercado-pago" | "perfil" | "cupons" | "fidelidade" | "impressao" | "fixos" | "equipe" | "unidade" | "plano" | "whatsapp" | "qr" | "sair" | null;
+type Aberta = Ajuste | "mercado-pago" | "perfil" | "cupons" | "fidelidade" | "meio" | "impressao" | "fixos" | "equipe" | "unidade" | "plano" | "whatsapp" | "qr" | "sair" | null;
 
 /** Tudo o que se ajusta de vez em quando. O dia a dia fica em Pedidos e Catálogo. */
 export function MinhaLoja(props: {
@@ -113,6 +114,7 @@ export function MinhaLoja(props: {
               {loja && zap && linha("whatsapp", "Avisos no WhatsApp", resumoWhatsApp(zap))}
               {loja && linha("cupons", "Cupons de desconto", "Crie um código para divulgar")}
               {loja && linha("fidelidade", "Cartão fidelidade", resumoFidelidade(loja))}
+              {loja && catalogo.produtos.length > 1 && linha("meio", "Pizza meio a meio", resumoMeio(loja))}
               {linha("perfil", "Nome, telefone e endereço", perfil.endereco ?? "")}
               {dono && cobra ? linha("plano", "Plano e faturas", faturaAberta
                 ? `${reais(faturaAberta.total_centavos)}. ${situacaoFatura(faturaAberta)}`
@@ -156,6 +158,13 @@ export function MinhaLoja(props: {
       {aberta === "fidelidade" && loja && (
         <JanelaFidelidade loja={loja} aoFechar={fechar} aoSalvar={async () => {
           await catalogo.recarregar();
+          fechar();
+          mostrar({ titulo: "Salvo" });
+        }} />
+      )}
+      {aberta === "meio" && loja && (
+        <JanelaMeio loja={loja} produtos={catalogo.produtos} aoFechar={fechar} aoSalvar={(nova) => {
+          catalogo.setLoja(nova);
           fechar();
           mostrar({ titulo: "Salvo" });
         }} />

@@ -1,13 +1,26 @@
 import type { ItemSacola } from "./aparelho";
 import { chaveCidade } from "./cidades";
-import type { Cardapio, Cupom, Opcao, Produto } from "./tipos";
+import type { Cardapio, Cupom, Loja, Opcao, Produto, Sabor } from "./tipos";
 
 type NoCardapio = Omit<Produto, "disponivel"> & { disponivel?: boolean };
 
-/** Junta a cada combo os produtos dele que estão à venda. */
-export function comPartes<P extends NoCardapio>(produtos: P[]): P[] {
+/** null: o produto não tem esse tamanho. */
+export const precoNoTamanho = (p: Pick<Produto, "preco_centavos" | "tamanhos">, tamanho: string | null) =>
+  (p.tamanhos.length || tamanho ? p.tamanhos.find((t) => t.nome === tamanho)?.preco_centavos : p.preco_centavos) ?? null;
+
+/** Dois produtos só dividem a mesma pizza no mesmo tamanho. */
+const combinam = (a: Sabor, b: Sabor) =>
+  a.id !== b.id && (a.tamanhos.length ? a.tamanhos : [{ nome: null }]).some((t) => precoNoTamanho(b, t.nome) !== null);
+
+/** Junta a cada combo os produtos dele, e a cada sabor os que fazem meio a meio com ele. Só o que está à venda. */
+export function comPartes<P extends NoCardapio>(produtos: P[], loja?: Pick<Loja, "meio_secoes" | "meio_preco"> | null): P[] {
   const porId = new Map(produtos.map((p) => [p.id, p]));
-  return produtos.map((p) => (!p.combo.length ? p : {
+  const secoes = loja?.meio_secoes ?? [];
+  const sabores = produtos.filter((p) => secoes.includes(p.categoria) && !p.combo.length && p.disponivel !== false);
+  return produtos.map((p) => (!p.combo.length ? {
+    ...p,
+    metades: secoes.includes(p.categoria) ? { preco: loja!.meio_preco, sabores: sabores.filter((s) => combinam(p, s)) } : undefined,
+  } : {
     ...p,
     partes: p.combo.map((parte) => ({
       nome: parte.nome,
@@ -26,7 +39,7 @@ export const daParaMontar = (p: Pick<Produto, "partes">) => !p.partes?.some((par
 
 /** O item pronto, quando não há nada para a pessoa escolher. */
 export function itemDireto(p: NoCardapio): ItemSacola | null {
-  if (p.tamanhos.length > 1 || p.adicionais.length || p.partes?.some((parte) => parte.opcoes.length > 1)) return null;
+  if (p.tamanhos.length > 1 || p.adicionais.length || p.metades?.sabores.length || p.partes?.some((parte) => parte.opcoes.length > 1)) return null;
   return {
     produto_id: p.id, quantidade: 1, observacao: "", tamanho: p.tamanhos[0]?.nome ?? null, adicionais: [],
     ...(p.partes && { escolhas: p.partes.map((parte) => parte.opcoes[0]!.nome) }),
@@ -35,15 +48,18 @@ export function itemDireto(p: NoCardapio): ItemSacola | null {
 
 /** Preço de uma unidade com as opções escolhidas, ou null se algo saiu do cardápio. O banco refaz esta conta. */
 export function precoDoItem(
-  produto: Pick<Produto, "preco_centavos" | "tamanhos" | "adicionais" | "partes"> | undefined,
-  item: Pick<ItemSacola, "tamanho" | "adicionais" | "escolhas">,
+  produto: Pick<Produto, "preco_centavos" | "tamanhos" | "adicionais" | "partes" | "metades"> | undefined,
+  item: Pick<ItemSacola, "tamanho" | "adicionais" | "escolhas" | "metade">,
 ): number | null {
   if (!produto) return null;
-  let total: number | undefined = produto.preco_centavos;
-  if (produto.tamanhos.length || item.tamanho) {
-    total = produto.tamanhos.find((t) => t.nome === item.tamanho)?.preco_centavos;
+  let total = precoNoTamanho(produto, item.tamanho);
+  if (total === null) return null;
+  if (item.metade) {
+    const outro = produto.metades?.sabores.find((s) => s.id === item.metade);
+    const preco = outro ? precoNoTamanho(outro, item.tamanho) : null;
+    if (preco === null) return null;
+    total = produto.metades!.preco === "maior" ? Math.max(total, preco) : Math.ceil((total + preco) / 2);
   }
-  if (total === undefined) return null;
   for (const nome of item.adicionais) {
     const adicional = produto.adicionais.find((a) => a.nome === nome);
     if (!adicional) return null;
@@ -101,8 +117,13 @@ export function descontoDoCupom(cupom: CupomUsado | null, subtotal: number) {
 export const descreverOpcoes = (item: Pick<ItemSacola, "tamanho" | "adicionais" | "escolhas">) =>
   [item.tamanho, ...(item.escolhas ?? []), ...item.adicionais].filter(Boolean).join(", ");
 
+export function nomeDoItem(produto: Pick<Produto, "nome" | "metades">, item: Pick<ItemSacola, "metade">) {
+  const outro = item.metade && produto.metades?.sabores.find((s) => s.id === item.metade);
+  return outro ? `Meio a meio: ${produto.nome} + ${outro.nome}` : produto.nome;
+}
+
 const mesmoItem = (a: ItemSacola, b: ItemSacola) =>
-  a.produto_id === b.produto_id && a.observacao === b.observacao && a.tamanho === b.tamanho &&
+  a.produto_id === b.produto_id && a.observacao === b.observacao && a.tamanho === b.tamanho && a.metade === b.metade &&
   a.adicionais.join() === b.adicionais.join() && (a.escolhas ?? []).join() === (b.escolhas ?? []).join();
 
 /** Item igual soma na mesma linha. */

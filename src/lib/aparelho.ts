@@ -10,6 +10,8 @@ export interface ItemSacola {
   adicionais: string[];
   /** No combo, o nome do que a pessoa escolheu em cada parte. */
   escolhas?: string[];
+  /** Meio a meio: o produto da outra metade. */
+  metade?: string;
 }
 
 export interface Endereco {

@@ -26,6 +26,8 @@ interface Modelo {
   /** De 5 a 1 estrela. */
   notas: [number, number, number, number, number];
   minimo?: number;
+  /** Seções que aceitam meio a meio. */
+  meio?: string[];
   secoes: Record<string, Item[]>;
 }
 
@@ -40,7 +42,7 @@ const PARA_PRATO: [string, number][] = [["Ovo frito", 300], ["Farofa", 300], ["B
 
 export const DEMOS = {
   pizza: {
-    tipo: "Pizza", nome: "Izi Pizza", sobre: "Massa de longa fermentação, assada na hora.", cor: "#1b5e34", tempo: [40, 55], notas: [96, 22, 5, 1, 1],
+    tipo: "Pizza", nome: "Izi Pizza", sobre: "Massa de longa fermentação, assada na hora.", cor: "#1b5e34", tempo: [40, 55], notas: [96, 22, 5, 1, 1], meio: ["Pizzas", "Pizzas doces"],
     secoes: {
       Combos: [
         { nome: "Combo da família", sobre: "Uma pizza grande e um refrigerante de 2 litros.", foto: "pizza-calabresa", preco: 6490, combo: [
@@ -198,7 +200,7 @@ export function cardapioDaDemo(tipo: string): Cardapio | null {
     cidade: "Tombos", uf: "MG", taxa_centavos: 500, minimo_centavos: modelo.minimo ?? 0, cidades: [], horarios: HORARIOS,
     bairros: opcoes([["Centro", 500], ["Bela Vista", 600], ["Niterói", 700]]),
     aceita_pix: true, aceita_credito: false, retirada: true, endereco: "Rua de exemplo, 100, Centro", entrega_propria: false,
-    tem_cupom: false, agenda: false, fidelidade: { pedidos: 10, porcento: 15 }, aberta: true, abre: null,
+    tem_cupom: false, agenda: false, fidelidade: { pedidos: 10, porcento: 15 }, aberta: true, abre: null, meio_secoes: modelo.meio ?? [], meio_preco: "media",
     avaliacao: { media: Math.round((notas.reduce((soma, n, i) => soma + n * (5 - i), 0) / total) * 10) / 10, total }, notas,
     tempo: { de: modelo.tempo[0], ate: modelo.tempo[1] }, produtos,
   };

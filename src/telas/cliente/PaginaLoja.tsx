@@ -1,4 +1,4 @@
-import { Gift, Search, ShoppingBag, X } from "lucide-react";
+import { Gift, Pizza, Search, ShoppingBag, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { Carregando, Rodape, TelaMarca, Vazio } from "../../componentes/Base";
@@ -85,7 +85,7 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
     setErro("");
     try {
       const nova = demo === undefined ? await chamar<Cardapio | null>("ver_loja", { p_slug: slug }) : cardapioDaDemo(demo);
-      if (nova) nova.produtos = comPartes(nova.produtos).filter(daParaMontar);
+      if (nova) nova.produtos = comPartes(nova.produtos, nova).filter(daParaMontar);
       setLoja(nova);
       if (nova) {
         // Tira da sacola o que saiu do cardápio desde a última visita.
@@ -240,6 +240,8 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
           {!buscando && secoes.map((c, i) => (
             <section key={c} id={idDaSecao(i)} className="grupo" tabIndex={-1}>
               <h2>{c}</h2>
+              {loja.produtos.some((p) => p.categoria === c && p.metades?.sabores.length) &&
+                <p className="dica-meio"><Pizza aria-hidden /> Toque em um sabor para pedir meio a meio</p>}
               {lista(loja.produtos.filter((p) => p.categoria === c))}
             </section>
           ))}

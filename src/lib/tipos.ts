@@ -256,6 +256,10 @@ export interface Loja {
   /** null: sem cartão fidelidade. */
   fidelidade_pedidos: number | null;
   fidelidade_porcento: number | null;
+  /** Seções em que o cliente pode juntar dois sabores. Vazio: a loja não faz meio a meio. */
+  meio_secoes: string[];
+  /** media: metade do preço de cada sabor. maior: o preço do mais caro. */
+  meio_preco: "media" | "maior";
   aberta: boolean;
 }
 
@@ -292,7 +296,11 @@ export interface Produto {
   disponivel: boolean;
   /** O combo com os produtos já achados. Quem preenche é comPartes. */
   partes?: ParteAberta[];
+  /** Com quais outros este pode dividir a pizza. Também vem de comPartes. */
+  metades?: { preco: Loja["meio_preco"]; sabores: Sabor[] };
 }
+
+export type Sabor = Pick<Produto, "id" | "nome" | "foto" | "preco_centavos" | "tamanhos">;
 
 export interface OpcaoCombo {
   produto_id: string;
