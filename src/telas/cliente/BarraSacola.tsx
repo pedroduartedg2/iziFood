@@ -10,13 +10,13 @@ const itens = (n: number) => (n === 1 ? "1 item" : `${n} itens`);
 
 /**
  * O pedido que ficou pela metade, em qualquer tela de quem pede. Leva de volta para a loja, já com a sacola aberta.
- * menos: a loja em que a pessoa está, que tem a barra dela.
+ * menos: a loja em que a pessoa está, que tem a barra dela. demo: só as sacolas das lojas de demonstração, que não se misturam com as outras.
  */
-export function BarraSacola({ menos }: { menos?: string }) {
+export function BarraSacola({ menos, demo = false }: { menos?: string; demo?: boolean }) {
   const [sacolas, setSacolas] = useState(lerSacolas);
   const [escolhendo, setEscolhendo] = useState(false);
   const navegar = useNavigate();
-  const abertas = sacolas.filter((s) => s.slug !== menos);
+  const abertas = sacolas.filter((s) => s.slug !== menos && s.slug.startsWith("demo/") === demo);
   const abrir = (s: SacolaAberta) => {
     window.scrollTo(0, 0);
     void navegar(`/${s.slug}`, { state: { sacola: true } });

@@ -14,6 +14,7 @@ import { concluirEntrada } from "./lib/supabase";
 import "./lib/teclado";
 import { Acompanhar } from "./telas/cliente/Acompanhar";
 import { AreaDoCliente } from "./telas/cliente/AreaDoCliente";
+import { MarketplaceDemo } from "./telas/cliente/MarketplaceDemo";
 import { Inicio } from "./telas/cliente/Inicio";
 import { PaginaDemo, PaginaLoja } from "./telas/cliente/PaginaLoja";
 import { Pedidos } from "./telas/cliente/Pedidos";
@@ -70,6 +71,10 @@ const doCliente = (
       <Route path="/buscar" element={<Inicio />} />
       <Route path="/pedidos" element={<Pedidos />} />
       <Route path="/perfil" element={<Perfil />} />
+    </Route>
+    <Route element={<MarketplaceDemo />}>
+      <Route path="/demo" element={<Inicio />} />
+      <Route path="/demo/buscar" element={<Inicio />} />
     </Route>
     <Route path="/:slug" element={<PaginaLoja />} />
     <Route path="/loja/:slug" element={<PaginaLoja />} />

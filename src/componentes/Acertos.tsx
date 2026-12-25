@@ -3,6 +3,7 @@ import { formatarTelefone, linkWhatsApp, quando, reais } from "../lib/formato";
 import { chamar } from "../lib/supabase";
 import type { Pedido, Perfil } from "../lib/tipos";
 import { BotaoAcao, Janela } from "./Base";
+import { type Feito, Selo } from "./Movimento";
 
 type Etapa = "aberto" | "devolvido" | "contestado";
 const etapa = (p: Pedido): Etapa => (p.contestado_em ? "contestado" : p.devolvido_em ? "devolvido" : "aberto");
@@ -40,6 +41,7 @@ function detalhe(p: Pedido) {
 export function Acertos(props: {
   pedidos: Pedido[];
   tipo: Perfil["tipo"];
+  feitos: Record<string, Feito>;
   executar: (funcao: string, parametros: Record<string, unknown>) => Promise<void>;
   confirmar: (c: { titulo: string; texto: string; botao: string; acao: () => Promise<void> }) => void;
 }) {
@@ -104,7 +106,7 @@ export function Acertos(props: {
           const p = g.pedidos[0]!;
           const telefone = empresa ? p.entregador_telefone : p.loja_telefone;
           return (
-            <article key={g.chave} className={empresa === (g.etapa === "devolvido") ? "cartao novo" : "cartao"}>
+            <article key={g.chave} data-cartao={g.chave} className={empresa === (g.etapa === "devolvido") ? "cartao novo" : "cartao"}>
               <header>
                 <div>
                   <strong className="estado">{empresa ? p.entregador_nome : g.etapa === "devolvido" ? "Você devolveu" : "Devolver à loja"}</strong>
@@ -126,6 +128,7 @@ export function Acertos(props: {
                   </a>
                 )}
               </div>
+              <Selo feito={props.feitos[p.id]} />
             </article>
           );
         })}

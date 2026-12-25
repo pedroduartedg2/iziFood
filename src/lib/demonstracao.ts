@@ -172,6 +172,8 @@ export const DEMOS = {
 export type TipoDemo = keyof typeof DEMOS;
 export const TIPOS_DEMO = Object.keys(DEMOS) as TipoDemo[];
 export const painelDaDemo = (tipo: TipoDemo) => `${linkDaDemo(tipo)}/painel`;
+/** O marketplace com todas elas juntas. */
+export const MARKETPLACE_DEMO = `${enderecoDo("cliente")}/demo`;
 export const linkDaDemo = (tipo: TipoDemo) => `${enderecoDo("cliente")}/demo/${tipo}`;
 
 const caminho = (foto: string) => `/demonstracao/${foto}.webp`;

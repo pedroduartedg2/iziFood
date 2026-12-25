@@ -18,6 +18,7 @@ export function useDados(usuario: string, perfil: Perfil, aoChegarAviso: (aviso:
   const [semConexao, setSemConexao] = useState(false);
   const conhecidos = useRef<Set<number> | null>(null);
   const vez = useRef(0);
+  const ultima = useRef<Promise<void>>(undefined);
   const avisar = useRef(aoChegarAviso);
   avisar.current = aoChegarAviso;
 
@@ -25,7 +26,7 @@ export function useDados(usuario: string, perfil: Perfil, aoChegarAviso: (aviso:
   /** Quem tem loja e também entrega vê em cada app só os avisos dele. */
   const app = tipo === "empresa" ? "loja" : "entregador";
 
-  const atualizar = useCallback(async () => {
+  const buscar = useCallback(async (segurar?: unknown): Promise<void> => {
     const minha = ++vez.current;
     const consulta = supabase
       .from("pedidos")
@@ -41,8 +42,9 @@ export function useDados(usuario: string, perfil: Perfil, aoChegarAviso: (aviso:
         ? supabase.from("pedidos").select("empresa_id").eq("status", "recebido").is("confirmado_em", null)
         : null,
       semAcerto,
+      segurar,
     ]);
-    if (minha !== vez.current) return; // uma consulta mais nova já saiu
+    if (minha !== vez.current) return ultima.current; // uma consulta mais nova já saiu, e é ela que vale
     setSemConexao(Boolean(p.error || a.error || d.error));
     if (p.error || a.error || d.error) return;
 
@@ -64,6 +66,8 @@ export function useDados(usuario: string, perfil: Perfil, aoChegarAviso: (aviso:
     }
     // cidade e uf mudam quais pedidos o entregador enxerga
   }, [id, tipo, app, cidade, uf]);
+  /** Com `segurar`, busca já, mas só muda a tela quando a promessa terminar. */
+  const atualizar = useCallback((segurar?: unknown) => (ultima.current = buscar(segurar)), [buscar]);
 
   useEffect(() => {
     void atualizar();

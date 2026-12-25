@@ -1,12 +1,12 @@
 import type { Session } from "@supabase/supabase-js";
-import { Bike, Calculator, Download, FileText, MessageCircle, Play, Send, Store, UtensilsCrossed } from "lucide-react";
+import { Bike, Calculator, Download, FileText, LayoutGrid, MessageCircle, Play, Send, Store, UtensilsCrossed } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { BotaoAcao, Carregando, Marca, TelaMarca, Vazio } from "../componentes/Base";
 import { Foto } from "../componentes/Foto";
 import { CartaoInstalar } from "../componentes/Instalar";
 import { enderecoDo, ESTE_APP } from "../lib/apps";
-import { DEMOS, linkDaDemo, logoDaDemo, painelDaDemo, TIPOS_DEMO } from "../lib/demonstracao";
+import { DEMOS, linkDaDemo, logoDaDemo, MARKETPLACE_DEMO, painelDaDemo, TIPOS_DEMO } from "../lib/demonstracao";
 import { completarConta } from "../lib/entrada";
 import { type Area, baixarMaterial, linkDoMaterial, type Material } from "../lib/material";
 import { chamar, supabase } from "../lib/supabase";
@@ -102,6 +102,17 @@ function Dentro({ area }: { area: Area }) {
           <h2>Vai visitar uma loja?</h2>
           <p>Coloque o nome, o logo e a cor dela, e apresente como se já estivesse pronta.</p>
           <Link className="botao principal" to="/apresentar"><Play /> Preparar visita</Link>
+        </section>
+        <section className="rp-market">
+          <div className="rp-logos" aria-hidden>{TIPOS_DEMO.map((tipo) => <Foto key={tipo} caminho={logoDaDemo(tipo)} />)}</div>
+          <h2>Marketplace</h2>
+          <p>O iziFood como o cliente vê: todas as lojas de demonstração juntas, com busca por loja e por comida.</p>
+          <div>
+            <a className="botao principal" href={MARKETPLACE_DEMO} target="_blank" rel="noreferrer" aria-label="Abrir o marketplace"><LayoutGrid aria-hidden /> Abrir</a>
+            <a className="botao secundario" href={`https://wa.me/?text=${encodeURIComponent(`Veja como o iziFood mostra as lojas para quem vai pedir: ${MARKETPLACE_DEMO}`)}`}
+              target="_blank" rel="noreferrer" aria-label="Enviar o marketplace pelo WhatsApp"><MessageCircle aria-hidden /> Enviar</a>
+          </div>
+          <a className="botao texto" href={enderecoDo("cliente")} target="_blank" rel="noreferrer">Ver as lojas que já estão no iziFood</a>
         </section>
         <h2>Lojas de demonstração</h2>
         <p>Faça um pedido em <b>Cardápio</b> e veja ele chegar em <b>Painel</b>, a tela de quem é dono. É tudo de exemplo, nada é enviado.</p>

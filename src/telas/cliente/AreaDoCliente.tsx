@@ -8,7 +8,7 @@ import { ConviteInstalar } from "../../componentes/Instalar";
 import { sincronizarConta, useSessao } from "../../lib/conta";
 import { chamar, voltouComErro } from "../../lib/supabase";
 import { acha } from "../../lib/texto";
-import { type Conta, finalizado } from "../../lib/tipos";
+import { type Conta, finalizado, type ItemAchado } from "../../lib/tipos";
 import { useLojas } from "../../lib/useLojas";
 import { usePedidos } from "../../lib/usePedidos";
 import { BarraSacola } from "./BarraSacola";
@@ -24,7 +24,11 @@ export type AreaCliente = ReturnType<typeof useLojas> & ReturnType<typeof usePed
   conta: Conta | null;
   recarregarConta: () => Promise<void>;
   entrar: (modo: "entrar" | "criar") => void;
+  /** Onde ficam Início e Buscar: na raiz, ou em /demo no marketplace de demonstração. */
+  base: "" | "/demo";
+  buscarItens: (texto: string, cidade: string) => Promise<ItemAchado[]>;
 };
+const buscarItens = (texto: string, cidade: string) => chamar<ItemAchado[]>("buscar_produtos", { p_busca: texto, p_cidade: cidade || null });
 export const useArea = () => useOutletContext<AreaCliente>();
 
 export function AreaDoCliente() {
@@ -49,7 +53,7 @@ export function AreaDoCliente() {
     return <Suspense fallback={<Carregando />}><NovaSenha aoTerminar={() => setRecuperando(false)} /></Suspense>;
   }
 
-  const contexto: AreaCliente = { ...lojas, ...pedidos, usuario, conta, recarregarConta, entrar: setEntrando };
+  const contexto: AreaCliente = { ...lojas, ...pedidos, usuario, conta, recarregarConta, entrar: setEntrando, base: "", buscarItens };
   const procura = pathname === "/" || pathname === "/buscar";
   return (
     <div className="painel com-nav">

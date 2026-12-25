@@ -143,8 +143,8 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
   // Para a sacola continuar à vista nas outras telas.
   const { nome, logo = null } = loja ?? {};
   useEffect(() => {
-    if (nome && demo === undefined) lembrarSacola({ slug, nome, logo, quantidade, subtotal });
-  }, [slug, demo, nome, logo, quantidade, subtotal]);
+    if (nome) lembrarSacola({ slug, nome, logo, quantidade, subtotal });
+  }, [slug, nome, logo, quantidade, subtotal]);
 
   if (loja === undefined) {
     return erro
@@ -212,7 +212,7 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
 
   return (
     <div className="painel">
-      <TopoLoja loja={loja} voltar={veioDaLista && demo === undefined ? "/" : null} />
+      <TopoLoja loja={loja} voltar={!veioDaLista ? null : demo === undefined ? "/" : "/demo"} />
       <div ref={fixo} className="fixo">
         <div className="procurar" role="search">
           <Search aria-hidden />
@@ -271,7 +271,7 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
           </button>
         </div>
       )}
-      {veioDaLista && demo === undefined && !quantidade && <BarraSacola menos={slug} />}
+      {veioDaLista && !quantidade && <BarraSacola menos={slug} demo={demo !== undefined} />}
       {veioDaLista && demo === undefined && !quantidade && <ConviteInstalar para="cliente" />}
       {escolhido && (
         <EscolherProduto produto={escolhido} aviso={loja.aberta ? undefined : textoFechada(loja)} bloqueado={!podePedir(loja)}

@@ -84,6 +84,7 @@ export function BotaoAcao(props: { acao: () => Promise<void>; classe?: string; c
       type="button"
       className={`botao ${props.classe ?? ""}`}
       disabled={ocupado}
+      aria-busy={ocupado}
       onClick={async () => {
         setOcupado(true);
         await props.acao().finally(() => setOcupado(false));

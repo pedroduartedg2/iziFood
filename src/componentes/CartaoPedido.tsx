@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { formatarTelefone, haQuanto, linkMapa, linkWhatsApp, marcado, quando, reais } from "../lib/formato";
 import { Avatar } from "./Avatar";
 import { Media } from "./Estrelas";
+import { type Feito, Selo } from "./Movimento";
 import { type Pedido, type Perfil, ROTULO_STATUS, ROTULO_VEICULO, rotuloParaLoja } from "../lib/tipos";
 
 function Contato({ nome, telefone }: { nome: string; telefone: string }) {
@@ -66,12 +67,12 @@ function quemFoiChamado({ so_fixos }: Pedido, { fixos, todos }: Online, semApp: 
 }
 
 /** O que a loja precisa saber: o que preparar, para quem e quem está levando. */
-export function CartaoLoja(props: { pedido: Pedido; online: Online | null; semApp: boolean; foto?: string; pixAutomatico: boolean; aoImprimir: () => void; children: ReactNode }) {
+export function CartaoLoja(props: { pedido: Pedido; online: Online | null; semApp: boolean; foto?: string; feito?: Feito; pixAutomatico: boolean; aoImprimir: () => void; children: ReactNode }) {
   const { pedido: p, online, children } = props;
   const { cliente } = p;
   if (!cliente) return null;
   return (
-    <article id={`pedido-${p.id}`} className={p.confirmado_em ? "cartao" : "cartao novo"}>
+    <article id={`pedido-${p.id}`} data-cartao={p.id} className={p.confirmado_em ? "cartao" : "cartao novo"}>
       <header>
         <div>
           <strong className={`estado ${p.status}`}>{rotuloParaLoja(p)}</strong>
@@ -117,17 +118,18 @@ export function CartaoLoja(props: { pedido: Pedido; online: Online | null; semAp
         <p className="observacao">{quemFoiChamado(p, online, props.semApp)}</p>
       )}
       <div className="acoes">{children}</div>
+      <Selo feito={props.feito} />
     </article>
   );
 }
 
 /** O entregador vê o trajeto, mas só os contatos e detalhes da parada em que está. */
-export function CartaoEntregador({ pedido: p, children }: { pedido: Pedido; children: ReactNode }) {
+export function CartaoEntregador({ pedido: p, feito, children }: { pedido: Pedido; feito?: Feito; children: ReactNode }) {
   const { cliente } = p;
   const naColeta = p.status === "aceito" || p.status === "na_loja";
   const indoAoCliente = p.status === "coletado";
   return (
-    <article id={`pedido-${p.id}`} className="cartao">
+    <article id={`pedido-${p.id}`} data-cartao={p.id} className="cartao">
       <header>
         <strong className={`estado ${p.status}`}>
           {p.status === "buscando" ? "Entrega disponível" : p.status === "aceito" ? "Vá até a loja" : p.status === "na_loja" ? "Pegue o pedido" : "Leve ao cliente"}
@@ -172,6 +174,7 @@ export function CartaoEntregador({ pedido: p, children }: { pedido: Pedido; chil
         )}
         {children}
       </div>
+      <Selo feito={feito} />
     </article>
   );
 }

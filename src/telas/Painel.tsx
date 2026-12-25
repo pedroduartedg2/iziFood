@@ -8,6 +8,7 @@ import { Comanda, marcarImpressos, useImpressao, useImpressaoAutomatica } from "
 import { CartaoEntregador, CartaoLoja, cobranca, LinhaHistorico, type Online, trocoALevar } from "../componentes/CartaoPedido";
 import { AppMudou, CartaoInstalar, ConviteInstalar, InstalarParaAvisos } from "../componentes/Instalar";
 import { Ir } from "../componentes/Ir";
+import { type Feito, Movimento } from "../componentes/Movimento";
 import { SeletorUnidade } from "../componentes/SeletorUnidade";
 import { PAINEL_DEMO } from "../lib/apps";
 import { gravarImpressao, gravarNoBalcao, lerImpressao, lerNoBalcao } from "../lib/aparelho";
@@ -40,6 +41,34 @@ interface Confirmacao {
   acao: () => Promise<void>;
 }
 
+const espera = (ms: number) => new Promise<void>((pronto) => setTimeout(pronto, ms));
+
+/** O recado que aparece no cartão depois de cada ação. */
+function oQueFoiFeito(funcao: string, parametros: Record<string, unknown>, p?: Pedido): Feito {
+  const entregue = { titulo: "Pedido entregue", texto: "Está no histórico", encerrou: true };
+  const semEntrega = { titulo: "Encerrado sem entrega", texto: "Está no histórico", neutro: true, encerrou: true };
+  switch (funcao) {
+    case "confirmar_pedido": return { titulo: "Pedido aceito", texto: p && faltaPagar(p) ? "Agora é esperar o pagamento" : p && paraDepois(p) ? "Ficou marcado para depois" : "Já pode preparar" };
+    case "cancelar_pedido": return { titulo: p?.confirmado_em ? "Pedido cancelado" : "Pedido recusado", texto: "Está no histórico", neutro: true, encerrou: true };
+    case "confirmar_pix": return { titulo: "Pagamento confirmado", texto: "Já pode preparar" };
+    case "preparar_agora": return { titulo: "Foi para o preparo" };
+    case "marcar_pronto": return { titulo: "Pedido pronto", texto: "Agora é só entregar no balcão" };
+    case "chamar_entregador": return { titulo: "Chamando entregador", texto: "Você recebe um aviso quando alguém aceitar" };
+    case "sair_para_entrega": return { titulo: "Saiu para entrega" };
+    case "encerrar_entrega": return parametros.p_entregue ? entregue : semEntrega;
+    case "entregar_no_balcao": return entregue;
+    case "recebi_dinheiro": return { titulo: "Dinheiro recebido", texto: "Acerto fechado" };
+    case "nao_recebi_dinheiro": return { titulo: "Anotado", texto: "Confirme aqui quando receber", neutro: true };
+    case "devolvi_dinheiro": return { titulo: "Devolução avisada", texto: "Falta a loja confirmar" };
+    case "aceitar_pedido": return { titulo: "A entrega é sua", texto: "Vá até a loja" };
+    case "desistir_entrega": return { titulo: "Você desistiu da entrega", neutro: true };
+    case "avancar_entrega": return parametros.p_status === "na_loja" ? { titulo: "A loja sabe que você chegou" }
+      : parametros.p_status === "coletado" ? { titulo: "Pedido com você", texto: "Agora leve ao cliente" }
+      : parametros.p_status === "entregue" ? { ...entregue, titulo: "Entrega concluída" } : semEntrega;
+    default: return { titulo: "Feito" };
+  }
+}
+
 export function Painel(props: {
   usuario: string;
   acesso: Acesso;
@@ -66,6 +95,9 @@ export function Painel(props: {
   const [foco, setFoco] = useState("");
   const [ajuste, setAjuste] = useState<"fixos" | "equipe" | "mercado-pago" | null>(null);
   const relogio = useRef<number>(undefined);
+  const tela = useRef<HTMLElement>(null);
+  /** Por pedido, porque dá para responder o próximo antes de o recado do primeiro sumir. */
+  const [feitos, setFeitos] = useState<Record<string, Feito>>({});
 
   const mostrar = useCallback((r: NonNullable<typeof recado>) => {
     setRecado(r);
@@ -128,8 +160,22 @@ export function Painel(props: {
       await chamar(funcao, parametros);
     } catch (e) {
       mostrar({ titulo: (e as Error).message, erro: true });
+      return atualizar();
     }
-    await atualizar();
+    // A pessoa vê o que fez em cima do cartão, e só então ele vai para o lugar novo.
+    const ids = (parametros.p_ids as string[] | undefined) ?? [String(parametros.p_id)];
+    const feito = oQueFoiFeito(funcao, parametros, pedidos?.find((p) => p.id === ids[0]));
+    const marcar = (f?: Feito) => setFeitos((atuais) => {
+      const outros = Object.entries(atuais).filter(([id]) => !ids.includes(id));
+      return Object.fromEntries([...outros, ...(f ? ids.map((id) => [id, f] as const) : [])]);
+    });
+    setConfirmacao(null);
+    setRecebendo(null);
+    marcar(feito);
+    const lido = espera(feito.texto ? 950 : 750);
+    await Promise.all([atualizar(lido), lido]);
+    marcar({ ...feito, saindo: true });
+    void espera(720).then(() => marcar());
   };
 
   /** Cada aviso abre onde ele se resolve: o pedido, o acerto, a fatura ou o ajuste. */
@@ -230,7 +276,7 @@ export function Painel(props: {
     catalogo.setLoja({ ...loja, aberta: !loja.aberta });
   }
 
-  const acerto = <Acertos pedidos={acertos} tipo={perfil.tipo} executar={executar} confirmar={setConfirmacao} />;
+  const acerto = <Acertos pedidos={acertos} feitos={feitos} tipo={perfil.tipo} executar={executar} confirmar={setConfirmacao} />;
 
   /** Na porta do cliente, quem leva é o entregador ou a própria loja. */
   function encerramento(p: Pedido, semEntrega: string, encerrar: (entregue: boolean) => Promise<void>) {
@@ -427,7 +473,7 @@ export function Painel(props: {
           ["Prontos e a caminho", itens.filter((p) => !novo(p) && saindo(p))],
         ] as const).map(([nome, grupo]) => (
           <section key={nome} aria-label={nome}>
-            <h2>{nome} <span>{grupo.length}</span></h2>
+            <h2>{nome} <span key={grupo.length}>{grupo.length}</span></h2>
             {cartoes(grupo)}
           </section>
         ))}
@@ -439,8 +485,8 @@ export function Painel(props: {
     <div className="cartoes">
       {itens.map((p) =>
         empresa
-          ? <CartaoLoja key={p.id} pedido={p} online={online} semApp={Boolean(catalogo.loja?.entrega_propria)} foto={fotos[p.id]} pixAutomatico={Boolean(contaMp)} aoImprimir={() => imprimir(p)}>{acoesLoja(p)}</CartaoLoja>
-          : <CartaoEntregador key={p.id} pedido={p}>{acoesEntregador(p)}</CartaoEntregador>,
+          ? <CartaoLoja key={p.id} pedido={p} online={online} semApp={Boolean(catalogo.loja?.entrega_propria)} foto={fotos[p.id]} feito={feitos[p.id]} pixAutomatico={Boolean(contaMp)} aoImprimir={() => imprimir(p)}>{acoesLoja(p)}</CartaoLoja>
+          : <CartaoEntregador key={p.id} pedido={p} feito={feitos[p.id]}>{acoesEntregador(p)}</CartaoEntregador>,
       )}
     </div>
   );
@@ -628,14 +674,14 @@ export function Painel(props: {
             ["historico", "Histórico", History],
             ["perfil", empresa ? "Loja" : "Perfil", empresa ? Store : UserRound],
           ] as const).map(([valor, nome, Icone]) => (
-            <button key={valor} aria-current={atual === valor ? "page" : undefined} onClick={() => {
+            <button key={valor} className={valor === "historico" && Object.values(feitos).some((f) => f.encerrou && f.saindo) ? "recebeu" : undefined} aria-current={atual === valor ? "page" : undefined} onClick={() => {
               setAba(valor);
               setFoco("");
               if (temBalcao && (valor === "balcao" || valor === "pedidos")) gravarNoBalcao(valor === "balcao");
               window.scrollTo(0, 0);
             }}>
               <Icone /> {nome}
-              {valor === "pedidos" && aguardando > 0 && <em>{aguardando}<span className="so-leitor"> esperando resposta</span></em>}
+              {valor === "pedidos" && aguardando > 0 && <em key={aguardando}>{aguardando}<span className="so-leitor"> esperando resposta</span></em>}
             </button>
           ))}
         </nav>
@@ -663,7 +709,7 @@ export function Painel(props: {
         </div>
       </header>
 
-      <main className={empresa ? undefined : "estreito"}>
+      <main ref={tela} className={empresa ? undefined : "estreito"}>
         {acessos.length > 1 && (
           <SeletorUnidade acessos={acessos} atual={perfil.id} logoAtual={catalogo.loja?.logo} conta={conta} novos={novosPorUnidade} abrir={abrir} />
         )}
@@ -695,7 +741,7 @@ export function Painel(props: {
           <InstalarParaAvisos para={empresa ? "loja" : "entregador"} />
         )}
 
-        {atual === "pedidos" && telaPedidos()}
+        {atual === "pedidos" && <Movimento area={tela}>{telaPedidos()}</Movimento>}
         {atual === "balcao" && (
           <Balcao perfil={perfil} loja={catalogo.loja!} catalogo={catalogo} mostrar={mostrar} aoVender={atualizar}
             pixAutomatico={Boolean(contaMp)} aoCobrar={setCobrando} />
@@ -814,7 +860,7 @@ export function Painel(props: {
             return setRecebendo(null);
           }
           await executar("entregar_no_balcao", { p_id: recebendo.id, p_pagamento });
-          setRecebendo(null);
+          setRecebendo((aberto) => (aberto === recebendo ? null : aberto));
         }} />
       )}
 
@@ -827,7 +873,7 @@ export function Painel(props: {
         <Janela titulo={confirmacao.titulo} aoFechar={() => setConfirmacao(null)}>
           <p>{confirmacao.texto}</p>
           <div className="acoes">
-            <BotaoAcao classe={confirmacao.perigo ? "perigo" : "principal"} acao={async () => { await confirmacao.acao(); setConfirmacao(null); }}>
+            <BotaoAcao classe={confirmacao.perigo ? "perigo" : "principal"} acao={async () => { await confirmacao.acao(); setConfirmacao((aberta) => (aberta === confirmacao ? null : aberta)); }}>
               {confirmacao.botao}
             </BotaoAcao>
             <button className="botao texto" onClick={() => setConfirmacao(null)}>Voltar</button>

@@ -247,6 +247,32 @@ main > *, .cartoes > *, .capa > div, .caixa { animation: surgir .32s var(--calma
   details::details-content { height: 0; opacity: 0; overflow: clip; overflow-clip-margin: 6px; transition: height .28s var(--calma), opacity .28s, content-visibility .28s allow-discrete; }
   details[open]::details-content { height: auto; opacity: 1; }
 }
+/* O que a pessoa fez num pedido cobre o cartão, a partir do botão. Componente Movimento. */
+.painel > main { position: relative; }
+.cartao[data-cartao] { position: relative; }
+.acao-feita { position: absolute; inset: -1px; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 16px; border-radius: inherit; background: var(--limao); color: var(--sobre-limao); text-align: center; animation: cobrir .38s var(--calma); }
+.cartao.novo > .acao-feita { inset: -2px; }
+.acao-feita.neutro { background: var(--tinta); color: #fff; }
+.acao-feita svg { width: 52px; height: 52px; margin-bottom: 4px; padding: 11px; border-radius: 50%; background: var(--sobre-limao); color: var(--limao); stroke-width: 3; animation: carimbar .42s .12s var(--calma) backwards; }
+.acao-feita.neutro svg { background: #fff; color: var(--tinta); }
+.acao-feita svg path { stroke-dasharray: 24; animation: riscar .32s .26s ease-out backwards; }
+.acao-feita b { font-size: 1.15rem; }
+.acao-feita.saindo { opacity: 0; animation: descobrir .3s .4s backwards; }
+.acao-feita.saindo *, .fantasma .acao-feita, .fantasma .acao-feita * { animation: none; }
+.cartao.fantasma { position: absolute; margin: 0; overflow: hidden; pointer-events: none; animation: none; }
+.quadro h2 span, .topo nav em { animation: contar .4s var(--calma); }
+.topo nav .recebeu { color: var(--marca); }
+.topo nav .recebeu svg { animation: receber .7s var(--calma); }
+@keyframes cobrir { from { clip-path: circle(0 at 50% 85%); } to { clip-path: circle(150% at 50% 85%); } }
+@keyframes carimbar { from { opacity: 0; scale: .3; } 60% { scale: 1.12; } }
+@keyframes riscar { from { stroke-dashoffset: 24; } }
+@keyframes descobrir { from { opacity: 1; } }
+@keyframes contar { from { scale: 1.7; } }
+@keyframes receber { 30% { scale: 1.45; rotate: -14deg; } 60% { scale: .95; rotate: 6deg; } }
+/* Internet lenta: o botão mostra que está indo. */
+.botao[aria-busy="true"] { position: relative; animation: sem-letra .2s .25s forwards; }
+.botao[aria-busy="true"]::after { content: ""; position: absolute; inset: 0; width: 20px; height: 20px; margin: auto; border: 3px solid var(--tinta); border-top-color: transparent; border-radius: 50%; animation: girar .8s linear infinite, aparecer .2s .25s backwards; }
+@keyframes sem-letra { to { color: transparent; } }
 @keyframes subir { from { translate: 0 100%; } }
 
 /* Abrir e fechar: sobe de baixo no celular, chega perto no computador. */
@@ -941,3 +967,9 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
 .rp-visita { display: grid; gap: 8px; justify-items: start; padding: 22px 20px; border-radius: 18px; background: var(--marca-escura); color: #fff; }
 .rp-visita p { color: #e3cdf5; }
 .rp-visita .botao { margin-top: 8px; }
+.rp-market { display: grid; gap: 8px; padding: 20px; border: 1px solid var(--linha); border-radius: 18px; background: #fff; }
+.rp-market > div:not(.rp-logos) { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 8px; }
+.rp-logos { display: flex; overflow: hidden; margin-bottom: 4px; }
+.rp-logos .foto { flex: none; width: 52px; height: 52px; border: 2px solid #fff; border-radius: 16px; }
+.rp-logos .foto + .foto { margin-left: -12px; }
+.aviso-demo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; width: min(1080px, 100% - 32px); margin: 0 auto 24px; padding: 14px 16px; border-radius: var(--raio); background: var(--lilas); }

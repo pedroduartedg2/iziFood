@@ -6,7 +6,6 @@ import { Media } from "../../componentes/Estrelas";
 import { Foto } from "../../componentes/Foto";
 import { chaveCidade } from "../../lib/cidades";
 import { reais } from "../../lib/formato";
-import { chamar } from "../../lib/supabase";
 import { acha } from "../../lib/texto";
 import { finalizado, type ItemAchado, type LojaResumo } from "../../lib/tipos";
 import { useArea } from "./AreaDoCliente";
@@ -31,8 +30,8 @@ function entrega(l: LojaResumo, cidade: string) {
 /** Início e Buscar são a mesma tela: o campo é um só, e o teclado não fecha ao passar de uma para a outra. */
 export function Inicio() {
   const area = useArea();
-  const { conta, lojas, erroLojas, carregarLojas, cidade, cidades, nomeCidade } = area;
-  const buscando = useLocation().pathname === "/buscar";
+  const { conta, lojas, erroLojas, carregarLojas, cidade, cidades, nomeCidade, base } = area;
+  const buscando = useLocation().pathname === `${base}/buscar`;
   const navegar = useNavigate();
   const [params, setParams] = useSearchParams();
   const [busca, setBusca] = useState(params.get("q") ?? "");
@@ -87,7 +86,7 @@ export function Inicio() {
         <Search aria-hidden />
         <input ref={campo} id={ID_BUSCA} type="search" enterKeyHint="search" autoComplete="off" aria-label="Buscar loja ou comida"
           placeholder="Buscar loja ou comida" value={busca}
-          onFocus={() => { if (!buscando) void navegar("/buscar"); }}
+          onFocus={() => { if (!buscando) void navegar(`${base}/buscar`); }}
           onChange={(e) => setBusca(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
         {busca && <button className="icone" aria-label="Limpar" onClick={() => { setBusca(""); campo.current?.focus(); }}><X /></button>}
@@ -97,7 +96,7 @@ export function Inicio() {
         <>
           <SeusPedidos />
           <section className="grupo">
-            <h2>{cidade ? `Lojas em ${nomeCidade}` : "Lojas"}</h2>
+            <h2>{cidade || base ? `Lojas em ${nomeCidade}` : "Lojas"}</h2>
             {falha || (!lojas ? <Carregando /> : daCidade.length ? lista(daCidade) : (
               <Vazio titulo="Nenhuma loja aqui ainda">As primeiras aparecem em breve.</Vazio>
             ))}
@@ -157,14 +156,14 @@ function Categorias({ lojas, aoEscolher }: { lojas: LojaResumo[]; aoEscolher: (t
 }
 
 function Achados({ texto, cidade, lojas, lista }: { texto: string; cidade: string; lojas: LojaResumo[]; lista: (l: LojaResumo[]) => ReactNode }) {
-  const { escolherCidade, nomeCidade, cidades } = useArea();
+  const { escolherCidade, nomeCidade, cidades, buscarItens } = useArea();
   const [itens, setItens] = useState<ItemAchado[] | null>(null);
   const [erro, setErro] = useState("");
   const [vez, setVez] = useState(0);
   useEffect(() => {
     let vale = true;
     const espera = setTimeout(() => {
-      chamar<ItemAchado[]>("buscar_produtos", { p_busca: texto, p_cidade: cidade || null }).then((achados) => {
+      buscarItens(texto, cidade).then((achados) => {
         if (!vale) return;
         setItens(achados);
         setErro("");
@@ -174,7 +173,7 @@ function Achados({ texto, cidade, lojas, lista }: { texto: string; cidade: strin
       vale = false;
       clearTimeout(espera);
     };
-  }, [texto, cidade, vez]);
+  }, [texto, cidade, vez, buscarItens]);
 
   if (erro) return <Vazio titulo={erro}><button className="botao secundario" onClick={() => setVez(vez + 1)}>Tentar de novo</button></Vazio>;
   if (!itens) return <Carregando />;
