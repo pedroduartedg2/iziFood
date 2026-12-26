@@ -1,5 +1,6 @@
 import { Maximize2, X } from "lucide-react";
 import { type PointerEvent, useLayoutEffect, useRef, useState } from "react";
+import { travarFundo } from "../lib/gestosDaJanela";
 import { urlDaFoto } from "../lib/supabase";
 import { despedir } from "./Base";
 import { Foto } from "./Foto";
@@ -33,7 +34,9 @@ function FotoInteira({ caminho, nome, aoFechar }: { caminho: string; nome: strin
     const d = janela.current!;
     const g = gesto.current;
     d.showModal();
+    const destravar = travarFundo();
     return () => {
+      destravar();
       clearTimeout(g.espera);
       const lugar = d.parentNode;
       d.close();

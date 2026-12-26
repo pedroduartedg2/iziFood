@@ -2,7 +2,7 @@ import { X } from "lucide-react";
 import { type ReactNode, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ESTE_APP, NOMES } from "../lib/apps";
-import { gestosDaJanela, vigiarFormularios } from "../lib/gestosDaJanela";
+import { gestosDaJanela, travarFundo, vigiarFormularios } from "../lib/gestosDaJanela";
 import { Ir } from "./Ir";
 import { Falhas } from "./Formulario";
 
@@ -134,8 +134,10 @@ export function Janela(props: { titulo: string; espacada?: boolean; segura?: boo
     janela.showModal();
     preenchido.current = vigiarFormularios(janela);
     const soltar = gestosDaJanela(janela, () => sairAgora.current());
+    const destravar = travarFundo();
     return () => {
       soltar();
+      destravar();
       const lugar = janela.parentNode;
       const rolagem = janela.scrollTop;
       janela.close();

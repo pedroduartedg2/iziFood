@@ -29,6 +29,34 @@ export function vigiarFormularios(janela: HTMLDialogElement) {
     && (retrato(form) !== como || janela.querySelector("[aria-invalid=true], .erro") !== null));
 }
 
+let abertas = 0;
+/** A página de trás fica parada enquanto houver janela aberta. Devolve como soltar. */
+export function travarFundo() {
+  const { style, clientWidth } = document.documentElement;
+  if (!abertas++) {
+    // No computador, a barra de rolagem deixa o lugar dela guardado, para nada pular de lado.
+    if (innerWidth > clientWidth) style.scrollbarGutter = "stable";
+    style.overflow = "hidden";
+  }
+  return () => {
+    if (!--abertas) style.overflow = style.scrollbarGutter = "";
+  };
+}
+
+/** Há, dentro da janela, algo que ainda role para onde o dedo vai? Sem isso o gesto passaria para a página de trás. */
+function temOQueRolar(alvo: Element, janela: Element, x: number, y: number) {
+  if (alvo.matches("input[type=range]")) return true;
+  const deLado = Math.abs(x) > Math.abs(y);
+  for (let e: Element | null = alvo; e; e = e.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(e);
+    const [total, visto, onde, anda, modo] = deLado
+      ? [e.scrollWidth, e.clientWidth, e.scrollLeft, x, overflowX] : [e.scrollHeight, e.clientHeight, e.scrollTop, y, overflowY];
+    if (/auto|scroll/.test(modo) && (anda > 0 ? onde > 0 : onde + visto < total - 1)) return true;
+    if (e === janela) return false;
+  }
+  return false;
+}
+
 export function gestosDaJanela(janela: HTMLDialogElement, sair: () => void) {
   const aberta = performance.now();
   const parar = new AbortController();
@@ -57,6 +85,8 @@ export function gestosDaJanela(janela: HTMLDialogElement, sair: () => void) {
 
   /* ---------- puxar para baixo ---------- */
   let inicio: { x: number; y: number } | null = null;
+  let puxa = false;
+  let rolando = false;
   let puxada = 0;
   /** Por onde o dedo passou há pouco, para saber a velocidade ao soltar. */
   let rastro: { y: number; quando: number }[] = [];
@@ -83,19 +113,31 @@ export function gestosDaJanela(janela: HTMLDialogElement, sair: () => void) {
     const [dedo] = e.touches;
     const alvo = e.target as Element;
     inicio = null;
+    if (e.touches.length > 1 || !dedo || !daqui(janela, alvo)) return;
+    inicio = { x: dedo.clientX, y: dedo.clientY };
+    rolando = false;
     // Só onde a janela sobe da borda de baixo. No computador ela fica no meio, e ali basta clicar fora.
     const folha = innerHeight - janela.getBoundingClientRect().bottom < 2;
-    if (e.touches.length > 1 || !dedo || !folha || !daqui(janela, alvo) || alvo === document.activeElement && alvo.matches(TEXTO)) return;
-    if (alvo.matches("input[type=range]") || janela.getAnimations().length || !noComeco(alvo)) return;
-    inicio = { x: dedo.clientX, y: dedo.clientY };
+    puxa = folha && !(alvo === document.activeElement && alvo.matches(TEXTO)) && !alvo.matches("input[type=range]")
+      && !janela.getAnimations().length && noComeco(alvo);
     rastro = [{ y: 0, quando: e.timeStamp }];
   }, { passive: true, signal });
   janela.addEventListener("touchmove", (e) => {
     const [dedo] = e.touches;
-    if (!inicio || !dedo) return;
+    if (!inicio || !dedo || rolando) return;
     const [x, y] = [dedo.clientX - inicio.x, dedo.clientY - inicio.y];
-    // O primeiro movimento decide: para cima ou para o lado é rolagem.
-    if (!puxada && (y <= 0 || Math.abs(x) > y || !e.cancelable)) return void (inicio = null);
+    if (!puxada) {
+      // Um tremor do dedo ainda é um toque.
+      if (Math.hypot(x, y) < 5) return;
+      if (!e.cancelable) return void (rolando = true);
+      // O primeiro movimento decide: para cima ou para o lado não é puxar.
+      puxa &&= y > 0 && Math.abs(x) <= y;
+      if (!puxa) {
+        rolando = temOQueRolar(e.target as Element, janela, x, y);
+        if (!rolando) e.preventDefault();
+        return;
+      }
+    }
     e.preventDefault();
     rastro = [...rastro.filter((r) => e.timeStamp - r.quando < 150), { y, quando: e.timeStamp }];
     mover(Math.max(.1, y));

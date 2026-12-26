@@ -1099,6 +1099,7 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
 /* ---------- comanda: no papel sai só ela ---------- */
 .comanda { display: none; }
 @media print {
+  html { overflow: visible !important; }
   @page { margin: 3mm; }
   body > :not(.comanda) { display: none !important; }
   .comanda { display: block; width: 100%; max-width: 72mm; color: #000; background: #fff; font: 500 12pt/1.35 "Inter Variable", system-ui, sans-serif; overflow-wrap: anywhere; }
