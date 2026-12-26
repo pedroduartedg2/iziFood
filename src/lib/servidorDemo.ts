@@ -4,6 +4,7 @@ import { cardapioDaDemo } from "./demonstracao";
 import { type EstadoDemo, gravarEstado, lerEstado, type Linha, mudouOEstado, novoEstado, pegarPedidos } from "./estadoDemo";
 import { reais } from "./formato";
 import { comPartes, daParaMontar, descreverItens, nomeDoItem, precoDoItem } from "./preco";
+import type { ItemLido } from "../telas/LerCardapio";
 import type { RelatorioDaLoja } from "../telas/Relatorio";
 import type { Aviso, Fatura, Loja, Pagamento, Pedido, Perfil, Precos, Produto } from "./tipos";
 
@@ -329,6 +330,20 @@ function relatorio(e: EstadoDemo, empresa: unknown): RelatorioDaLoja {
   };
 }
 
+/** Não lê a foto de verdade: devolve sempre estes, com um preço faltando para mostrar a conferência. */
+async function lerFotos(p: Parametros): Promise<{ ligado: boolean } | { itens: ItemLido[] }> {
+  if (p.acao === "status") return { ligado: true };
+  await new Promise((pronto) => setTimeout(pronto, 2500));
+  const item = (categoria: string, nome: string, preco_centavos: number | null, mais: Partial<ItemLido> = {}): ItemLido =>
+    ({ nome, descricao: null, categoria, preco_centavos, tamanhos: [], adicionais: [], duvida: false, ...mais });
+  return { itens: [
+    item("Entradas", "Bolinho de queijo", 2490, { descricao: "10 unidades, com molho da casa." }),
+    item("Entradas", "Batata rústica", null, { tamanhos: [{ nome: "Média", preco_centavos: 1890 }, { nome: "Grande", preco_centavos: 2890 }] }),
+    item("Sobremesas da casa", "Pudim de leite", 1290),
+    item("Sobremesas da casa", "Mousse de maracujá", null, { duvida: true }),
+  ] };
+}
+
 /** O preço de hoje é o único dado de verdade, e o mesmo que o site mostra para todo mundo. */
 let precos: Promise<Precos> | undefined;
 async function pedirPrecos(url: URL, apikey: string): Promise<Precos> {
@@ -357,6 +372,11 @@ const FUNCOES: Record<string, (e: EstadoDemo, p: Parametros) => unknown> = {
   },
   resumo_vendas: (e, p) => resumo(e, String(p.p_periodo), p.p_empresa_id),
   relatorio_da_loja: (e, p) => relatorio(e, p.p_empresa_id),
+  adicionar_produtos: (e, p) => {
+    const itens = p.p_itens as Linha[];
+    e.tabelas.produtos!.push(...itens.map((x, i) => ({ ...NOVOS.produtos!(), ...x, loja_id: p.p_empresa_id, criado_em: agora(-i) })));
+    return itens.length;
+  },
   chamei_cliente: (e, p) => void e.chamados.push(String(p.p_telefone)),
   planilha_vendas: async (e, p) => {
     const tabela = await precos!;
@@ -627,6 +647,7 @@ export async function responder(entrada: RequestInfo | URL, opcoes: RequestInit 
   const [, area, , ...resto] = url.pathname.split("/");
   try {
     if (area === "functions") {
+      if (resto[0] === "ler-cardapio") return responda(await lerFotos(corpo as Parametros));
       if (resto[0] !== "pix") throw new Recusado("Isso não funciona na demonstração.");
       return responda(comEstado((e) => pagamento(e, corpo as Parametros)));
     }

@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, FunctionsHttpError } from "@supabase/supabase-js";
 import { CHEGADA } from "./google"; // antes do cliente do Supabase, que também lê o endereço
 import { PAINEL_DEMO } from "./apps";
 import { CHAVE_PADRAO, URL_PADRAO } from "../projeto";
@@ -47,4 +47,16 @@ export function mensagemDeErro(erro: { message: string; code?: string }) {
   if (erro.message.includes("lojas_slug_livre")) return "Esse link é reservado. Escolha outro.";
   if (erro.code === "23514") return "Algum campo está inválido. Confira os dados e tente de novo.";
   return "Não deu certo agora. Tente de novo em instantes.";
+}
+
+/** O servidor respondeu que não. Sem internet é outro erro. */
+export class Recusa extends Error {}
+
+/** Uma das funções do servidor. Lança um Error com a mensagem em português que ela devolve. */
+export async function chamarFuncao<T>(funcao: string, corpo: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke<T>(funcao, { body: corpo });
+  if (!error) return data as T;
+  if (!(error instanceof FunctionsHttpError)) throw new Error("Sem conexão. Confira sua internet e tente de novo.");
+  const { erro } = (await error.context.json().catch(() => ({}))) as { erro?: string };
+  throw new Recusa(erro ?? "Não deu certo agora. Tente de novo em instantes.");
 }

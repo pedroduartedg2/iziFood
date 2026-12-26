@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { chamarPix, Recusa } from "./mercadoPago";
+import { chamarPix } from "./mercadoPago";
+import { Recusa } from "./supabase";
 
 /**
  * pronto: pode digitar o cartão. verificar: o banco pediu uma confirmação. analise: esperando a resposta.

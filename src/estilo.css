@@ -273,6 +273,22 @@ section.cartao { width: 100%; max-width: 480px; margin: auto; }
 .sumidos li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; }
 .sumidos li > div { display: grid; min-width: 0; }
 .sumidos li > .texto { grid-column: 1 / -1; justify-self: start; min-height: 32px; padding: 0; font-size: .85rem; }
+.ler-cardapio { display: grid; gap: 14px; }
+.fotos-lidas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.fotos-lidas li { position: relative; }
+.fotos-lidas img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; }
+.fotos-lidas .icone { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; background: #fff; }
+.lidos { display: grid; gap: 12px; }
+.lidos legend { padding: 0; margin-bottom: 6px; font-weight: 700; }
+.lidos > div { display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: start; padding-bottom: 12px; border-bottom: 1px solid var(--linha); }
+.lidos > div > input { margin-top: 13px; }
+.lidos > div > div { display: grid; gap: 6px; min-width: 0; }
+.lidos label { display: flex; align-items: center; gap: 10px; }
+.lidos label > :first-child:not(:last-child) { flex: 1; min-width: 0; font-size: .9rem; }
+.lidos label > :last-child:not(:first-child) { flex: none; width: 140px; }
+.ler-cardapio .adicionar { display: grid; gap: 8px; }
+.lidos .aviso { color: var(--tinta); font-weight: 600; }
+.lidos .fora { opacity: .5; }
 .vazio { padding: 48px 16px; text-align: center; display: grid; gap: 6px; justify-items: center; }
 .vazio p { color: var(--cinza); max-width: 36ch; }
 .resumo { display: grid; padding: 18px; border-radius: var(--raio); background: var(--marca-escura); color: #fff; }

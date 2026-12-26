@@ -1,6 +1,5 @@
-import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { supabase } from "./supabase";
+import { chamarFuncao, Recusa } from "./supabase";
 
 /** A conta do Mercado Pago que a loja ligou. */
 export interface ContaMp {
@@ -10,15 +9,7 @@ export interface ContaMp {
   credito: boolean;
 }
 
-/** Função pix. Lança um Error com a mensagem em português que ela devolve. */
-export async function chamarPix<T>(corpo: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase.functions.invoke<T>("pix", { body: corpo });
-  if (!error) return data as T;
-  if (!(error instanceof FunctionsHttpError)) throw new Error("Sem conexão. Confira sua internet e tente de novo.");
-  const { erro } = (await error.context.json().catch(() => ({}))) as { erro?: string };
-  throw new Recusa(erro ?? "Não deu certo agora. Tente de novo em instantes.");
-}
-export class Recusa extends Error {}
+export const chamarPix = <T>(corpo: Record<string, unknown>) => chamarFuncao<T>("pix", corpo);
 
 /** manual: o Pix automático não está disponível agora, e quem recebe confere no próprio banco. */
 export type Situacao = "carregando" | "esperando" | "manual" | "paga" | "fechada";

@@ -236,6 +236,7 @@ export function Privacidade() {
               <li><b>Apple, Google, Mozilla e Microsoft:</b> entrega das notificações, conforme o seu navegador. O conteúdo vai criptografado.</li>
               <li><b>Google, Facebook e Apple:</b> para entrar na conta, só se você escolher entrar por eles.</li>
               <li><b>BrasilAPI e ViaCEP:</b> só quando alguém digita um CEP para preencher o endereço. Recebem o CEP, sem nome nem celular.</li>
+              <li><b>Anthropic:</b> só quando uma loja manda a foto do próprio cardápio para o app montar os itens. Recebe a foto, sem dados de clientes.</li>
               <li><b>Google Maps e WhatsApp:</b> só quando alguém toca para abrir a rota ou a conversa.</li>
             </ul>
             <p>Algumas dessas empresas são estrangeiras e podem tratar dados fora do Brasil.</p>

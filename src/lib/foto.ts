@@ -3,15 +3,15 @@ import { type Balde, type BaldePublico, supabase } from "./supabase";
 
 const LADO = { produtos: 900, pessoas: 400 };
 
-/** Reduz a foto no aparelho antes de enviar: uma foto de celular de 5 MB vira uns 100 KB. */
-export async function enviarFoto(dono: string, arquivo: File, balde: BaldePublico = "produtos"): Promise<string> {
+/** Uma foto de celular de 5 MB vira uns 100 KB, dependendo do lado maior. */
+async function reduzir(arquivo: File, lado: number) {
   let imagem: ImageBitmap;
   try {
     imagem = await createImageBitmap(arquivo);
   } catch {
     throw new Error("Não consegui abrir essa foto. Use uma imagem JPG ou PNG.");
   }
-  const escala = Math.min(1, LADO[balde] / Math.max(imagem.width, imagem.height));
+  const escala = Math.min(1, lado / Math.max(imagem.width, imagem.height));
   const tela = document.createElement("canvas");
   tela.width = Math.round(imagem.width * escala);
   tela.height = Math.round(imagem.height * escala);
@@ -19,6 +19,16 @@ export async function enviarFoto(dono: string, arquivo: File, balde: BaldePublic
   pincel.fillStyle = "#fff"; // PNG transparente ficaria preto em JPEG
   pincel.fillRect(0, 0, tela.width, tela.height);
   pincel.drawImage(imagem, 0, 0, tela.width, tela.height);
+  imagem.close();
+  return tela;
+}
+
+/** Para ler o que está escrito: maior que a foto de um produto, em base64 e sem o começo do endereço. */
+export const fotoParaLer = async (arquivo: File) => (await reduzir(arquivo, 2000)).toDataURL("image/jpeg", 0.82).split(",")[1]!;
+
+/** Reduz no aparelho antes de enviar. */
+export async function enviarFoto(dono: string, arquivo: File, balde: BaldePublico = "produtos"): Promise<string> {
+  const tela = await reduzir(arquivo, LADO[balde]);
   if (PAINEL_DEMO) return tela.toDataURL("image/jpeg", 0.7);
   const reduzida = await new Promise<Blob | null>((pronto) => tela.toBlob(pronto, "image/jpeg", 0.82));
   if (!reduzida) throw new Error("Não consegui preparar essa foto. Tente outra.");

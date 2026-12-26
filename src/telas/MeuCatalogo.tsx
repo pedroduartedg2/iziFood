@@ -1,4 +1,4 @@
-import { ChevronRight, Pizza, Plus, Share2 } from "lucide-react";
+import { Camera, ChevronRight, Pizza, Plus, Share2 } from "lucide-react";
 import { useState } from "react";
 import { BotaoAcao, Carregando, Vazio } from "../componentes/Base";
 import { Formulario } from "../componentes/Formulario";
@@ -11,6 +11,7 @@ import { criarLoja } from "../lib/unidades";
 import { type Catalogo, linkDaLoja } from "../lib/useCatalogo";
 import { CamposEntrega, CamposVenda, lojaDoCadastro } from "./FormPerfil";
 import { FormProduto } from "./FormProduto";
+import { LerCardapio, useLeitura } from "./LerCardapio";
 import { JanelaMeio, vendePizza } from "./MeioAMeio";
 
 export type Mostrar = (r: { titulo: string; corpo?: string; erro?: boolean }) => void;
@@ -39,6 +40,8 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
   const { loja, setLoja, produtos, setProdutos, falhou, recarregar } = props.catalogo;
   const [editando, setEditando] = useState<Produto | "novo" | "combo" | null>(null);
   const [meio, setMeio] = useState(false);
+  const [lendo, setLendo] = useState(false);
+  const leFoto = useLeitura(podeEditar && Boolean(loja));
   /** Muda a cada produto novo, para o formulário recomeçar limpo. */
   const [vez, setVez] = useState(0);
 
@@ -81,6 +84,13 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
             <ChevronRight aria-hidden />
           </button>
         )}
+        {leFoto && (
+          <button className="linha meio-convite" onClick={() => setLendo(true)}>
+            <Camera aria-hidden />
+            <div><b>{produtos.length < 5 ? "Já tem um cardápio pronto?" : "Adicionar pela foto do cardápio"}</b><span>Mande a foto e o app monta os itens</span></div>
+            <ChevronRight aria-hidden />
+          </button>
+        )}
         {!produtos.length && <Vazio titulo="Nenhum produto ainda">Comece pelo que você mais vende.</Vazio>}
         {secoes.map((secao) => (
           <div key={secao} className="grupo">
@@ -107,6 +117,13 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
         ))}
       </section>
 
+      {lendo && (
+        <LerCardapio loja={perfil.id} produtos={produtos} aoFechar={() => setLendo(false)} aoSalvar={(quantos) => {
+          setLendo(false);
+          mostrar({ titulo: quantos === 1 ? "1 item adicionado" : `${quantos} itens adicionados`, corpo: "Agora coloque as fotos: item com foto vende mais." });
+          void recarregar();
+        }} />
+      )}
       {meio && (
         <JanelaMeio loja={loja} produtos={produtos} aoFechar={() => setMeio(false)} aoSalvar={(nova) => {
           setLoja(nova);
