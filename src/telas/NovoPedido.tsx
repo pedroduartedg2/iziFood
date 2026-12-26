@@ -218,7 +218,7 @@ export function NovoPedido(props: {
   ];
 
   return (
-    <Janela titulo="Novo pedido" aoFechar={props.aoFechar}>
+    <Janela segura={itens.length > 0} titulo="Novo pedido" aoFechar={props.aoFechar}>
       <Formulario fixo juntas={largo} etapas={etapas} erro={erro} ocupado={ocupado} aoEnviar={enviar}
         final={retirada || lojaLeva ? <button className="botao principal" disabled={ocupado}>Salvar pedido</button> : (
           <>

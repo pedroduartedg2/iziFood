@@ -1,0 +1,117 @@
+/** Os gestos de uma janela: tocar fora e puxar para baixo. E o aviso de que há algo preenchido, para nenhum dos dois jogar fora sem querer. */
+
+const TEXTO = "input:not([type=radio], [type=checkbox], [type=button]), textarea";
+const daqui = (janela: HTMLElement, alvo: EventTarget | null) => alvo instanceof Element && alvo.closest("dialog") === janela;
+
+/** Tudo o que a pessoa pode ter mudado num formulário. O modo de escolher uma opção só (rádio) não conta: é um toque para refazer. */
+const retrato = (form: HTMLFormElement) => JSON.stringify([
+  ...[...form.querySelectorAll<HTMLInputElement>("input:not([type=radio], [type=search]), select, textarea")]
+    .map((c) => (c.type === "checkbox" ? c.checked : c.value)),
+  ...[...form.querySelectorAll("img")].map((i) => i.src),
+]);
+
+/** Devolve a pergunta "tem algo preenchido e não salvo?". */
+export function vigiarFormularios(janela: HTMLDialogElement) {
+  const antes = new Map<HTMLFormElement, string>();
+  // Antes de qualquer mudança vem um toque ou uma tecla.
+  const olhar = (e: Event) => {
+    const form = daqui(janela, e.target) && (e.target as Element).closest("form");
+    if (form && !antes.has(form)) antes.set(form, retrato(form));
+  };
+  // Salvou e a janela continua aberta. Num formulário em partes, enviar pode ser só passar para a próxima.
+  const enviar = (e: Event) => {
+    if (daqui(janela, e.target) && !(e.target as HTMLElement).hasAttribute("data-partes")) antes.set(e.target as HTMLFormElement, retrato(e.target as HTMLFormElement));
+  };
+  for (const tipo of ["pointerdown", "focusin", "keydown"]) janela.addEventListener(tipo, olhar, true);
+  janela.addEventListener("submit", enviar, true);
+  return () => [...antes].some(([form, como]) => form.isConnected
+    // Tentou salvar e deu erro: ainda não está salvo.
+    && (retrato(form) !== como || janela.querySelector("[aria-invalid=true], .erro") !== null));
+}
+
+export function gestosDaJanela(janela: HTMLDialogElement, sair: () => void) {
+  const aberta = performance.now();
+  const parar = new AbortController();
+  const { signal } = parar;
+
+  /* ---------- tocar fora ---------- */
+  let fora = false;
+  const longe = (e: MouseEvent) => {
+    const r = janela.getBoundingClientRect();
+    return e.target === janela && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+  };
+  janela.addEventListener("pointerdown", (e) => {
+    // O toque precisa começar fora: quem seleciona um texto e solta o mouse lá fora não quer fechar. E o segundo de um toque duplo não vale.
+    fora = longe(e) && performance.now() - aberta > 350;
+    const campo = document.activeElement;
+    // Com o teclado do celular aberto, o primeiro toque só guarda o teclado.
+    if (fora && e.pointerType === "touch" && campo instanceof HTMLElement && janela.contains(campo) && campo.matches(TEXTO)) {
+      campo.blur();
+      fora = false;
+    }
+  }, { signal });
+  janela.addEventListener("click", (e) => {
+    if (fora && longe(e)) sair();
+    fora = false;
+  }, { signal });
+
+  /* ---------- puxar para baixo ---------- */
+  let inicio: { x: number; y: number } | null = null;
+  let puxada = 0;
+  let ultimo = { y: 0, quando: 0, passo: 0 };
+  const mover = (y: number) => {
+    puxada = y;
+    janela.style.translate = y ? `0 ${y}px` : "";
+    janela.style.setProperty("--puxada", String(Math.min(1, y / janela.offsetHeight)));
+  };
+  const voltar = () => {
+    janela.style.transition = "translate .25s cubic-bezier(.2, .8, .2, 1)";
+    mover(0);
+    setTimeout(() => (janela.style.transition = ""), 260);
+  };
+  /** Só quando não há nada para rolar de volta: senão o dedo está rolando o conteúdo. */
+  const noComeco = (alvo: Element) => {
+    if (alvo.closest("header")?.parentElement === janela) return true;
+    for (let e: Element | null = alvo; e; e = e.parentElement) {
+      if (e.scrollTop > 0) return false;
+      if (e === janela) return true;
+    }
+    return false;
+  };
+  janela.addEventListener("touchstart", (e) => {
+    const [dedo] = e.touches;
+    const alvo = e.target as Element;
+    inicio = null;
+    // Só onde a janela sobe da borda de baixo. No computador ela fica no meio, e ali basta clicar fora.
+    const folha = innerHeight - janela.getBoundingClientRect().bottom < 2;
+    if (e.touches.length > 1 || !dedo || !folha || !daqui(janela, alvo) || alvo === document.activeElement && alvo.matches(TEXTO)) return;
+    if (alvo.matches("input[type=range]") || janela.getAnimations().length || !noComeco(alvo)) return;
+    inicio = { x: dedo.clientX, y: dedo.clientY };
+    ultimo = { y: dedo.clientY, quando: e.timeStamp, passo: 0 };
+  }, { passive: true, signal });
+  janela.addEventListener("touchmove", (e) => {
+    const [dedo] = e.touches;
+    if (!inicio || !dedo) return;
+    const [x, y] = [dedo.clientX - inicio.x, dedo.clientY - inicio.y];
+    // O primeiro movimento decide: para cima ou para o lado é rolagem.
+    if (!puxada && (y <= 0 || Math.abs(x) > y || !e.cancelable)) return void (inicio = null);
+    e.preventDefault();
+    ultimo = { y: dedo.clientY, quando: e.timeStamp, passo: (dedo.clientY - ultimo.y) / Math.max(1, e.timeStamp - ultimo.quando) };
+    mover(Math.max(.1, y));
+  }, { passive: false, signal });
+  const soltar = (e: TouchEvent) => {
+    if (!inicio) return;
+    inicio = null;
+    if (!puxada) return;
+    // Foi longe, ou foi um peteleco para baixo.
+    const rapido = ultimo.passo > .5 && e.timeStamp - ultimo.quando < 80;
+    if (e.type === "touchcancel" || !(puxada > Math.min(140, janela.offsetHeight * .35) || (rapido && puxada > 24))) return voltar();
+    sair();
+    // Quem abriu pode ter perguntado antes, ou só voltado um passo: a janela continua e volta para o lugar.
+    setTimeout(() => janela.open && !janela.classList.contains("saindo") && voltar(), 60);
+  };
+  janela.addEventListener("touchend", soltar, { signal });
+  janela.addEventListener("touchcancel", soltar, { signal });
+
+  return () => parar.abort();
+}

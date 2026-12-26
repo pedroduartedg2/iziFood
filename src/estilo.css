@@ -333,10 +333,10 @@ section.cartao { width: 100%; max-width: 480px; margin: auto; }
 .nova { background: var(--lilas); }
 
 
-dialog { width: min(560px, 100%); max-width: none; max-height: 92dvh; margin: auto; padding: 0 20px 20px; overflow: hidden auto; border: 0; border-radius: 20px; color: inherit; }
+dialog { width: min(560px, 100%); max-width: none; max-height: 92dvh; margin: auto; padding: 0 20px 20px; overflow: hidden auto; overscroll-behavior: contain; border: 0; border-radius: 20px; color: inherit; }
 dialog.espacada[open] { display: grid; gap: 14px; align-content: start; }
 dialog.espacada > header { margin-bottom: 0; }
-dialog::backdrop { background: color-mix(in srgb, var(--tinta, #1f0a33) 60%, transparent); }
+dialog::backdrop { opacity: calc(1 - var(--puxada, 0)); background: color-mix(in srgb, var(--tinta, #1f0a33) 60%, transparent); }
 /* ---------- movimento ---------- */
 /* O que entra na tela aparece subindo um pouco: aba, página, pedido que chegou. */
 main > *, .cartoes > *, .capa > div, .caixa { animation: surgir .32s var(--calma); }
@@ -982,6 +982,9 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
   .balcao { padding-bottom: 76px; }
   .balcao .barra-sacola { bottom: calc(65px + env(safe-area-inset-bottom)); padding-bottom: 12px; }
   dialog { margin-bottom: 0; border-radius: 20px 20px 0 0; }
+  /* A alça mostra que dá para puxar. */
+  dialog > header { touch-action: none; }
+  dialog > header::before { content: ""; position: absolute; top: 6px; left: calc(50% - 20px); width: 40px; height: 4px; border-radius: 4px; background: var(--borda); }
   @keyframes janela-abrir { from { translate: 0 100%; } }
   @keyframes janela-fechar { to { translate: 0 100%; } }
 }

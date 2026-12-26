@@ -21,13 +21,13 @@ export function FotoQueAbre({ caminho, nome }: { caminho: string; nome: string }
 const MAIS = 4;
 interface Ponto { x: number; y: number }
 
-/** Um toque fecha, dois aproximam, e dois dedos dão zoom. O zoom é daqui porque o da página fica desligado. */
+/** Um toque ou puxar para baixo fecha, dois toques aproximam, e dois dedos dão zoom. O zoom é daqui porque o da página fica desligado. */
 function FotoInteira({ caminho, nome, aoFechar }: { caminho: string; nome: string; aoFechar: () => void }) {
   const janela = useRef<HTMLDialogElement>(null);
   const foto = useRef<HTMLImageElement>(null);
   const vista = useRef({ zoom: 1, x: 0, y: 0 });
   const dedos = useRef(new Map<number, Ponto>());
-  const gesto = useRef({ andou: false, ultimo: 0, espera: 0 });
+  const gesto = useRef({ andou: false, ultimo: 0, espera: 0, puxada: 0 });
 
   useLayoutEffect(() => {
     const d = janela.current!;
@@ -61,6 +61,15 @@ function FotoInteira({ caminho, nome, aoFechar }: { caminho: string; nome: strin
     foto.current!.style.transform = `translate(${x}px, ${y}px) scale(${novo})`;
   }
 
+  /** Sem zoom, a foto acompanha o dedo para baixo e o fundo clareia. */
+  function puxar(y: number, suave = false) {
+    const d = janela.current!;
+    gesto.current.puxada = y;
+    d.style.transition = suave ? "translate .2s, opacity .2s" : "none";
+    d.style.translate = y ? `0 ${y}px` : "";
+    d.style.opacity = y ? String(1 - Math.min(.6, y / innerHeight)) : "";
+  }
+
   const medir = () => {
     const [a, b = a] = [...dedos.current.values()] as [Ponto, Ponto?];
     return { meio: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, longe: Math.hypot(a.x - b.x, a.y - b.y) };
@@ -69,6 +78,7 @@ function FotoInteira({ caminho, nome, aoFechar }: { caminho: string; nome: strin
   function tocar(e: PointerEvent) {
     // Dois dedos nunca contam como toque.
     gesto.current.andou = dedos.current.size > 0;
+    if (gesto.current.puxada) puxar(0);
     dedos.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     foto.current!.setPointerCapture(e.pointerId);
   }
@@ -78,6 +88,10 @@ function FotoInteira({ caminho, nome, aoFechar }: { caminho: string; nome: strin
     if (!antes) return;
     if (!gesto.current.andou && Math.hypot(e.clientX - antes.x, e.clientY - antes.y) < 8) return;
     gesto.current.andou = true;
+    if (dedos.current.size === 1 && vista.current.zoom === 1) {
+      dedos.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      return puxar(Math.max(0, gesto.current.puxada + e.clientY - antes.y));
+    }
     const de = medir();
     dedos.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const para = medir();
@@ -85,7 +99,9 @@ function FotoInteira({ caminho, nome, aoFechar }: { caminho: string; nome: strin
   }
 
   function soltar(e: PointerEvent) {
-    if (!dedos.current.delete(e.pointerId) || dedos.current.size || gesto.current.andou || e.type === "pointercancel") return;
+    const largou = dedos.current.delete(e.pointerId);
+    if (largou && gesto.current.puxada) return gesto.current.puxada > 110 && e.type !== "pointercancel" ? aoFechar() : puxar(0, true);
+    if (!largou || dedos.current.size || gesto.current.andou || e.type === "pointercancel") return;
     const g = gesto.current;
     clearTimeout(g.espera);
     if (e.timeStamp - g.ultimo < 280) {

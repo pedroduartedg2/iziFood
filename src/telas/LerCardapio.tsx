@@ -121,7 +121,7 @@ export function LerCardapio({ loja, produtos, aoFechar, aoSalvar }: {
   const secoes = [...new Set((linhas ?? []).map((l) => l.categoria))];
 
   return (
-    <Janela titulo={linhas ? "Confira os itens" : "Cardápio por foto"} aoFechar={aoFechar}>
+    <Janela segura={ocupado || Boolean(linhas) || fotos.length > 0} titulo={linhas ? "Confira os itens" : "Cardápio por foto"} aoFechar={aoFechar}>
       {!linhas ? (
         <div className="ler-cardapio">
           <p>Fotografe seu cardápio e o app monta os itens. Você confere tudo antes de salvar.</p>

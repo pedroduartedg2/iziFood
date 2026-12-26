@@ -160,7 +160,7 @@ export function Formulario(props: {
   const voltar = passo > 0 && emEtapas ? () => ir(passo - 1) : props.aoVoltar;
   return (
     <Falhas value={falhas}>
-      <form ref={form} className={props.className} noValidate onSubmit={enviar} onInput={(e) => rever(e.target as Element)} onClick={(e) => rever(e.target as Element)}>
+      <form ref={form} data-partes={props.etapas && !props.juntas ? "" : undefined} className={props.className} noValidate onSubmit={enviar} onInput={(e) => rever(e.target as Element)} onClick={(e) => rever(e.target as Element)}>
         {emEtapas && (
           <div className="andamento">
             <span aria-hidden>{etapas!.map((e, i) => <i key={e.chave} className={i <= passo ? "feita" : undefined} />)}</span>

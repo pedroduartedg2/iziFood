@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { type ReactNode, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ESTE_APP, NOMES } from "../lib/apps";
+import { gestosDaJanela, vigiarFormularios } from "../lib/gestosDaJanela";
 import { Ir } from "./Ir";
 import { Falhas } from "./Formulario";
 
@@ -114,14 +115,27 @@ export function despedir(janela: HTMLDialogElement, lugar: Node | null, rolagem:
   setTimeout(fim, 400);
 }
 
-/** espacada: para conteúdo solto, sem um formulário que já cuide dos espaços. */
-export function Janela(props: { titulo: string; espacada?: boolean; aoFechar: () => void; children: ReactNode }) {
+/**
+ * Fecha no X, tocando fora, puxando para baixo no celular e no voltar do aparelho.
+ * espacada: para conteúdo solto, sem um formulário que já cuide dos espaços.
+ * segura: há algo que daria trabalho refazer e que não está num campo de formulário. Os campos ela confere sozinha.
+ */
+export function Janela(props: { titulo: string; espacada?: boolean; segura?: boolean; aoFechar: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
+  const [saindo, setSaindo] = useState(false);
+  const preenchido = useRef<() => boolean>(null);
+  /** Todo jeito de sair que pode ser sem querer passa por aqui. O X não: quem toca nele quer sair. */
+  const sair = () => (props.segura || preenchido.current!() ? setSaindo(true) : props.aoFechar());
+  const sairAgora = useRef(sair);
+  useLayoutEffect(() => void (sairAgora.current = sair));
   useLayoutEffect(() => {
     const janela = ref.current!;
     janela.showModal();
+    preenchido.current = vigiarFormularios(janela);
+    const soltar = gestosDaJanela(janela, () => sairAgora.current());
     return () => {
+      soltar();
       const lugar = janela.parentNode;
       const rolagem = janela.scrollTop;
       janela.close();
@@ -137,7 +151,7 @@ export function Janela(props: { titulo: string; espacada?: boolean; aoFechar: ()
         // Chega aqui também o de uma janela aberta por cima e o de quem desistiu de escolher uma foto.
         if (e.target !== e.currentTarget) return;
         e.preventDefault();
-        props.aoFechar();
+        sair();
       }}
     >
       <header>
@@ -147,6 +161,15 @@ export function Janela(props: { titulo: string; espacada?: boolean; aoFechar: ()
         </button>
       </header>
       {props.children}
+      {saindo && (
+        <Janela espacada titulo="Sair sem salvar?" aoFechar={() => setSaindo(false)}>
+          <p>O que você preencheu aqui vai se perder.</p>
+          <div className="acoes">
+            <button type="button" className="botao principal" onClick={() => setSaindo(false)}>Continuar aqui</button>
+            <button type="button" className="botao texto" onClick={() => { setSaindo(false); props.aoFechar(); }}>Sair sem salvar</button>
+          </div>
+        </Janela>
+      )}
     </dialog>
   );
 }
