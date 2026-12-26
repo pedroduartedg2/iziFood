@@ -160,7 +160,8 @@ main { max-width: 1112px; margin: auto; padding: 16px 16px 160px; display: grid;
 
 .chave { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-radius: var(--raio); background: #fff; border: 1px solid var(--linha); text-align: left; }
 .chave span { display: grid; }
-.chave i { width: 54px; height: 32px; padding: 4px; border-radius: 16px; background: #a893ba; transition: background .2s; }
+.chave { gap: 12px; }
+.chave i { flex: none; width: 54px; height: 32px; padding: 4px; border-radius: 16px; background: #a893ba; transition: background .2s; }
 .chave i::after { content: ""; display: block; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: translate .2s; }
 .chave[aria-checked="true"] { background: var(--marca-escura); color: #fff; border-color: var(--marca-escura); }
 .chave[aria-checked="true"] small { color: #e3cdf5; }
