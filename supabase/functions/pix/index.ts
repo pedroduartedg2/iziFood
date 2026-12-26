@@ -82,6 +82,7 @@ interface Ordem {
       id?: string;
       status?: string;
       status_detail?: string;
+      refunded_amount?: string;
       date_of_expiration?: string;
       payment_method?: { qr_code?: string; transaction_security?: { url?: string } };
     }[];
@@ -146,9 +147,11 @@ async function contaDa(c: Cobranca): Promise<Conta | null> {
 }
 
 /** Quanto já voltou para quem pagou, somando o que está a caminho. */
-const jaVoltou = (o: Ordem) =>
-  (o.transactions?.refunds ?? []).filter((r) => !/fail|cancel|reject/.test(r.status ?? ""))
-    .reduce((soma, r) => soma + Math.round(Number(r.amount ?? 0) * 100), 0);
+const jaVoltou = (o: Ordem) => {
+  const centavos = (valor?: string) => Math.round(Number(valor ?? 0) * 100) || 0;
+  const lista = (o.transactions?.refunds ?? []).filter((r) => !/fail|cancel|reject/.test(r.status ?? ""));
+  return Math.max(lista.reduce((soma, r) => soma + centavos(r.amount), 0), centavos(o.transactions?.payments?.[0]?.refunded_amount));
+};
 
 /** null: ainda não dá para dizer nada novo. */
 function situacaoDa(o: Ordem): string | null {
@@ -168,9 +171,12 @@ function situacaoDoCartao(o: Ordem): string | null {
 
 async function registrar(c: Cobranca, o: Ordem) {
   const voltou = jaVoltou(o);
-  if (voltou) console.log("devolução", c.id, o.status, o.status_detail, JSON.stringify(o.transactions!.refunds!.map((r) => [r.amount, r.status])));
-  // Voltou só a parte do item que faltou: o resto continua pago.
-  if (c.situacao === "paga" && (voltou ? voltou < c.centavos : c.devolvido && o.status !== "refunded")) return "paga";
+  if (voltou || /refund/.test(o.status + o.status_detail)) {
+    const { payments, refunds } = o.transactions ?? {};
+    console.log("devolução", c.id, o.status, o.status_detail, payments?.[0]?.refunded_amount, JSON.stringify(refunds?.map((r) => [r.amount, r.status])));
+  }
+  // Voltou só a parte do item que faltou: o resto continua pago. No Pix, o Mercado Pago diz "refunded" também neste caso.
+  if (c.situacao === "paga" && (voltou ? voltou < c.centavos : c.devolvido && !c.devolver)) return "paga";
   const pagamento = o.transactions?.payments?.[0];
   if (c.credito) {
     const situacao = situacaoDoCartao(o);
