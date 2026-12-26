@@ -17,7 +17,7 @@ insert into equipe values (i('a1'), i('0a'), 'dono', 'Zé'), (i('a1'), i('0b'), 
 insert into lojas (id, slug, categoria, taxa_centavos, aberta) values (i('a1'), 'burger', 'Lanches', 700, true), (i('b1'), 'outra', 'Pizza', 500, true);
 
 select entrar('0a');
-select is(whatsapp_da_loja(i('a1')), '{"pedido": null}'::jsonb, 'começa sem pedido');
+select is(whatsapp_da_loja(i('a1')), '{"pedido": null, "conectado": null}'::jsonb, 'começa sem pedido');
 select lives_ok($$ select salvar_whatsapp(i('a1'), '11988887777', '{aceito,saiu}', null) $$, 'quem é dono pede');
 select is(whatsapp_da_loja(i('a1')) -> 'pedido', '{"numero": "11988887777", "avisos": ["aceito", "saiu"], "passa_das_gratis": false}'::jsonb,
   'guarda as escolhas, e sem dizer nada pausa no fim das grátis');
@@ -33,7 +33,7 @@ select entrar('0c');
 select throws_ok($$ select salvar_whatsapp(i('a1'), null, null, null) $$, '42501', null, 'outra loja não desliga');
 select entrar('0a');
 select lives_ok($$ select salvar_whatsapp(i('a1'), null, null, null) $$, 'desiste');
-select is(whatsapp_da_loja(i('a1')), '{"pedido": null}'::jsonb, 'e volta ao começo');
+select is(whatsapp_da_loja(i('a1')), '{"pedido": null, "conectado": null}'::jsonb, 'e volta ao começo');
 reset role;
 set local role anon;
 select throws_ok($$ select whatsapp_da_loja(i('a1')) $$, '42501', null, 'sem conta não vê');

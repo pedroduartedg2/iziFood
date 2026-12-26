@@ -461,6 +461,14 @@
     // Recebe avisos do Mercado Pago, com assinatura, e quem paga sem conta, com o código do pedido.
     "pix": {
       "verify_jwt": false
+    },
+    // Lê a foto do cardápio com o login de quem chamou.
+    "ler-cardapio": {
+      "verify_jwt": true
+    },
+    // Recebe os avisos da Meta, com assinatura, e os do banco, com x-segredo.
+    "whatsapp": {
+      "verify_jwt": false
     }
   },
 

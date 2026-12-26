@@ -359,7 +359,7 @@ const FUNCOES: Record<string, (e: EstadoDemo, p: Parametros) => unknown> = {
   listar_fixos: () => [],
   entregadores_online: () => ({ fixos: 0, todos: 3 }),
   mercado_pago: (e, p) => (p.p_empresa_id === LOJA ? e.mercadoPago : null),
-  whatsapp_da_loja: (e) => ({ pedido: e.whatsapp }),
+  whatsapp_da_loja: (e) => ({ pedido: e.whatsapp, conectado: null }),
   cupons_da_loja: (e, p) => e.tabelas.cupons!.filter((c) => c.loja_id === p.p_empresa_id).map((c) => ({ ...c, vale: c.ativo })).reverse(),
   ver_loja: (e, p) => {
     const l = e.tabelas.lojas!.find((x) => x.slug === p.p_slug);
@@ -407,7 +407,7 @@ const FUNCOES: Record<string, (e: EstadoDemo, p: Parametros) => unknown> = {
     const mes = data(passado);
     const fechado = conta(mes);
     const fatura: Fatura = {
-      id: "fatura-1", mes, ...fechado, mensalidade_centavos: tabela.mensalidade_centavos, total_centavos: fechado.comissao_centavos + tabela.mensalidade_centavos,
+      id: "fatura-1", mes, ...fechado, mensalidade_centavos: tabela.mensalidade_centavos, whatsapp_centavos: 0, total_centavos: fechado.comissao_centavos + tabela.mensalidade_centavos,
       vence_em: `${este.slice(0, 8)}10`, informada_em: `${este}T12:00:00Z`, paga_em: `${este}T12:00:00Z`, vencida: false,
     };
     return { mensalidade_centavos: tabela.mensalidade_centavos, comissao_bps: tabela.comissao_bps, gratis_ate: null, mes: conta(este), em_atraso: false, pix: null, faturas: p.p_empresa_id === LOJA ? [fatura] : [] };
@@ -648,6 +648,7 @@ export async function responder(entrada: RequestInfo | URL, opcoes: RequestInit 
   try {
     if (area === "functions") {
       if (resto[0] === "ler-cardapio") return responda(await lerFotos(corpo as Parametros));
+      if (resto[0] === "whatsapp") return responda({ ligado: false });
       if (resto[0] !== "pix") throw new Recusado("Isso não funciona na demonstração.");
       return responda(comEstado((e) => pagamento(e, corpo as Parametros)));
     }

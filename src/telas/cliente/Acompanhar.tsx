@@ -198,9 +198,15 @@ export function Acompanhar() {
             {encerrado && pedido.loja_slug && (
               <button className={outraLoja ? "botao secundario" : "botao principal"} onClick={repetir}>Pedir de novo</button>
             )}
-            <a className="botao secundario" target="_blank" rel="noreferrer"
-              href={linkWhatsApp(pedido.loja_telefone, novo ? resumoDoPedido(pedido) : `Olá! É sobre o pedido nº ${pedido.numero} do iziFood.`)}>
-              <MessageCircle /> {novo ? "Enviar resumo no WhatsApp da loja" : "Falar com a loja"}
+            {pedido.zap && (
+              <a className="botao secundario" target="_blank" rel="noreferrer"
+                href={linkWhatsApp(pedido.zap.numero, `${novo ? resumoDoPedido(pedido) : `Olá! É sobre o pedido nº ${pedido.numero} do iziFood.`}\n\nQuero receber os avisos por aqui, código ${pedido.zap.codigo}`)}>
+                <MessageCircle /> Receber avisos no WhatsApp
+              </a>
+            )}
+            <a className={pedido.zap ? "botao texto" : "botao secundario"} target="_blank" rel="noreferrer"
+              href={linkWhatsApp(pedido.loja_telefone, novo && !pedido.zap ? resumoDoPedido(pedido) : `Olá! É sobre o pedido nº ${pedido.numero} do iziFood.`)}>
+              <MessageCircle /> {novo && !pedido.zap ? "Enviar resumo no WhatsApp da loja" : "Falar com a loja"}
             </a>
             {podeDesistir && !responder && (
               <BotaoAcao classe="texto" acao={() => agir("cancelar_meu_pedido")}>Cancelar pedido</BotaoAcao>

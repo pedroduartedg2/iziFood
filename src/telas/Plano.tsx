@@ -23,6 +23,7 @@ export const contaDaFatura = (f: Fatura) =>
   [
     f.comissao_centavos && `${reais(f.comissao_centavos)} de ${f.pedidos} ${f.pedidos === 1 ? "pedido" : "pedidos"}`,
     f.mensalidade_centavos && `${reais(f.mensalidade_centavos)} de mensalidade`,
+    f.whatsapp_centavos && `${reais(f.whatsapp_centavos)} dos avisos no WhatsApp`,
   ].filter(Boolean).join(" e ");
 
 export function JanelaPlano(props: { plano: Plano; aoFechar: () => void; recarregar: () => Promise<void> }) {

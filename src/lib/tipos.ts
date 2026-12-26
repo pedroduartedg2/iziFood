@@ -98,6 +98,8 @@ export interface Fatura {
   vendas_centavos: number;
   comissao_centavos: number;
   mensalidade_centavos: number;
+  /** Os avisos no WhatsApp, quando a loja usa. */
+  whatsapp_centavos: number;
   total_centavos: number;
   vence_em: string;
   informada_em: string | null;
@@ -474,6 +476,8 @@ export interface Acompanhamento extends Pick<Pedido, "previsao_minutos" | "previ
   codigo: string | null;
   /** Se a loja pode mandar ofertas. null: o pedido não tem celular. */
   novidades: boolean | null;
+  /** Para receber os avisos no WhatsApp: a pessoa manda o código para este número. null: a loja não conectou, ou já está recebendo. */
+  zap: { numero: string; codigo: string } | null;
   itens: {
     nome: string;
     opcoes: string | null;
