@@ -54,15 +54,16 @@ svg:where(:not(#cartao-mp *)) { width: 20px; height: 20px; flex: none; }
   font-weight: 650; text-align: center; text-decoration: none; color: inherit;
 }
 .principal { background: var(--limao); color: var(--sobre-limao); font-weight: 700; }
-.principal:hover { background: var(--limao-forte); }
+/* Efeito de mouse vai sempre dentro de (hover: hover): no celular ele ficaria preso no último lugar tocado. */
+@media (hover: hover) { .principal:hover { background: var(--limao-forte); } }
 .secundario { border: 1.5px solid var(--linha); background: #fff; }
-.secundario:hover { border-color: var(--cinza); }
+@media (hover: hover) { .secundario:hover { border-color: var(--cinza); } }
 .perigo { background: var(--erro); color: #fff; }
 .texto { min-height: 44px; font-weight: 500; color: var(--cinza); }
-.texto:hover { color: var(--marca-escura); }
+@media (hover: hover) { .texto:hover { color: var(--marca-escura); } }
 .pequeno { min-height: 40px; padding: 6px 16px; font-size: .87rem; }
 .icone { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--marca-escura); }
-.icone:hover { background: var(--lilas); }
+@media (hover: hover) { .icone:hover { background: var(--lilas); } }
 
 form { display: grid; gap: 16px; }
 .campo { display: grid; gap: 6px; align-content: start; min-width: 0; }
@@ -118,7 +119,7 @@ input::placeholder { color: color-mix(in srgb, var(--cinza) 80%, #fff); }
 }
 .escolha small { font-weight: 400; color: var(--cinza); }
 .escolha svg { width: 30px; height: 30px; color: var(--marca); }
-.escolha :is(button, a):hover { border-color: var(--marca); background: var(--lilas); }
+@media (hover: hover) { .escolha :is(button, a):hover { border-color: var(--marca); background: var(--lilas); } }
 
 /* Formulário em etapas: uma pergunta por vez. */
 .andamento { display: grid; gap: 6px; }
@@ -404,7 +405,7 @@ section.cartao.largo { max-width: none; }
 :where([data-teclado]) .escolher-foto:focus-within { outline: 3px solid var(--marca); }
 
 a.linha { text-decoration: none; align-items: center; }
-a.linha:hover, button.linha:hover { background: var(--fundo); }
+@media (hover: hover) { a.linha:hover, button.linha:hover { background: var(--fundo); } }
 .linhas > li + li { border-top: 1px solid var(--linha); }
 .loja > div { flex: 1; }
 .loja.fechada .foto { filter: grayscale(1); opacity: .6; }
@@ -429,7 +430,7 @@ a.linha:hover, button.linha:hover { background: var(--fundo); }
 .lista-secoes [aria-current] { background: var(--lilas); color: var(--marca); font-weight: 700; }
 .destaques > li { width: 148px; }
 .destaque { position: relative; display: flex; flex-direction: column; gap: 6px; width: 100%; height: 100%; padding: 8px 8px 12px; border: 1px solid var(--linha); border-radius: var(--raio); background: #fff; text-align: left; }
-.destaque:hover { border-color: var(--borda); }
+@media (hover: hover) { .destaque:hover { border-color: var(--borda); } }
 .destaque .foto { width: 100%; height: 112px; }
 .destaque b { font-size: .95rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .destaque strong { margin-top: auto; }
@@ -466,7 +467,7 @@ a.linha:hover, button.linha:hover { background: var(--fundo); }
 .tl-dados { display: flex; border: 1px solid var(--linha); border-radius: var(--raio); overflow: hidden; }
 .tl-dado { flex: 1 1 0; min-width: 0; display: grid; justify-items: center; align-content: start; gap: 1px; padding: 12px 6px 10px; text-align: center; }
 .tl-dado + .tl-dado { border-left: 1px solid var(--linha); }
-.tl-dado:hover { background: var(--lilas); }
+@media (hover: hover) { .tl-dado:hover { background: var(--lilas); } }
 .tl-dado svg { width: 20px; height: 20px; margin-bottom: 3px; color: var(--marca); }
 .tl-dado .cheia { fill: currentColor; }
 .tl-dado b { font-size: .98rem; line-height: 1.25; font-variant-numeric: tabular-nums; }
@@ -514,7 +515,8 @@ dialog .demo-passos .feito { opacity: 1; }
 /* O aviso que chega não pode tampar os botões da demonstração. */
 @media (max-width: 959px) { .barra-demo ~ .painel .recados { top: 124px; } }
 .secoes a { flex: none; padding: 14px 10px; font-weight: 600; font-size: .9rem; text-decoration: none; color: var(--cinza); box-shadow: inset 0 0 var(--marca); transition: color .2s, box-shadow .2s; }
-.secoes a:hover, .secoes a[aria-current] { color: var(--marca); }
+@media (hover: hover) { .secoes a:hover { color: var(--marca); } }
+.secoes a[aria-current] { color: var(--marca); }
 .secoes a[aria-current] { box-shadow: inset 0 -3px var(--marca); }
 button.linha { width: 100%; text-align: left; align-items: center; }
 .produto > div { flex: 1; gap: 2px; }
@@ -530,7 +532,14 @@ button.linha { width: 100%; text-align: left; align-items: center; }
 .sacolas li { display: flex; align-items: center; padding-right: 6px; }
 .sacolas .foto { width: 48px; height: 48px; }
 .escolher { display: grid; gap: 16px; }
-.escolher > .foto { width: 100%; height: min(300px, 40dvh); }
+.abre-foto { position: relative; display: block; width: 100%; }
+.abre-foto .foto { width: 100%; height: min(300px, 40dvh); }
+.abre-foto > svg { position: absolute; right: 10px; bottom: 10px; width: 36px; height: 36px; padding: 9px; border-radius: 50%; background: rgb(0 0 0 / .55); color: #fff; }
+dialog.foto-inteira { width: 100vw; height: 100dvh; max-height: none; margin: 0; padding: 0; border-radius: 0; background: #000; overflow: hidden; touch-action: none; }
+dialog.foto-inteira[open] { display: grid; place-items: center; animation-name: aparecer; }
+dialog.foto-inteira.saindo[open] { animation-name: sumir; }
+.foto-inteira img { width: 100%; height: 100dvh; object-fit: contain; touch-action: none; }
+.foto-inteira .icone { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 12px; z-index: 1; background: rgb(0 0 0 / .55); color: #fff; }
 .escolher label span { font-size: .87rem; font-weight: 600; }
 .adicionar { display: flex; gap: 12px; }
 .adicionar .botao { flex: 1; min-width: 0; padding-inline: 10px; }
@@ -604,7 +613,8 @@ button.linha { width: 100%; text-align: left; align-items: center; }
 .pesquisavel li .foto { width: 36px; height: 36px; border-radius: 9px; }
 .pesquisavel li .foto svg { width: 18px; color: inherit; }
 .pesquisavel li svg { color: var(--marca); }
-.pesquisavel :is(.marcada, li[role="option"]:hover) { background: var(--lilas); }
+.pesquisavel .marcada { background: var(--lilas); }
+@media (hover: hover) { .pesquisavel li[role="option"]:hover { background: var(--lilas); } }
 .pesquisavel .nada { color: var(--cinza); cursor: default; }
 .cores > div:first-of-type { display: flex; flex-wrap: wrap; gap: 8px; }
 .cores label { position: relative; cursor: pointer; }
@@ -761,7 +771,7 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
 .avatar.medio { width: 56px; height: 56px; font-size: 1.15rem; }
 .avatar.grande svg { width: 40px; height: 40px; }
 .conta { display: flex; align-items: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 4px; border-radius: 999px; font-size: .9rem; }
-.conta:hover { background: var(--lilas); }
+@media (hover: hover) { .conta:hover { background: var(--lilas); } }
 .conta b { max-width: 110px; padding-right: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cantos { display: flex; align-items: center; gap: 4px; }
 .quem { display: flex; align-items: center; gap: 16px; }
@@ -806,9 +816,9 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
 .ficha dt { font-size: .85rem; color: var(--cinza); }
 .ficha dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .linha-aberta { padding: 4px 16px 16px; }
-.marca { display: inline-flex; align-items: center; gap: .32em; font: 800 1.55rem/1 "Cairo Variable", system-ui, sans-serif; letter-spacing: -.02em; color: #4e0880; }
+.marca { display: inline-flex; align-items: center; gap: .32em; font: 400 1.55rem/1 "Cairo Variable", system-ui, sans-serif; letter-spacing: -.02em; color: #4e0880; }
 .marca svg { width: auto; height: 1.12em; color: #7700b3; }
-.marca b { font-weight: inherit; color: #7700b3; }
+.marca b { font-weight: 700; color: #7700b3; }
 /* Loja ou Entrega: qual dos apps é este. */
 .marca em {
   align-self: center; padding: .3em .55em; border-radius: 999px; background: var(--limao); color: #4e0880;
@@ -846,7 +856,7 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
 .topo .logo { text-decoration: none; }
 .topo .cantos { min-width: 0; }
 .onde { display: flex; align-items: center; gap: 5px; min-width: 0; min-height: 44px; padding: 4px 10px; border-radius: 999px; font-size: .9rem; }
-.onde:hover { background: var(--lilas); }
+@media (hover: hover) { .onde:hover { background: var(--lilas); } }
 .onde b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .onde svg { width: 17px; height: 17px; color: var(--marca); }
 .topo .entrar { flex: none; padding-inline: 12px; font-weight: 700; color: var(--marca); }
@@ -959,7 +969,7 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
 .filtros [aria-pressed="true"] { border-color: var(--marca); background: var(--marca); color: #fff; }
 .teclas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .teclas button { position: relative; width: 100%; height: 100%; min-height: 92px; padding: 12px; display: grid; align-content: space-between; gap: 8px; text-align: left; border: 1.5px solid var(--linha); border-radius: var(--raio); background: #fff; }
-.teclas button:hover { border-color: var(--borda); }
+@media (hover: hover) { .teclas button:hover { border-color: var(--borda); } }
 .teclas button:active { background: var(--lilas); }
 .teclas .marcada, .teclas .marcada:hover { border-color: var(--marca); background: var(--lilas); }
 .teclas .marcada b { padding-right: 28px; }
@@ -972,7 +982,7 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
 @media (min-width: 641px) {
   .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; overflow: visible; background: none; border: 0; border-radius: 0; }
   .grade > li, .linhas.grade > li + li { overflow: hidden; border: 1px solid var(--linha); border-radius: var(--raio); background: #fff; }
-  .grade > li:hover { border-color: var(--borda); }
+  @media (hover: hover) { .grade > li:hover { border-color: var(--borda); } }
   .grade > li.nova { background: var(--lilas); }
   .grade > li > .linha { height: 100%; }
 }
@@ -1068,7 +1078,7 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
 .rp-linha > svg { flex: none; width: 22px; height: 22px; color: var(--marca); }
 .rp-linha > :is(div, a:not(.icone)) { display: grid; flex: 1; min-width: 0; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
 .rp-linha > a:not(.icone) > span { font-size: .88rem; color: var(--cinza); }
-.rp-linha > a:not(.icone):hover b { text-decoration: underline; }
+@media (hover: hover) { .rp-linha > a:not(.icone):hover b { text-decoration: underline; } }
 .rp-linha > .icone { flex: none; }
 .rp-linha > .icone + .icone { margin-left: -8px; }
 .rp-form { display: grid; gap: 14px; }

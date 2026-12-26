@@ -11,9 +11,9 @@ html:has(.sobre) { scroll-behavior: smooth; }
 .sobre .certos li { display: flex; gap: 10px; }
 .sobre .certos svg { margin-top: 3px; color: var(--marca); }
 .sobre .claro { border: 1.5px solid rgb(255 255 255 / .45); color: #fff; }
-.sobre .claro:hover { background: rgb(255 255 255 / .12); }
+@media (hover: hover) { .sobre .claro:hover { background: rgb(255 255 255 / .12); } }
 .sobre .escuro { background: var(--marca-escura); color: #fff; }
-.sobre .escuro:hover { background: var(--marca); }
+@media (hover: hover) { .sobre .escuro:hover { background: var(--marca); } }
 
 .sobre-topo {
   position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 16px;
@@ -22,7 +22,7 @@ html:has(.sobre) { scroll-behavior: smooth; }
 .sobre-topo > a:first-child { color: inherit; text-decoration: none; }
 .sobre-topo nav { display: none; }
 .sobre-topo nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; font-size: .95rem; font-weight: 600; color: var(--cinza); text-decoration: none; }
-.sobre-topo nav a:hover { color: var(--marca); }
+@media (hover: hover) { .sobre-topo nav a:hover { color: var(--marca); } }
 
 .sobre .abertura { display: grid; gap: 40px; padding-block: clamp(44px, 7vw, 88px) 0; background: var(--marca-escura); color: #fff; }
 .abertura > div:first-child { display: grid; gap: 22px; align-content: center; }

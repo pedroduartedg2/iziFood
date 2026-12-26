@@ -99,7 +99,7 @@ export function BotaoAcao(props: { acao: () => Promise<unknown>; classe?: string
  * O React já tirou a janela da tela. Ela volta por um instante, só como imagem, para terminar de fechar com calma.
  * Quem está por baixo já pode ser tocado.
  */
-function despedir(janela: HTMLDialogElement, lugar: Node | null, rolagem: number) {
+export function despedir(janela: HTMLDialogElement, lugar: Node | null, rolagem: number) {
   if (janela.isConnected || !lugar?.isConnected || !janela.showPopover) return;
   janela.inert = true;
   janela.popover = "manual";

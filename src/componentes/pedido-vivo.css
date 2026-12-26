@@ -10,11 +10,11 @@
 .pv-legenda > div { display: grid; grid-template-columns: repeat(4, 1fr); }
 .pv-legenda button { display: grid; align-items: center; min-height: 44px; padding: 0 3px; border-radius: 8px; }
 .pv-legenda button > span { display: block; height: 5px; border-radius: 3px; background: rgb(255 255 255 / .38); overflow: hidden; }
-.pv-legenda button:hover > span { background: rgb(255 255 255 / .6); }
+@media (hover: hover) { .pv-legenda button:hover > span { background: rgb(255 255 255 / .6); } }
 .pv-legenda button.passou > span { background: #fff; }
 .pv-legenda button > span > span { display: block; height: 100%; border-radius: 3px; background: var(--limao); transform-origin: 0 50%; animation: pv-enche 5s linear both; }
 .pv-pausa { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgb(31 10 51 / .55); color: #fff; }
-.pv-pausa:hover { background: rgb(31 10 51 / .8); }
+@media (hover: hover) { .pv-pausa:hover { background: rgb(31 10 51 / .8); } }
 .pv-pausa svg { width: 18px; height: 18px; }
 
 .pv-fone {

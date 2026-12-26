@@ -6,6 +6,7 @@ import type { Produto } from "../lib/tipos";
 import { Janela } from "./Base";
 import { Escolha } from "./Campos";
 import { Foto } from "./Foto";
+import { FotoQueAbre } from "./FotoInteira";
 import { ParteDoCombo } from "./ParteDoCombo";
 import { Quantidade } from "./Quantidade";
 
@@ -44,7 +45,7 @@ export function EscolherProduto(props: {
   return (
     <Janela titulo={produto.nome} aoFechar={props.aoFechar}>
       <div className="escolher">
-        {produto.foto && <Foto caminho={produto.foto} />}
+        {produto.foto && <FotoQueAbre caminho={produto.foto} nome={produto.nome} />}
         {produto.descricao && <p>{produto.descricao}</p>}
         {produto.tamanhos.length > 1 && (
           <fieldset className="opcoes">
