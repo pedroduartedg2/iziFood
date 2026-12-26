@@ -1,4 +1,4 @@
-import { Check, List } from "lucide-react";
+import { List } from "lucide-react";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { Janela } from "../../componentes/Base";
 
@@ -98,7 +98,7 @@ export function Secoes({ secoes }: { secoes: { nome: string; itens: number }[] }
             {secoes.map(({ nome, itens }, i) => (
               <li key={i}>
                 <button aria-current={i === ativa || undefined} onClick={() => irDaLista(i)}>
-                  <span>{nome}</span>{i === ativa && <Check aria-hidden />}<small>{itens === 1 ? "1 item" : `${itens} itens`}</small>
+                  <span>{nome}</span><small>{itens === 1 ? "1 item" : `${itens} itens`}</small>
                 </button>
               </li>
             ))}
