@@ -137,10 +137,13 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
       </section>
 
       {lendo && (
-        <LerCardapio loja={perfil.id} produtos={produtos} aoFechar={() => setLendo(false)} aoSalvar={(quantos) => {
+        <LerCardapio loja={perfil.id} produtos={produtos} aoFechar={() => setLendo(false)} aoSalvar={(quantos, sem) => {
           setLendo(false);
-          mostrar({ titulo: quantos === 1 ? "1 item adicionado" : `${quantos} itens adicionados` });
-          void recarregar().then(() => setProntas(true));
+          mostrar({
+            titulo: quantos === 1 ? "1 item adicionado" : `${quantos} itens adicionados`,
+            corpo: sem ? `${sem === 1 ? "1 ficou" : `${sem} ficaram`} sem foto. Item com foto vende mais.` : undefined,
+          });
+          void recarregar();
         }} />
       )}
       {prontas && semFoto > 0 && (

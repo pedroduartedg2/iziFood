@@ -5,12 +5,14 @@ import { acha } from "../lib/texto";
 import { Janela, Vazio } from "./Base";
 
 /** Todas as fotos prontas, com as que combinam com o item na frente. */
-export function Galeria({ nome, secao, atual, aoFechar, aoEscolher }: {
+export function Galeria({ nome, secao, atual, aoFechar, aoEscolher, aoTirar }: {
   nome: string;
   secao: string;
   atual: string | null;
   aoFechar: () => void;
   aoEscolher: (caminho: string) => void;
+  /** Quando dá para deixar o item sem foto. */
+  aoTirar?: () => void;
 }) {
   const [busca, setBusca] = useState("");
   const [combinam] = useState(() => sugerirFotos(nome, secao));
@@ -27,6 +29,7 @@ export function Galeria({ nome, secao, atual, aoFechar, aoEscolher }: {
             onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
         </div>
         <small>As fotos são ilustrativas, e o cliente vê esse aviso. Quando puder, troque pela foto do seu produto.</small>
+        {aoTirar && atual && <button type="button" className="botao secundario" onClick={aoTirar}>Deixar sem foto</button>}
         {!cheios.length && <Vazio titulo={`Nada com "${busca.trim()}"`}>Tente um nome mais simples, como lanche, suco ou bolo.</Vazio>}
         {cheios.map(([titulo, fotos]) => (
           <section key={titulo}>

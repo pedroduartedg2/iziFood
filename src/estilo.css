@@ -281,8 +281,12 @@ section.cartao { width: 100%; max-width: 480px; margin: auto; }
 .fotos-lidas .icone { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; background: #fff; }
 .lidos { display: grid; gap: 12px; }
 .lidos legend { padding: 0; margin-bottom: 6px; font-weight: 700; }
-.lidos > div { display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: start; padding-bottom: 12px; border-bottom: 1px solid var(--linha); }
+.lidos > div { display: grid; grid-template-columns: 22px 60px 1fr; gap: 10px; align-items: start; padding-bottom: 12px; border-bottom: 1px solid var(--linha); }
 .lidos > div > input { margin-top: 13px; }
+.lidos > div > button { display: grid; gap: 4px; padding: 0; text-align: center; }
+.lidos > div > button:disabled { cursor: default; opacity: 1; }
+.lidos > div > button small { color: var(--marca); font-weight: 600; }
+.lidos .foto { width: 60px; height: 60px; }
 .lidos > div > div { display: grid; gap: 6px; min-width: 0; }
 .lidos label { display: flex; align-items: center; gap: 10px; }
 .lidos label > :first-child:not(:last-child) { flex: 1; min-width: 0; font-size: .9rem; }

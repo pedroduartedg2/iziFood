@@ -1,9 +1,11 @@
-import { Camera, X } from "lucide-react";
+import { Camera, ImagePlus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Janela } from "../componentes/Base";
 import { EntradaDinheiro } from "../componentes/Campos";
+import { Galeria } from "../componentes/Galeria";
 import { editavel, paraCentavos } from "../lib/formato";
 import { fotoParaLer } from "../lib/foto";
+import { miniDaPronta, sugerirFotos } from "../lib/galeria";
 import { chamar, chamarFuncao } from "../lib/supabase";
 import type { Opcao, Produto } from "../lib/tipos";
 
@@ -19,6 +21,9 @@ interface Linha extends Omit<ItemLido, "preco_centavos" | "tamanhos"> {
   repetido: boolean;
   /** Um preço sem nome, ou um por tamanho. */
   precos: { nome: string | null; valor: string }[];
+  /** Da galeria. Acompanha o nome até a pessoa mexer nela. */
+  foto: string | null;
+  mexeuNaFoto: boolean;
 }
 
 const MAX_FOTOS = 4;
@@ -34,6 +39,7 @@ export function useLeitura(podeEditar: boolean) {
   return podeEditar && sim;
 }
 
+const fotoPara = (nome: string, secao: string) => sugerirFotos(nome, secao, true)[0]?.caminho ?? null;
 const semNome = (l: Linha) => l.nome.trim().length < 2;
 const semPreco = (valor: string) => !paraCentavos(valor);
 const igual = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
@@ -44,10 +50,11 @@ export function LerCardapio({ loja, produtos, aoFechar, aoSalvar }: {
   loja: string;
   produtos: Produto[];
   aoFechar: () => void;
-  aoSalvar: (quantos: number) => void;
+  aoSalvar: (quantos: number, semFoto: number) => void;
 }) {
   const [fotos, setFotos] = useState<{ arquivo: File; url: string }[]>([]);
   const [linhas, setLinhas] = useState<Linha[] | null>(null);
+  const [trocandoFoto, setTrocandoFoto] = useState<Linha | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
 
@@ -68,7 +75,7 @@ export function LerCardapio({ loja, produtos, aoFechar, aoSalvar }: {
       setLinhas(itens.map(({ preco_centavos, tamanhos, ...x }, chave) => {
         const repetido = jaTem.has(igual(x.nome));
         return {
-          ...x, chave, repetido, entra: !repetido,
+          ...x, chave, repetido, entra: !repetido, foto: fotoPara(x.nome, x.categoria), mexeuNaFoto: false,
           precos: tamanhos.length ? tamanhos.map((t) => ({ nome: t.nome, valor: editavel(t.preco_centavos) })) : [{ nome: null, valor: preco_centavos === null ? "" : editavel(preco_centavos) }],
         };
       }));
@@ -96,11 +103,11 @@ export function LerCardapio({ loja, produtos, aoFechar, aoSalvar }: {
       const p_itens = entram.map((l) => {
         const precos = l.precos.map((p) => ({ nome: p.nome, preco_centavos: paraCentavos(p.valor)! }));
         return {
-          nome: l.nome.trim(), descricao: l.descricao, categoria: l.categoria, adicionais: l.adicionais,
+          nome: l.nome.trim(), descricao: l.descricao, categoria: l.categoria, adicionais: l.adicionais, foto: l.foto,
           preco_centavos: Math.min(...precos.map((p) => p.preco_centavos)), tamanhos: precos[0]!.nome === null ? [] : precos,
         };
       });
-      aoSalvar(await chamar<number>("adicionar_produtos", { p_empresa_id: loja, p_itens }));
+      aoSalvar(await chamar<number>("adicionar_produtos", { p_empresa_id: loja, p_itens }), entram.filter((l) => !l.foto).length);
     } catch (falha) {
       setErro((falha as Error).message);
       setOcupado(false);
@@ -143,14 +150,19 @@ export function LerCardapio({ loja, produtos, aoFechar, aoSalvar }: {
       ) : (
         <div className="ler-cardapio">
           <p>Achei {contar(linhas.length)}. A leitura pode errar: <b>confira os preços</b>. Desmarque o que não quer.</p>
+          <p>{linhas.some((l) => l.foto) ? "Já coloquei fotos ilustrativas nos itens que reconheci. Toque na foto para trocar." : "Toque no quadrinho para pôr uma foto da galeria."}</p>
           {secoes.map((secao) => (
             <fieldset key={secao} className="lidos">
               <legend>{secao}</legend>
               {linhas.filter((l) => l.categoria === secao).map((l) => (
                 <div key={l.chave} id={`lido-${l.chave}`} className={l.entra ? undefined : "fora"}>
                   <input type="checkbox" checked={l.entra} aria-label={`Adicionar ${l.nome}`} onChange={(e) => trocar(l.chave, { entra: e.target.checked })} />
+                  <button type="button" disabled={!l.entra || ocupado} aria-label={`${l.foto ? "Trocar" : "Escolher"} a foto de ${l.nome}`} onClick={() => setTrocandoFoto(l)}>
+                    <span className="foto">{l.foto ? <img src={miniDaPronta(l.foto)} alt="" loading="lazy" /> : <ImagePlus aria-hidden />}</span>
+                    <small>{l.foto ? "Trocar" : "Pôr foto"}</small>
+                  </button>
                   <div>
-                    <input value={l.nome} maxLength={80} aria-label="Nome do item" aria-invalid={l.entra && semNome(l)} disabled={!l.entra} onChange={(e) => trocar(l.chave, { nome: e.target.value })} />
+                    <input value={l.nome} maxLength={80} aria-label="Nome do item" aria-invalid={l.entra && semNome(l)} disabled={!l.entra} onChange={(e) => trocar(l.chave, { nome: e.target.value, ...(!l.mexeuNaFoto && { foto: fotoPara(e.target.value, l.categoria) }) })} />
                     {l.precos.map((p, i) => (
                       <label key={i}>
                         {p.nome && <span>{p.nome}</span>}
@@ -183,6 +195,11 @@ export function LerCardapio({ loja, produtos, aoFechar, aoSalvar }: {
             )}
           </div>
         </div>
+      )}
+      {trocandoFoto && (
+        <Galeria nome={trocandoFoto.nome} secao={trocandoFoto.categoria} atual={trocandoFoto.foto} aoFechar={() => setTrocandoFoto(null)}
+          aoEscolher={(foto) => { trocar(trocandoFoto.chave, { foto, mexeuNaFoto: true }); setTrocandoFoto(null); }}
+          aoTirar={() => { trocar(trocandoFoto.chave, { foto: null, mexeuNaFoto: true }); setTrocandoFoto(null); }} />
       )}
     </Janela>
   );

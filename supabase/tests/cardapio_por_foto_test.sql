@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(17);
+select plan(20);
 
 create function i(id text) returns uuid language sql immutable as $$ select ('00000000-0000-0000-0000-0000000000' || id)::uuid $$;
 create function entrar(id text) returns void language sql as $$
@@ -48,6 +48,9 @@ select is((select string_agg(nome || '/' || coalesce(descricao, '-') || '/' || p
   'Zebra/-/4000, Abelha/Com mel/1500', 'na ordem do cardápio');
 select throws_ok($$ select adicionar_produtos(i('a1'), '[{"nome": "Bom", "categoria": "Doces", "preco_centavos": 100}, {"nome": "Ruim", "categoria": "Doces", "preco_centavos": 0}]') $$, '23514', null, 'um item inválido');
 select is((select count(*)::int from produtos where loja_id = i('a1')), 2, 'não deixa metade salva');
+select is(adicionar_produtos(i('a1'), '[{"nome": "Atum", "categoria": "Pizzas", "preco_centavos": 100, "foto": "/galeria/pizza-atum.webp"}, {"nome": "Outra", "categoria": "Pizzas", "preco_centavos": 100, "foto": null}]'), 2, 'aceita a foto da galeria');
+select is((select string_agg(coalesce(foto, '-'), ' ' order by nome) from produtos where nome in ('Atum', 'Outra')), '/galeria/pizza-atum.webp -', 'e guarda no item');
+select throws_ok($$ select adicionar_produtos(i('a1'), '[{"nome": "Ruim", "categoria": "Doces", "preco_centavos": 100, "foto": "00000000-0000-0000-0000-0000000000b1/x.jpg"}]') $$, '23514', null, 'mas não a foto de outra loja');
 select throws_ok($$ select adicionar_produtos(i('a1'), '[]') $$, 'P0001', null, 'lista vazia');
 select throws_ok($$ select adicionar_produtos(i('b1'), '[{"nome": "Bom", "categoria": "Doces", "preco_centavos": 100}]') $$, '42501', null, 'nem na loja dos outros');
 
