@@ -58,7 +58,8 @@ export function gestosDaJanela(janela: HTMLDialogElement, sair: () => void) {
   /* ---------- puxar para baixo ---------- */
   let inicio: { x: number; y: number } | null = null;
   let puxada = 0;
-  let ultimo = { y: 0, quando: 0, passo: 0 };
+  /** Por onde o dedo passou há pouco, para saber a velocidade ao soltar. */
+  let rastro: { y: number; quando: number }[] = [];
   const mover = (y: number) => {
     puxada = y;
     janela.style.translate = y ? `0 ${y}px` : "";
@@ -87,7 +88,7 @@ export function gestosDaJanela(janela: HTMLDialogElement, sair: () => void) {
     if (e.touches.length > 1 || !dedo || !folha || !daqui(janela, alvo) || alvo === document.activeElement && alvo.matches(TEXTO)) return;
     if (alvo.matches("input[type=range]") || janela.getAnimations().length || !noComeco(alvo)) return;
     inicio = { x: dedo.clientX, y: dedo.clientY };
-    ultimo = { y: dedo.clientY, quando: e.timeStamp, passo: 0 };
+    rastro = [{ y: 0, quando: e.timeStamp }];
   }, { passive: true, signal });
   janela.addEventListener("touchmove", (e) => {
     const [dedo] = e.touches;
@@ -96,7 +97,7 @@ export function gestosDaJanela(janela: HTMLDialogElement, sair: () => void) {
     // O primeiro movimento decide: para cima ou para o lado é rolagem.
     if (!puxada && (y <= 0 || Math.abs(x) > y || !e.cancelable)) return void (inicio = null);
     e.preventDefault();
-    ultimo = { y: dedo.clientY, quando: e.timeStamp, passo: (dedo.clientY - ultimo.y) / Math.max(1, e.timeStamp - ultimo.quando) };
+    rastro = [...rastro.filter((r) => e.timeStamp - r.quando < 150), { y, quando: e.timeStamp }];
     mover(Math.max(.1, y));
   }, { passive: false, signal });
   const soltar = (e: TouchEvent) => {
@@ -104,7 +105,8 @@ export function gestosDaJanela(janela: HTMLDialogElement, sair: () => void) {
     inicio = null;
     if (!puxada) return;
     // Foi longe, ou foi um peteleco para baixo.
-    const rapido = ultimo.passo > .5 && e.timeStamp - ultimo.quando < 80;
+    const de = rastro[0]!;
+    const rapido = (puxada - de.y) / Math.max(1, e.timeStamp - de.quando) > .35;
     if (e.type === "touchcancel" || !(puxada > Math.min(140, janela.offsetHeight * .35) || (rapido && puxada > 24))) return voltar();
     sair();
     // Quem abriu pode ter perguntado antes, ou só voltado um passo: a janela continua e volta para o lugar.
