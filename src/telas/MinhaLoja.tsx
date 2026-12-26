@@ -18,11 +18,11 @@ import { JanelaImpressao } from "./Impressao";
 import { JanelaMeio, resumoMeio } from "./MeioAMeio";
 import { Compartilhar, type Mostrar } from "./MeuCatalogo";
 import { JanelaMercadoPago } from "./MercadoPago";
-import { JanelaEquipe, JanelaFixos } from "./Pessoas";
+import { JanelaBloqueados, JanelaEquipe, JanelaFixos } from "./Pessoas";
 import { JanelaPlano, situacaoFatura } from "./Plano";
 import { JanelaWhatsApp, resumoWhatsApp, type WhatsAppDaLoja } from "./WhatsApp";
 
-type Aberta = Ajuste | "mercado-pago" | "perfil" | "cupons" | "fidelidade" | "meio" | "impressao" | "fixos" | "equipe" | "unidade" | "plano" | "whatsapp" | "qr" | "sair" | null;
+type Aberta = Ajuste | "mercado-pago" | "perfil" | "cupons" | "fidelidade" | "meio" | "impressao" | "fixos" | "equipe" | "bloqueados" | "unidade" | "plano" | "whatsapp" | "qr" | "sair" | null;
 
 /** Tudo o que se ajusta de vez em quando. O dia a dia fica em Pedidos e Catálogo. */
 export function MinhaLoja(props: {
@@ -129,6 +129,7 @@ export function MinhaLoja(props: {
             {linha("impressao", "Impressão da comanda", props.imprimeSozinha ? "Sai sozinha neste aparelho" : "Você toca na impressora de cada pedido")}
             {linha("fixos", "Meus entregadores", fixos.length ? fixos.map((f) => f.nome.split(" ")[0]).join(", ") : "Convide quem já entrega para você")}
             {dono && linha("equipe", "Equipe", "Dê acesso a quem atende com você")}
+            {gerente && loja && linha("bloqueados", "Clientes bloqueados", "Quem não pode mais pedir pelo app")}
             {dono && linha("unidade", "Outra unidade", "Abra uma filial com o mesmo cardápio")}
             {!dono && linha("sair", "Sair desta loja", "Você perde o acesso aos pedidos")}
           </ul>
@@ -142,6 +143,7 @@ export function MinhaLoja(props: {
           mostrar({ titulo: "Salvo" });
         }} />
       )}
+      {aberta === "bloqueados" && <JanelaBloqueados perfil={perfil} aoFechar={fechar} />}
       {aberta === "mercado-pago" && loja && (
         <JanelaMercadoPago loja={loja} conta={contaMp} aoFechar={fechar} aoMudar={props.recarregarContaMp} />
       )}

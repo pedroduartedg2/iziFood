@@ -1,5 +1,6 @@
 import { ESTE_APP, ICONE, PAINEL_DEMO } from "./apps";
 import { etiqueta } from "./destino";
+import { useSyncExternalStore } from "react";
 import { chamar } from "./supabase";
 import type { Aviso } from "./tipos";
 
@@ -54,8 +55,30 @@ export async function desligarAparelho() {
 }
 
 let audio: AudioContext | undefined;
+const ouvintes = new Set<() => void>();
+function abrirSom() {
+  if (audio) return audio;
+  audio = new AudioContext();
+  // Uma ligação ou o celular bloqueado também param o som, e ele não volta sozinho.
+  audio.onstatechange = () => ouvintes.forEach((avisar) => avisar());
+  return audio;
+}
 // Navegadores só liberam som depois de um toque na tela.
-document.addEventListener("pointerdown", () => void (audio ??= new AudioContext()).resume(), { passive: true });
+document.addEventListener("pointerdown", () => void abrirSom().resume(), { passive: true });
+
+/** Se o toque dos avisos vai sair agora. Em alguns aparelhos o som já nasce ligado; nos outros, espera um toque. */
+export function useSom() {
+  return useSyncExternalStore((avisar) => {
+    ouvintes.add(avisar);
+    abrirSom();
+    const aoVoltar = () => document.visibilityState === "visible" && void audio?.resume().catch(() => {});
+    document.addEventListener("visibilitychange", aoVoltar);
+    return () => {
+      ouvintes.delete(avisar);
+      document.removeEventListener("visibilitychange", aoVoltar);
+    };
+  }, () => audio?.state === "running");
+}
 
 export function tocar() {
   if (audio?.state !== "running") return;

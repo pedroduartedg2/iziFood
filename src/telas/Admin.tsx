@@ -1,4 +1,4 @@
-import { Bike, Briefcase, ChevronRight, KeyRound, Receipt, Store } from "lucide-react";
+import { Bike, Briefcase, ChevronRight, KeyRound, Receipt, ShieldCheck, Store } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { AcertosPendentes } from "../componentes/Acertos";
@@ -16,6 +16,7 @@ import { BotaoConta } from "./Conta";
 import { JanelaDocumentos } from "./Documentos";
 import { JanelaLinkSenha } from "./LinkSenha";
 import { descreverPrecos } from "./Plano";
+import { type Entrada, JanelaSegundoPasso, PedirCodigo } from "./SegundoPasso";
 
 type Cadastro = Perfil & Precos & {
   criado_em: string;
@@ -35,6 +36,8 @@ const ROTULO = { pendente: "Esperando aprovação", aprovado: "Aprovado", bloque
 /** Quem opera o iziFood aprova ou bloqueia lojas e entregadores. */
 export function Admin({ usuario }: { usuario: string }) {
   const [contaAberta, setContaAberta] = useState(false);
+  const [entrada, setEntrada] = useState<Entrada>();
+  const [segundoPasso, setSegundoPasso] = useState(false);
   const [lista, setLista] = useState<Cadastro[] | null>(null);
   const [erro, setErro] = useState("");
   const [busca, setBusca] = useState("");
@@ -50,6 +53,9 @@ export function Admin({ usuario }: { usuario: string }) {
 
   const carregar = useCallback(async () => {
     try {
+      const como = await chamar<Entrada>("entrada_do_admin");
+      setEntrada(como);
+      if (como === "codigo") return;
       const nova = await chamar<Cadastro[]>("admin_perfis");
       setLista(nova);
       setErro("");
@@ -165,6 +171,7 @@ export function Admin({ usuario }: { usuario: string }) {
   const achados = todos.filter((c) => simples(`${c.nome} ${c.cidade} ${c.telefone}`).includes(simples(busca.trim())));
   const lojas = aba === "empresa";
 
+  if (entrada === "codigo") return <PedirCodigo aoEntrar={() => void carregar()} />;
   return (
     <div className="painel">
       <header className="topo">
@@ -182,11 +189,21 @@ export function Admin({ usuario }: { usuario: string }) {
           </nav>
         )}
         <BotaoConta usuario={usuario} papeis={lista ? ["Administra o iziFood"] : []} aberta={contaAberta} setAberta={setContaAberta}>
+          {entrada && (
+            <button className="botao secundario" onClick={() => { setContaAberta(false); setSegundoPasso(true); }}>Entrada em dois passos</button>
+          )}
           <Link className="botao secundario" to="/painel">Ir para o meu painel</Link>
         </BotaoConta>
       </header>
       <main>
         {erro && <p className="faixa" role="status">{erro}</p>}
+        {lista && entrada === "senha" && (
+          <div className="faixa">
+            <ShieldCheck aria-hidden />
+            <span><b>Proteja a administração.</b> Peça também um código do seu celular na entrada.</span>
+            <button className="botao secundario pequeno" onClick={() => setSegundoPasso(true)}>Ligar</button>
+          </div>
+        )}
         {lista && aba === "cobranca" ? <Cobranca /> : lista && aba === "vendas" ? <Representantes /> : !lista ? !erro && <Carregando /> : (
           <>
             <h1>Para aprovar</h1>
@@ -227,6 +244,7 @@ export function Admin({ usuario }: { usuario: string }) {
           </Janela>
         )}
         {documentos && <JanelaDocumentos id={documentos.id} nome={documentos.nome} aoFechar={() => setDocumentos(null)} />}
+        {segundoPasso && <JanelaSegundoPasso aoFechar={() => setSegundoPasso(false)} aoMudar={() => void carregar()} />}
         {senha && <JanelaLinkSenha aoFechar={() => setSenha(false)} />}
         {preco && (
           <JanelaPreco loja={preco} aoFechar={() => setPreco(null)} aoSalvar={async () => {

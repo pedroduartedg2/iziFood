@@ -18,6 +18,7 @@ const ERROS: Record<string, string> = {
   email_exists: "Este e-mail já tem conta. Use a opção Entrar.",
   email_not_confirmed: "Confirme seu e-mail pelo link que enviamos e tente de novo.",
   weak_password: "Escolha uma senha mais forte.",
+  insufficient_aal: "Sua conta pede o código do app autenticador. Abra a administração, digite o código e depois troque a senha.",
   same_password: "Essa já é a sua senha. Escolha outra ou entre com ela.",
   over_email_send_rate_limit: "Muitas tentativas. Espere alguns minutos.",
   over_request_rate_limit: "Muitas tentativas. Espere alguns minutos.",

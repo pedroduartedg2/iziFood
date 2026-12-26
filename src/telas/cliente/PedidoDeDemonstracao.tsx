@@ -9,7 +9,7 @@ const PASSOS = [
   { Icone: ReceiptText, titulo: "Pedido enviado", texto: "Toca na hora no celular da loja, com os itens, o endereço e o pagamento." },
   { Icone: CookingPot, titulo: "A loja aceitou", texto: "O cliente é avisado e a cozinha recebe a comanda." },
   { Icone: Bike, titulo: "Saiu para entrega", texto: "O entregador vê o caminho e o cliente acompanha quem está levando." },
-  { Icone: House, titulo: "Entregue", texto: "O cliente dá a nota, e o pedido entra no resumo de vendas da loja." },
+  { Icone: House, titulo: "Entregue", texto: "O cliente diz um código de 4 números, dá a nota, e o pedido entra nas vendas da loja." },
 ];
 
 /** Na loja de exemplo nada é enviado: mostra o que aconteceria em uma de verdade. */

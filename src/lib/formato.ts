@@ -33,11 +33,11 @@ export function mascararTelefone(texto: string) {
 /** 2490 vira "24,90", para preencher campos. */
 export const editavel = (centavos: number) => (centavos / 100).toFixed(2).replace(".", ",");
 
-export function haQuanto(iso: string) {
-  const minutos = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);
-  if (minutos < 1) return "agora";
-  return minutos < 60 ? `há ${minutos} min` : quando(iso);
-}
+/** Quantos minutos já se passaram. */
+export const minutosDesde = (iso: string) => Math.max(Math.floor((Date.now() - new Date(iso).getTime()) / 60_000), 0);
+/** 12 vira "12 min" e 65 vira "1h05". */
+export const duracao = (minutos: number) =>
+  minutos < 60 ? `${minutos} min` : minutos < 1440 ? `${Math.floor(minutos / 60)}h${String(minutos % 60).padStart(2, "0")}` : `${Math.floor(minutos / 1440)} d`;
 
 /** 750 vira "7,5%". */
 export const porcento = (bps: number) => `${(bps / 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;

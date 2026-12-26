@@ -1,10 +1,10 @@
 import { MessageCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { BotaoAcao, Carregando, Janela } from "../componentes/Base";
+import { BotaoAcao, Carregando, Janela, Vazio } from "../componentes/Base";
 import { Escolha } from "../componentes/Campos";
 import { Avatar, useRostos } from "../componentes/Avatar";
 import { type Convite, convidar, textoDoConvite } from "../lib/convite";
-import { linkWhatsApp } from "../lib/formato";
+import { formatarTelefone, linkWhatsApp } from "../lib/formato";
 import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
 import { type Fixo, type Papel, type Perfil, ROTULO_PAPEL, ROTULO_VEICULO } from "../lib/tipos";
 
@@ -161,6 +161,40 @@ export function JanelaEquipe({ perfil, usuario, aoFechar }: { perfil: Perfil; us
       <Escolha rotulo="Convidar como" valor={papel} aoMudar={setPapel} opcoes={PAPEIS} />
       <small>{O_QUE_FAZ[papel]}</small>
       <Convidar empresa={perfil.id} convite={{ loja: perfil.nome, papel }} rotulo="Criar convite" />
+    </Janela>
+  );
+}
+
+interface Bloqueado {
+  telefone: string;
+  nome: string;
+  criado_em: string;
+}
+
+/** Quem não pode mais pedir nesta loja pelo app. O bloqueio é feito no histórico, no pedido da pessoa. */
+export function JanelaBloqueados({ perfil, aoFechar }: { perfil: Perfil; aoFechar: () => void }) {
+  const [lista, setLista] = useState<Bloqueado[] | null>(null);
+  const [erro, setErro] = useState("");
+  const carregar = useCallback(() => chamar<Bloqueado[]>("clientes_bloqueados", { p_empresa_id: perfil.id })
+    .then(setLista, (e: Error) => setErro(e.message)), [perfil.id]);
+  useEffect(() => void carregar(), [carregar]);
+  return (
+    <Janela espacada titulo="Clientes bloqueados" aoFechar={aoFechar}>
+      <p>Para bloquear alguém, abra o pedido da pessoa em Histórico. Ela não consegue mais pedir na sua loja pelo app.</p>
+      {erro && <p className="erro" role="alert">{erro}</p>}
+      {!lista && !erro && <Carregando />}
+      {lista?.length === 0 && <Vazio titulo="Ninguém bloqueado" />}
+      {lista && lista.length > 0 && (
+        <ul className="linhas">
+          {lista.map((b) => (
+            <li key={b.telefone} className="linha">
+              <div><b>{b.nome}</b><span className="copiavel">{formatarTelefone(b.telefone)}</span></div>
+              <BotaoAcao classe="secundario pequeno" acao={() => chamar("desbloquear_cliente", { p_empresa_id: perfil.id, p_telefone: b.telefone })
+                .then(carregar, (e: Error) => setErro(e.message))}>Desbloquear</BotaoAcao>
+            </li>
+          ))}
+        </ul>
+      )}
     </Janela>
   );
 }

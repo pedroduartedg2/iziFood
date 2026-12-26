@@ -30,7 +30,10 @@ export function Acompanhar() {
 
   const atualizar = useCallback(async () => {
     try {
-      setPedido(await chamar<Acompanhamento | null>("acompanhar", { p_token: token }));
+      const novo = await chamar<Acompanhamento | null>("acompanhar", { p_token: token });
+      // Arredonda para o minuto, para a hora não ficar mudando a cada conferida.
+      if (novo && novo.resta_segundos !== null) novo.ate = new Date(Math.round((Date.now() + novo.resta_segundos * 1000) / 60_000) * 60_000).toISOString();
+      setPedido(novo);
       setErro("");
     } catch (e) {
       setErro((e as Error).message);
@@ -151,6 +154,15 @@ export function Acompanhar() {
               </div>
             </div>
           )}
+          {pedido.codigo && !encerrado && (
+            <div className="codigo-entrega">
+              <div>
+                <b>Código de entrega</b>
+                <span>Diga estes números só quando o pedido estiver na sua mão.</span>
+              </div>
+              <strong aria-label={pedido.codigo.split("").join(" ")}>{pedido.codigo}</strong>
+            </div>
+          )}
           {pedido.retirada && !encerrado && (
             <div className="endereco">
               <div><span>Buscar em</span><b className="copiavel">{pedido.loja_endereco}</b></div>
@@ -162,8 +174,9 @@ export function Acompanhar() {
           )}
           {pedido.fidelidade && <CartaoFidelidade {...pedido.fidelidade} />}
           <div className="acoes">
+            {pedido.fim_automatico === "sem_resposta" && <Link className="botao principal" to="/">Ver outras lojas</Link>}
             {encerrado && pedido.loja_slug && (
-              <button className="botao principal" onClick={repetir}>Pedir de novo</button>
+              <button className={pedido.fim_automatico === "sem_resposta" ? "botao secundario" : "botao principal"} onClick={repetir}>Pedir de novo</button>
             )}
             <a className="botao secundario" target="_blank" rel="noreferrer"
               href={linkWhatsApp(pedido.loja_telefone, novo ? resumoDoPedido(pedido) : `Olá! É sobre o pedido nº ${pedido.numero} do iziFood.`)}>

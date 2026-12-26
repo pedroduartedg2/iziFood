@@ -42,8 +42,8 @@ export function Acertos(props: {
   pedidos: Pedido[];
   tipo: Perfil["tipo"];
   feitos: Record<string, Feito>;
-  executar: (funcao: string, parametros: Record<string, unknown>) => Promise<void>;
-  confirmar: (c: { titulo: string; texto: string; botao: string; acao: () => Promise<void> }) => void;
+  executar: (funcao: string, parametros: Record<string, unknown>) => Promise<unknown>;
+  confirmar: (c: { titulo: string; texto: string; botao: string; acao: () => Promise<unknown> }) => void;
 }) {
   const { pedidos, executar, confirmar } = props;
   const empresa = props.tipo === "empresa";

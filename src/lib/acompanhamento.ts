@@ -1,4 +1,4 @@
-import { marcado, reais } from "./formato";
+import { marcado, quando, reais } from "./formato";
 import type { Acompanhamento } from "./tipos";
 
 /** Pix ou cartão no app: a loja aceitou, e falta a pessoa pagar. */
@@ -28,11 +28,13 @@ export const resumoDoPedido = (p: Acompanhamento) => [
 export function mensagem(p: Acompanhamento): { titulo: string; texto: string } {
   const entregador = p.entregador_nome || (p.entrega_propria ? p.loja_nome : "O entregador");
   const cartao = p.pagamento === "credito";
+  const ate = p.ate && quando(p.ate);
   if (faltaPagar(p)) {
-    if (cartao) return { titulo: "Pedido aceito, falta pagar", texto: "Assim que o cartão for aprovado, a loja começa a preparar." };
+    const prazo = ate ? ` Pague até ${ate}, senão o pedido é cancelado.` : "";
+    if (cartao) return { titulo: "Pedido aceito, falta pagar", texto: `Assim que o cartão for aprovado, a loja começa a preparar.${prazo}` };
     return p.pix_informado
       ? { titulo: "Conferindo seu Pix", texto: `${p.loja_nome} foi avisada e confirma assim que cair.` }
-      : { titulo: "Pedido aceito, falta o Pix", texto: "Pague para a loja começar a preparar." };
+      : { titulo: "Pedido aceito, falta o Pix", texto: `Pague para a loja começar a preparar.${prazo}` };
   }
   switch (p.status) {
     case "recebido":
@@ -42,7 +44,9 @@ export function mensagem(p: Acompanhamento): { titulo: string; texto: string } {
       }
       return p.confirmado
         ? { titulo: "Pedido em preparo", texto: `${p.loja_nome} está preparando.` }
-        : { titulo: "Esperando a loja", texto: `${p.loja_nome} vai responder em instantes.` };
+        : { titulo: "Esperando a loja", texto: ate
+          ? `${p.loja_nome} tem até ${ate} para responder. Se não responder, o pedido é cancelado e nada é cobrado.`
+          : `${p.loja_nome} vai responder em instantes.` };
     case "buscando":
       return { titulo: "Pedido pronto", texto: "A loja já está chamando um entregador." };
     case "aceito":
@@ -52,10 +56,17 @@ export function mensagem(p: Acompanhamento): { titulo: string; texto: string } {
     case "coletado":
       return { titulo: "Saiu para entrega", texto: `${entregador} está indo até você.` };
     case "entregue":
-      return { titulo: p.retirada ? "Pedido retirado" : "Pedido entregue", texto: "Bom apetite!" };
+      return { titulo: p.retirada ? "Pedido retirado" : "Pedido entregue", texto: p.sem_codigo
+        ? "Quem levou disse que entregou, mas sem o seu código. Se você não recebeu, fale com a loja agora." : "Bom apetite!" };
     case "nao_entregue":
       return { titulo: "Não conseguimos entregar", texto: "Fale com a loja para resolver." };
     case "cancelado":
+      if (p.fim_automatico === "sem_resposta") {
+        return { titulo: "A loja não respondeu", texto: `${p.loja_nome} não respondeu a tempo, e o pedido foi cancelado. Nada foi cobrado.` };
+      }
+      if (p.fim_automatico === "sem_pagamento" && !p.pix_automatico) {
+        return { titulo: "Faltou pagar", texto: "O tempo para pagar acabou, e o pedido foi cancelado. Se ainda quiser, é só pedir de novo." };
+      }
       if (p.pix_automatico) {
         return { titulo: "Pedido cancelado", texto: cartao
           ? "O valor volta sozinho para o seu cartão. Pode aparecer só na próxima fatura."

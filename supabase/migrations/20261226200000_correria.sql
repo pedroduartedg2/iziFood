@@ -8,7 +8,9 @@ alter table public.pedidos
   -- O iziFood cancelou sozinho, e por quê.
   add column fim_automatico text check (fim_automatico in ('sem_resposta', 'sem_pagamento')),
   -- Quem entregou disse que a pessoa não tinha o código.
-  add column sem_codigo boolean not null default false;
+  add column sem_codigo boolean not null default false,
+  -- Quem a loja tirou deste pedido. Não vê nem pega o mesmo de novo.
+  add column trocado_de uuid references public.perfis (id) on delete set null;
 update public.pedidos p set total_centavos = c.valor_centavos from public.pedidos_cliente c where c.pedido_id = p.id;
 
 create index pedidos_em_andamento on public.pedidos (status) where status in ('recebido', 'buscando', 'aceito', 'na_loja', 'coletado');
@@ -106,7 +108,7 @@ begin
     entregador_telefone = eu.telefone, entregador_veiculo = eu.veiculo, entregador_placa = eu.placa,
     entregador_nota = (select case when n.total >= 5 then n.media end from privado.nota_do_entregador(eu.id) n),
     atualizado_em = now()
-  where id = p_id and status = 'buscando' and (
+  where id = p_id and status = 'buscando' and trocado_de is distinct from eu.id and (
     (not so_fixos and cidade_chave = eu.cidade_chave)
     or exists (select 1 from public.entregadores_fixos f where f.empresa_id = p.empresa_id and f.entregador_id = eu.id)
   )
@@ -215,6 +217,19 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------- a loja resolve quando quem entrega some
+create or replace function privado.pode_entregar(entregador public.perfis, pedido public.pedidos) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select entregador.tipo = 'entregador' and entregador.situacao = 'aprovado' and pedido.trocado_de is distinct from entregador.id and (
+    (not pedido.so_fixos and entregador.cidade_chave = pedido.cidade_chave)
+    or exists (
+      select 1 from public.entregadores_fixos f
+      where f.empresa_id = pedido.empresa_id and f.entregador_id = entregador.id
+    )
+  )
+$$;
+create policy "quem a loja trocou não vê de novo" on public.pedidos as restrictive for select to authenticated
+  using (status <> 'buscando' or trocado_de is distinct from (select auth.uid()));
+
 create function public.trocar_entregador(p_id uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -227,7 +242,7 @@ begin
     raise exception 'Este pedido já foi atualizado.';
   end if;
   update public.pedidos set
-    status = 'buscando', entregador_id = null, entregador_nome = null, entregador_telefone = null,
+    status = 'buscando', trocado_de = antes.entregador_id, entregador_id = null, entregador_nome = null, entregador_telefone = null,
     entregador_veiculo = null, entregador_placa = null, entregador_nota = null, atualizado_em = now()
   where id = p_id returning * into pedido;
   -- Os avisos antigos falam de quem não leva mais.

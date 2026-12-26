@@ -203,6 +203,35 @@ section.cartao { width: 100%; max-width: 480px; margin: auto; }
 .entregador div { display: grid; }
 .entregador div span { font-size: .85rem; color: var(--cinza); }
 
+.so-celular.filtros { gap: 6px; }
+.so-celular.filtros button { padding: 8px 11px; font-size: .85rem; }
+/* Cartão da loja: cabe mais na tela, e o tempo de espera é a primeira coisa que se lê. */
+.cartao.compacto { gap: 10px; padding: 14px; }
+.compacto > header { align-items: center; }
+.compacto > header > div { flex: 1; min-width: 0; line-height: 1.3; }
+.espera { flex: none; min-width: 62px; padding: 7px 9px; border-radius: 10px; background: var(--lilas); text-align: center; font-size: 1.05rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.espera.atencao { background: #ffe9a8; color: #4d3500; }
+.espera.atrasado { background: var(--erro); color: #fff; }
+.abrir { display: flex; align-items: center; gap: 8px; min-height: 48px; margin: 0 -14px; padding: 8px 14px 0; border-top: 1px solid var(--linha); text-align: left; }
+.abrir span { flex: 1; min-width: 0; }
+.abrir small { display: block; }
+.abrir svg { flex: none; width: 22px; color: var(--cinza); transition: rotate .2s var(--calma); }
+.abrir[aria-expanded="true"] svg { rotate: 180deg; }
+.detalhes { display: grid; gap: 10px; }
+.compacto .pessoa { padding-top: 0; border: 0; }
+.compacto .pessoa.entregador { padding: 4px 2px 4px 12px; }
+.compacto .acoes:empty { display: none; }
+.faixa.som { width: 100%; min-height: 48px; background: var(--marca-escura); color: #fff; text-align: left; }
+.faixa.som svg { flex: none; }
+.digitos { font-size: 1.7rem !important; font-weight: 700; letter-spacing: .35em; text-align: center; font-variant-numeric: tabular-nums; }
+.codigo-entrega { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border-radius: 14px; background: var(--limao); color: var(--sobre-limao); }
+.codigo-entrega div { display: grid; }
+.codigo-entrega div span { font-size: .88rem; }
+.codigo-entrega strong { flex: none; font-size: 2rem; line-height: 1; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
+.chave-secreta { padding: 10px 12px; border-radius: 10px; background: var(--lilas); font-size: .9rem; overflow-wrap: anywhere; }
+.pedir-codigo { display: grid; gap: 14px; }
+.ligado { display: flex; align-items: center; gap: 8px; color: var(--verde); }
+
 .vendas { display: grid; gap: 14px; }
 .vendas .cartao .taxa small { font-size: .8rem; }
 .barras { display: flex; height: 150px; }
@@ -847,6 +876,9 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
 .quadro, .quadro > section { display: grid; gap: 14px; align-content: start; min-width: 0; }
 .quadro > section > h2 { display: none; }
 .quadro > section:not(:has(article)) { display: none; }
+@media (max-width: 959px) {
+  .quadro[data-etapa="novos"] > :not([data-qual="novos"]), .quadro[data-etapa="preparo"] > :not([data-qual="preparo"]), .quadro[data-etapa="prontos"] > :not([data-qual="prontos"]) { display: none; }
+}
 .duas { display: grid; gap: 14px; align-items: start; }
 .duas > * { min-width: 0; }
 .cardapio aside { display: none; }
@@ -913,6 +945,7 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
   .acompanhar > .faixa { grid-column: 1 / -1; }
   .acompanhar > .cartao { margin: 0; }
 
+  .so-celular { display: none; }
   .unidade { width: 340px; }
   .comando { grid-template-columns: 1fr 340px auto; align-items: center; }
   .comando .titulo-acao { display: contents; }

@@ -12,7 +12,7 @@ function pedidoDeTeste(perfil: Perfil): Pedido {
     status: "recebido", pronto: false, so_fixos: false, retirada: true, entrega_propria: false, agendado_para: null, lembrado_em: null, empresa_id: perfil.id, loja_nome: perfil.nome,
     loja_telefone: perfil.telefone, loja_endereco: "", destino_bairro: "", taxa_centavos: 0, pagamento: "pago",
     entregador_id: null, entregador_nome: null, entregador_telefone: null, entregador_veiculo: null, entregador_placa: null, entregador_nota: null,
-  troco_da_loja: null, devolver_centavos: null, devolvido_em: null, contestado_em: null, acertado_em: null,
+    troco_da_loja: null, devolver_centavos: null, devolvido_em: null, contestado_em: null, acertado_em: null, total_centavos: null, fim_automatico: null, sem_codigo: false,
     criado_em: agora, atualizado_em: agora,
     cliente: {
       nome: "Teste de impressão", telefone: null, endereco: null, complemento: null, itens: "1x Se você leu isto, funcionou",

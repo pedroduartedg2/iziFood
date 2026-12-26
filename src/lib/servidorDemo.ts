@@ -114,6 +114,7 @@ function novoPedido(e: EstadoDemo, dados: Partial<Omit<PedidoGuardado, "cliente"
     loja_nome: perfil.nome, loja_telefone: perfil.telefone, loja_endereco: perfil.endereco ?? "", destino_bairro: "", agendado_para: null, lembrado_em: null,
     taxa_centavos: 0, pagamento: "pix", entregador_id: null, entregador_nome: null, entregador_telefone: null, entregador_veiculo: null, entregador_placa: null,
     entregador_nota: null, troco_da_loja: null, devolver_centavos: null, devolvido_em: null, contestado_em: null, acertado_em: null,
+    total_centavos: dados.cliente?.valor_centavos ?? null, fim_automatico: null, sem_codigo: false,
     criado_em: criado, atualizado_em: criado, ...dados,
     cliente: {
       nome: "Cliente", telefone: null, endereco: null, complemento: null, itens: "", valor_centavos: 0, troco_centavos: null, observacao: null,
@@ -304,7 +305,7 @@ async function pedirPrecos(url: URL, apikey: string): Promise<Precos> {
 type Parametros = Record<string, unknown>;
 const FUNCOES: Record<string, (e: EstadoDemo, p: Parametros) => unknown> = {
   precos: () => precos,
-  sou_admin: () => false,
+  entrada_do_admin: () => null,
   fotos_de_quem_pediu: () => [],
   listar_fixos: () => [],
   entregadores_online: () => ({ fixos: 0, todos: 3 }),
@@ -363,6 +364,19 @@ const FUNCOES: Record<string, (e: EstadoDemo, p: Parametros) => unknown> = {
     e.passos = e.passos.filter((passo) => passo.pedido !== x.id);
     Object.assign(x, { status: "coletado", pronto: true, entrega_propria: true, atualizado_em: agora() });
   },
+  trocar_entregador: (e, p) => {
+    const x = achar(e, p);
+    e.passos = e.passos.filter((passo) => passo.pedido !== x.id);
+    Object.assign(x, { entregador_id: null, entregador_nome: null, entregador_telefone: null, entregador_veiculo: null, entregador_placa: null, entregador_nota: null });
+    chamarEntregador(e, x);
+  },
+  bloquear_cliente: (e, p) => {
+    const { cliente } = (e.tabelas.pedidos as unknown as PedidoGuardado[]).find((x) => x.id === p.p_id)!;
+    const lista = (e.tabelas.bloqueados ??= []);
+    if (!lista.some((b) => b.telefone === cliente!.telefone)) lista.unshift({ telefone: cliente!.telefone, nome: cliente!.nome, criado_em: agora() });
+  },
+  desbloquear_cliente: (e, p) => void (e.tabelas.bloqueados = (e.tabelas.bloqueados ?? []).filter((b) => b.telefone !== p.p_telefone)),
+  clientes_bloqueados: (e) => e.tabelas.bloqueados ?? [],
   encerrar_entrega: (e, p) => encerrar(e, achar(e, p), p.p_entregue ? "entregue" : "nao_entregue"),
   entregar_no_balcao: (e, p) => {
     const x = achar(e, p);

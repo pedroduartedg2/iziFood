@@ -1,6 +1,6 @@
-import { Clock, MapPin, MessageCircle, Phone, Printer, Star, Store } from "lucide-react";
-import type { ReactNode } from "react";
-import { formatarTelefone, haQuanto, linkMapa, linkWhatsApp, marcado, quando, reais } from "../lib/formato";
+import { ChevronDown, ChevronRight, Clock, MapPin, MessageCircle, Phone, Printer, Star, Store } from "lucide-react";
+import { type ReactNode, useId, useState } from "react";
+import { duracao, formatarTelefone, linkMapa, linkWhatsApp, marcado, minutosDesde, quando, reais } from "../lib/formato";
 import { Avatar } from "./Avatar";
 import { Media } from "./Estrelas";
 import { type Feito, Selo } from "./Movimento";
@@ -23,7 +23,8 @@ export const trocoALevar = ({ pagamento, cliente }: Pedido) =>
   pagamento === "dinheiro" && cliente?.troco_centavos ? Math.max(cliente.troco_centavos - cliente.valor_centavos, 0) : 0;
 
 export function cobranca(p: Pedido): { texto: string; cobrar: boolean } {
-  const valor = p.cliente ? ` ${reais(p.cliente.valor_centavos)}` : "";
+  const total = p.cliente?.valor_centavos ?? p.total_centavos;
+  const valor = total ? ` ${reais(total)}` : "";
   if (p.origem === "balcao") {
     if (!p.pago_em) return { texto: `Falta receber${valor}`, cobrar: true };
     return { texto: `Pago ${p.pagamento === "dinheiro" ? "em dinheiro" : p.pagamento === "pix" ? "com Pix" : "no cartão"}`, cobrar: false };
@@ -66,49 +67,90 @@ function quemFoiChamado({ so_fixos }: Pedido, { fixos, todos }: Online, semApp: 
   return todos === 1 ? "1 entregador online foi avisado." : `${todos} entregadores online foram avisados.`;
 }
 
-/** O que a loja precisa saber: o que preparar, para quem e quem está levando. */
-export function CartaoLoja(props: { pedido: Pedido; online: Online | null; semApp: boolean; foto?: string; feito?: Feito; pixAutomatico: boolean; aoImprimir: () => void; children: ReactNode }) {
+/** Desde quando a pessoa espera. Pedido marcado começa a contar quando chega a hora de preparar. */
+export const esperaDesde = (p: Pedido) => (p.agendado_para && p.lembrado_em) || p.criado_em;
+
+/** Quanto a pessoa já esperou, em cores: a loja acha o atrasado sem ler. */
+function Espera({ pedido: p }: { pedido: Pedido }) {
+  const minutos = minutosDesde(esperaDesde(p));
+  // Um pedido novo tem 15 minutos para ser respondido. Os outros, o tempo comum de uma entrega.
+  const [atencao, atrasado] = p.confirmado_em ? [25, 45] : [4, 9];
+  return (
+    <b className={`espera${minutos >= atrasado ? " atrasado" : minutos >= atencao ? " atencao" : ""}`}>
+      <span className="so-leitor">Esperando há </span>{minutos ? duracao(minutos) : "agora"}
+    </b>
+  );
+}
+
+/** O que a loja precisa saber: há quanto tempo, o que preparar e o próximo passo. O resto abre no toque. */
+export function CartaoLoja(props: {
+  pedido: Pedido; online: Online | null; semApp: boolean; foto?: string; feito?: Feito; pixAutomatico: boolean; aoImprimir: () => void;
+  /** Os botões que só fazem falta de vez em quando. */
+  mais: ReactNode;
+  children: ReactNode;
+}) {
   const { pedido: p, online, children } = props;
   const { cliente } = p;
+  // Antes de aceitar, e na hora de levar, a pessoa precisa ver tudo.
+  const inteiro = !p.confirmado_em || (p.status === "coletado" && p.entrega_propria);
+  const [tocou, setTocou] = useState<boolean>();
+  const id = useId();
   if (!cliente) return null;
+  const aberto = inteiro || Boolean(tocou);
+  const noApp = (p.pagamento === "pix" || p.pagamento === "credito") && p.origem !== "balcao";
+  const { texto, cobrar } = noApp
+    ? { texto: situacaoNoApp(p, props.pixAutomatico), cobrar: Boolean(p.pix_informado_em && !p.pix_confirmado_em) }
+    : cobranca(p);
+  const onde = p.origem === "balcao" ? "Balcão" : p.retirada ? "Vai buscar" : p.destino_bairro;
   return (
-    <article id={`pedido-${p.id}`} data-cartao={p.id} className={p.confirmado_em ? "cartao" : "cartao novo"}>
+    <article id={`pedido-${p.id}`} data-cartao={p.id} className={p.confirmado_em ? "cartao compacto" : "cartao compacto novo"}>
       <header>
+        <Espera pedido={p} />
         <div>
           <strong className={`estado ${p.status}`}>{rotuloParaLoja(p)}</strong>
-          <small>nº {p.numero}, {haQuanto(p.criado_em)}</small>
-        </div>
-        <div className="taxa">
-          <b>{reais(cliente.valor_centavos)}</b>
-          <small>{p.origem === "balcao" ? "balcão" : p.retirada ? "retirada" : `entrega ${reais(p.taxa_centavos)}`}</small>
+          <small>nº {p.numero}, <b>{reais(cliente.valor_centavos)}</b></small>
         </div>
         <button className="icone" aria-label={`Imprimir pedido nº ${p.numero}`} onClick={props.aoImprimir}><Printer /></button>
       </header>
       {p.agendado_para && <p className="marcado"><Clock aria-hidden /> Para {marcado(p.agendado_para)}</p>}
       <p className="itens">{cliente.itens}</p>
       {cliente.observacao && <p className="observacao copiavel">{cliente.observacao}</p>}
-      {cliente.desconto_centavos > 0 && (
-        <p className="cobranca">Cupom {cliente.cupom}, {reais(cliente.desconto_centavos)} de desconto já no total</p>
+      {inteiro ? (
+        <p className={cobrar ? "cobranca cobrar" : "cobranca"}>{texto}</p>
+      ) : (
+        <button className="abrir" aria-expanded={aberto} aria-controls={id} onClick={() => setTocou(!aberto)}>
+          <span>
+            <b>{cliente.nome}</b>{p.origem !== "balcao" && `, ${onde}`}
+            <small className={cobrar ? "cobranca cobrar" : "cobranca"}>{texto}</small>
+          </span>
+          <ChevronDown aria-label={aberto ? "Fechar detalhes" : "Ver detalhes"} />
+        </button>
       )}
-      {(p.pagamento === "pix" || p.pagamento === "credito") && p.origem !== "balcao"
-        ? <p className={p.pix_informado_em && !p.pix_confirmado_em ? "cobranca cobrar" : "cobranca"}>{situacaoNoApp(p, props.pixAutomatico)}</p>
-        : <Cobranca pedido={p} />}
-      <div className="pessoa">
-        {p.origem !== "balcao" && <Avatar medio nome={cliente.nome} foto={props.foto} />}
-        <div>
-          <b>{cliente.nome}</b>
-          <span className="copiavel">{p.origem === "balcao" ? "Pediu no balcão" : p.retirada ? "Vai buscar no balcão" : cliente.endereco}{cliente.complemento && ` (${cliente.complemento})`}</span>
+      {aberto && (
+        <div id={id} className="detalhes">
+          {!p.retirada && <p className="cobranca">Entrega {p.taxa_centavos ? reais(p.taxa_centavos) : "grátis"}, já no total</p>}
+          {cliente.desconto_centavos > 0 && (
+            <p className="cobranca">Cupom {cliente.cupom}, {reais(cliente.desconto_centavos)} de desconto já no total</p>
+          )}
+          <div className="pessoa">
+            {p.origem !== "balcao" && <Avatar medio nome={cliente.nome} foto={props.foto} />}
+            <div>
+              {inteiro && <b>{cliente.nome}</b>}
+              <span className="copiavel">{p.origem === "balcao" ? "Pediu no balcão" : p.retirada ? "Vai buscar no balcão" : cliente.endereco}{cliente.complemento && ` (${cliente.complemento})`}</span>
+            </div>
+            {cliente.telefone && <Contato nome={cliente.nome} telefone={cliente.telefone} />}
+          </div>
         </div>
-        {cliente.telefone && <Contato nome={cliente.nome} telefone={cliente.telefone} />}
-      </div>
-      {p.entrega_propria && <p className="observacao">Entrega feita pela loja.</p>}
+      )}
+      {p.entrega_propria && p.status !== "coletado" && <p className="observacao">Entrega feita pela loja.</p>}
       {p.entregador_nome && (
         <div className="pessoa entregador">
           <div>
             <b>{p.entregador_nome}</b>
             <span>
-              {[p.entregador_veiculo && ROTULO_VEICULO[p.entregador_veiculo], p.entregador_placa].filter(Boolean).join(", ")}
-              {p.entregador_nota && <> <Media nota={p.entregador_nota} /></>}
+              {p.status === "aceito" ? "Aceitou" : p.status === "na_loja" ? "Chegou" : "Saiu"} {minutosDesde(p.atualizado_em) ? `há ${duracao(minutosDesde(p.atualizado_em))}` : "agora"}
+              {aberto && [p.entregador_veiculo && ROTULO_VEICULO[p.entregador_veiculo], p.entregador_placa].filter(Boolean).map((x) => `, ${x}`)}
+              {aberto && p.entregador_nota && <> <Media nota={p.entregador_nota} /></>}
             </span>
           </div>
           <Contato nome={p.entregador_nome} telefone={p.entregador_telefone!} />
@@ -117,7 +159,7 @@ export function CartaoLoja(props: { pedido: Pedido; online: Online | null; semAp
       {p.status === "buscando" && online !== null && (
         <p className="observacao">{quemFoiChamado(p, online, props.semApp)}</p>
       )}
-      <div className="acoes">{children}</div>
+      <div className="acoes">{children}{aberto && props.mais}</div>
       <Selo feito={props.feito} />
     </article>
   );
@@ -136,6 +178,9 @@ export function CartaoEntregador({ pedido: p, feito, children }: { pedido: Pedid
         </strong>
         <div className="taxa"><b>{reais(p.taxa_centavos)}</b><small>você recebe</small></div>
       </header>
+      {p.status === "buscando" && minutosDesde(p.atualizado_em) > 0 && (
+        <p className="marcado"><Clock aria-hidden /> Pronto há {duracao(minutosDesde(p.atualizado_em))}, esperando alguém levar</p>
+      )}
       <ol className="trajeto">
         <li className={naColeta ? "atual" : indoAoCliente ? "feita" : ""}>
           <Store aria-hidden />
@@ -179,10 +224,17 @@ export function CartaoEntregador({ pedido: p, feito, children }: { pedido: Pedid
   );
 }
 
-export function LinhaHistorico({ pedido: p, papel }: { pedido: Pedido; papel: Perfil["tipo"] }) {
+/** Por que o pedido acabou assim, quando não foi do jeito comum. */
+export const comoAcabou = (p: Pedido) =>
+  p.fim_automatico === "sem_resposta" ? "Cancelado sozinho: ninguém respondeu a tempo"
+    : p.fim_automatico === "sem_pagamento" ? "Cancelado sozinho: a pessoa não pagou a tempo"
+    : p.sem_codigo ? "Entregue sem o código do cliente" : "";
+
+/** aoAbrir: só na loja, para rever o pedido inteiro. */
+export function LinhaHistorico({ pedido: p, papel, aoAbrir }: { pedido: Pedido; papel: Perfil["tipo"]; aoAbrir?: () => void }) {
   const empresa = papel === "empresa";
-  return (
-    <li id={`pedido-${p.id}`} className="linha">
+  const conteudo = (
+    <>
       <div>
         <b>{empresa ? (p.cliente?.nome ?? p.destino_bairro) : `${p.loja_nome} → ${p.destino_bairro}`}</b>
         <small>
@@ -191,11 +243,18 @@ export function LinhaHistorico({ pedido: p, papel }: { pedido: Pedido; papel: Pe
           {p.devolver_centavos && !p.acertado_em && ", falta acertar o dinheiro"}
           {empresa && p.cliente?.nota && <>. Nota <span className="nota"><Star aria-hidden /> {p.cliente.nota}<span className="so-leitor"> de 5</span></span></>}
         </small>
+        {empresa && comoAcabou(p) && <small>{comoAcabou(p)}</small>}
       </div>
       <div className="taxa">
         <strong className={`estado ${p.status}`}>{ROTULO_STATUS[p.status]}</strong>
         <small>{reais(empresa && p.cliente ? p.cliente.valor_centavos : p.taxa_centavos)}</small>
       </div>
+      {aoAbrir && <ChevronRight aria-hidden />}
+    </>
+  );
+  return (
+    <li id={`pedido-${p.id}`} className={aoAbrir ? undefined : "linha"}>
+      {aoAbrir ? <button className="linha" onClick={aoAbrir}>{conteudo}</button> : conteudo}
     </li>
   );
 }

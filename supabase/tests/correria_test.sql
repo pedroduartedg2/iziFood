@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(73);
+select plan(76);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'dono@c.dev'), ('00000000-0000-0000-0000-0000000000a2', 'atende@c.dev'), ('00000000-0000-0000-0000-0000000000a3', 'outra@c.dev'),
@@ -179,13 +179,20 @@ set local role authenticated;
 select lives_ok($$ select public.trocar_entregador(pg_temp.ped('tres')) $$, 'a loja troca quem leva');
 select is((pg_temp.o('tres')).status::text, 'buscando', 'o pedido volta a procurar');
 select is((pg_temp.o('tres')).entregador_nome, null, 'sem o nome de quem saiu');
+select pg_temp.sou('b1');
+set local role authenticated;
+select is((select count(*)::int from public.pedidos where status = 'buscando' and trocado_de = '00000000-0000-0000-0000-0000000000b1'), 0, 'quem saiu não vê o pedido de novo');
+select throws_ok($$ select public.aceitar_pedido(pg_temp.ped('tres')) $$, 'Essa entrega não está mais disponível.', 'nem pega de novo');
+select pg_temp.sou('b2');
+set local role authenticated;
+select is((select count(*)::int from public.pedidos where status = 'buscando' and trocado_de = '00000000-0000-0000-0000-0000000000b1'), 1, 'os outros veem');
 select pg_temp.sou(null);
 select is((select titulo from public.avisos where pedido_id = pg_temp.ped('tres') and usuario_id = '00000000-0000-0000-0000-0000000000b1' order by id desc limit 1), 'A loja chamou outra pessoa', 'quem saiu fica sabendo');
 select is((select count(*)::int from public.avisos where pedido_id = pg_temp.ped('tres') and tipo = 'nova_entrega' and usuario_id = '00000000-0000-0000-0000-0000000000b2'), 2, 'e os outros são chamados de novo');
 select is(pg_temp.avisos('tres', 'entregador_parado'), 0, 'o aviso com o nome antigo sai');
 update public.pedidos set cobrado_em = null where id = pg_temp.ped('tres'); -- aqui o relógio andou só de mentira
 select privado.cuidar_dos_parados(now() + interval '6 minutes');
-select is(pg_temp.avisos('tres', 'entrega_esperando'), 2, 'ninguém pegou em 5 minutos: chama de novo');
+select is(pg_temp.avisos('tres', 'entrega_esperando'), 1, 'ninguém pegou em 5 minutos: chama de novo, menos quem saiu');
 select is(pg_temp.avisos('tres', 'sem_entregador'), 2, 'e avisa a loja');
 
 select pg_temp.leva('sumido');

@@ -61,7 +61,10 @@ export function Termos() {
         ["Para quem faz um pedido", (
           <ul>
             <li>Não precisa criar conta. Se quiser, com ela seus pedidos e seus endereços aparecem em qualquer aparelho. Informe nome, celular e endereço corretos, para o pedido chegar. Se a loja aceitar retirada, você pode buscar no balcão, sem taxa.</li>
-            <li>O pedido vale depois que a loja aceita. Até lá, você pode cancelar pelo app.</li>
+            <li>O pedido vale depois que a loja aceita. Até lá, você pode cancelar pelo app. Se ela não responder em 15 minutos, ou até 15 minutos antes da hora marcada, ele é cancelado sozinho.</li>
+            <li>Quando a loja usa o pagamento automático, você tem 30 minutos para pagar depois do aceite. Sem o pagamento, o pedido é cancelado sozinho.</li>
+            <li>Na entrega feita por um entregador, diga o código de 4 números que aparece no seu pedido. Só diga quando o pedido estiver na sua mão.</li>
+            <li>Uma loja pode deixar de aceitar seus pedidos pelo app, por exemplo depois de pedidos falsos ou não pagos.</li>
             <li>Depois que a loja aceita, combine o cancelamento direto com ela. O telefone está na página do pedido.</li>
             <li>Se a loja aceitar hora marcada, o horário que você escolhe é uma previsão. Quem cumpre é a loja.</li>
             <li>No cartão fidelidade, contam os pedidos entregues com o mesmo celular, na mesma loja. O prêmio vale uma vez, por 60 dias, só nos produtos.</li>
@@ -92,6 +95,7 @@ export function Termos() {
             <li>Quem é dono da loja responde pelas pessoas que convida para a equipe.</li>
             <li>Se você combinar horário fixo, escala ou exclusividade com um entregador, isso pode virar vínculo de emprego entre vocês.</li>
             <li>Use os dados dos clientes só para atender os pedidos.</li>
+            <li>Você pode bloquear uma pessoa, e ela deixa de pedir na sua loja pelo app. Use só com motivo, nunca por discriminação.</li>
           </ul>
         )],
         ["Para entregadores", (
@@ -102,6 +106,8 @@ export function Termos() {
             <li>Quando o cliente paga em dinheiro, esse dinheiro é da loja, menos a sua taxa. O app mostra quanto devolver. Até devolver, você só pode aceitar entregas da mesma loja.</li>
             <li>O iziFood registra o acerto, mas não guarda nem movimenta o dinheiro. Se você e a loja discordarem, fale com a gente.</li>
             <li>Quem recebe o pedido pode dar uma nota à entrega. Ela só informa: não bloqueia ninguém nem muda as entregas que você recebe.</li>
+            <li>Você leva até 3 entregas ao mesmo tempo, ou 6 da loja em que é entregador fixo. Se você não aparecer ou não der notícia, a loja pode chamar outra pessoa ou encerrar a entrega.</li>
+            <li>Peça ao cliente o código de 4 números na entrega. Se ele não tiver, o app permite encerrar sem o código, e a loja e o cliente ficam sabendo.</li>
             <li>Siga as leis de trânsito e as regras da sua cidade para entregas, use os equipamentos de segurança e cuide do pedido até a entrega.</li>
             <li>Hoje o iziFood não oferece seguro de acidentes. Recomendamos ter um e manter a contribuição ao INSS em dia, como MEI ou autônomo.</li>
             <li>Use o endereço e o telefone do cliente só para fazer aquela entrega.</li>
@@ -244,6 +250,7 @@ export function Privacidade() {
             <li>CNH de quem entrega: enquanto a conta existir. Ao enviar outra, a anterior é apagada.</li>
             <li>Pedidos: ficam no histórico da loja até você apagar seus dados ou a loja sair do iziFood. Depois disso, o que sobra (itens, valores, bairro e datas) não tem o seu nome.</li>
             <li>Código de notificação de quem pediu: até o pedido terminar.</li>
+            <li>Celular e nome de quem uma loja bloqueou: até a loja desbloquear ou sair do iziFood.</li>
             <li>Loja que fechou a conta e tem cobrança registrada: guardamos o contato e as faturas.</li>
             <li>O que a lei mandar guardar, como registros de cobrança, fica pelo prazo legal.</li>
           </ul>

@@ -165,6 +165,12 @@ export interface Pedido {
   devolvido_em: string | null;
   contestado_em: string | null;
   acertado_em: string | null;
+  /** O mesmo do cliente, para quem ainda não pode ver os dados dele. */
+  total_centavos: number | null;
+  /** O iziFood cancelou sozinho: a loja não respondeu ou a pessoa não pagou. */
+  fim_automatico: "sem_resposta" | "sem_pagamento" | null;
+  /** Quem entregou disse que a pessoa não tinha o código. */
+  sem_codigo: boolean;
   criado_em: string;
   atualizado_em: string;
   /** null quando quem está vendo não tem acesso aos dados do cliente. */
@@ -413,6 +419,14 @@ export interface Acompanhamento {
   cartao: { chave: string | null; tem_pix: boolean } | null;
   /** Pago pelo Mercado Pago: se o pedido for cancelado, o valor volta sozinho. */
   pix_automatico: boolean;
+  /** Quanto falta para o pedido ser cancelado sozinho, esperando a loja ou o pagamento. */
+  resta_segundos: number | null;
+  /** A mesma coisa em hora marcada, calculada quando a resposta chega. */
+  ate?: string;
+  fim_automatico: Pedido["fim_automatico"];
+  sem_codigo: boolean;
+  /** Os 4 números para dizer a quem entrega. */
+  codigo: string | null;
   itens: {
     nome: string;
     opcoes: string | null;
