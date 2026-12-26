@@ -16,6 +16,8 @@ export interface EstadoDemo {
   mercadoPago: { conta: string; ligada_em: string; credito: boolean } | null;
   whatsapp: { numero: string; avisos: string[]; passa_das_gratis: boolean } | null;
   numero: number;
+  /** Clientes sumidos que já foram chamados. */
+  chamados: string[];
 }
 
 /** O pedido feito no cardápio, esperando o painel abrir. */
@@ -36,7 +38,7 @@ export interface PedidoDemo {
   total: number;
 }
 
-const VERSAO = 2;
+const VERSAO = 3;
 const DURA = 12 * 3600_000;
 // Cada cidade tem a sua: trocar de cidade não mistura os pedidos nem o que mudou no painel.
 const daqui = (tipo: string) => `${tipo}:${chaveDe(cidadeDaDemo())}`;
@@ -68,7 +70,7 @@ export function lerEstado(tipo: string) {
   return estado?.versao === VERSAO && Date.now() - estado.desde < DURA ? estado : null;
 }
 export const novoEstado = (): EstadoDemo => ({
-  versao: VERSAO, desde: Date.now(), tabelas: {}, passos: [], mercadoPago: null, whatsapp: null, numero: 0,
+  versao: VERSAO, desde: Date.now(), tabelas: {}, passos: [], mercadoPago: null, whatsapp: null, numero: 0, chamados: [],
 });
 export const gravarEstado = (tipo: string, estado: EstadoDemo) => gravar(chaveDoEstado(tipo), estado);
 /** Só quando algo mudou, para o painel aberto em outra janela não se atualizar à toa. */

@@ -145,7 +145,7 @@ export function Termos() {
             <ul>
               <li>Fazer pedidos falsos ou se passar por outra pessoa.</li>
               <li>Vender produto proibido, vencido ou diferente do anunciado.</li>
-              <li>Usar dados de clientes, lojas ou entregadores para propaganda ou contato sem relação com o pedido.</li>
+              <li>Usar dados de clientes, lojas ou entregadores para propaganda ou contato sem relação com o pedido. A exceção é o cliente que ligou "Receber ofertas" daquela loja. Se ele pedir para parar, a loja para.</li>
               <li>Tentar acessar dados de outras pessoas ou atrapalhar o funcionamento do app.</li>
             </ul>
             <p>Podemos suspender quem descumprir estes termos, com aviso prévio sempre que possível.</p>
@@ -212,6 +212,7 @@ export function Privacidade() {
             <li>Conferir cadastros e habilitação, avisar o contato de emergência se for preciso, evitar pedidos falsos e proteger o app, por legítimo interesse.</li>
             <li>Cobrar as lojas e cumprir obrigações da lei.</li>
             <li>Enviar notificações no aparelho, só com a sua permissão.</li>
+            <li>Deixar uma loja mandar ofertas no seu WhatsApp, só se você ligar isso na página do pedido. Dá para desligar lá mesmo ou pedindo para a loja.</li>
           </ul>
         )],
         ["Quem vê o quê", (
@@ -252,6 +253,7 @@ export function Privacidade() {
             <li>CNH de quem entrega: enquanto a conta existir. Ao enviar outra, a anterior é apagada.</li>
             <li>Pedidos: ficam no histórico da loja até você apagar seus dados ou a loja sair do iziFood. Depois disso, o que sobra (itens, valores, bairro e datas) não tem o seu nome.</li>
             <li>Código de notificação de quem pediu: até o pedido terminar.</li>
+            <li>Sua escolha de receber ofertas de uma loja: até você desligar, apagar seus dados ou a loja sair do iziFood.</li>
             <li>Celular e nome de quem uma loja bloqueou: até a loja desbloquear ou sair do iziFood.</li>
             <li>Loja que fechou a conta e tem cobrança registrada: guardamos o contato e as faturas.</li>
             <li>O que a lei mandar guardar, como registros de cobrança, fica pelo prazo legal.</li>

@@ -10,7 +10,7 @@ select set_eq($$
 $$, array[
   'aceitar_mudanca', 'acompanhar', 'apagar_meus_dados', 'avaliar_pedido', 'avisar_meu_pedido', 'buscar_produtos', 'cancelar_meu_pedido', 'chave_push',
   'combo_valido', 'horarios_para_marcar', 'informar_pix', 'listar_lojas', 'meus_pedidos', 'pedir', 'pedir_cobranca', 'pedir_cobranca_cartao',
-  'precos', 'trocar_pagamento', 'ver_convite', 'ver_cupom', 'ver_loja'
+  'precos', 'querer_novidades', 'trocar_pagamento', 'ver_convite', 'ver_cupom', 'ver_loja'
 ], 'visitante só chama estas funções');
 select is_empty($$
   select c.relname from pg_class c where c.relnamespace in ('public'::regnamespace, 'privado'::regnamespace) and c.relkind in ('r', 'v', 'm', 'p')

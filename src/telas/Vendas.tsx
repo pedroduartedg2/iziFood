@@ -1,6 +1,7 @@
 import { Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Estrelas, media } from "../componentes/Estrelas";
+import { Barras } from "../componentes/Barras";
 import { Carregando } from "../componentes/Base";
 import { Escolha } from "../componentes/Campos";
 import { dia, quando, reais } from "../lib/formato";
@@ -201,38 +202,14 @@ const semana = (data: string, tamanho: "short" | "long") =>
   new Date(`${data}T12:00:00`).toLocaleDateString("pt-BR", { weekday: tamanho }).replace(".", "");
 
 function PorDia({ dias, item }: { dias: Dia[]; item: "pedido" | "entrega" }) {
-  const contar = (n: number) => `${n} ${item}${n === 1 ? "" : "s"}`;
-  const [tocado, setTocado] = useState<string | null>(null);
-  const melhor = dias.reduce((a, b) => (b.total > a.total ? b : a));
-  const visto = dias.find((d) => d.dia === tocado) ?? melhor;
   const curto = dias.length <= 7;
   return (
-    <div className="cartao">
-      <header>
-        <div>
-          <h2>Por dia</h2>
-          <small aria-live="polite">
-            {visto === melhor && "Melhor dia: "}{semana(visto.dia, "long")}, {dia(visto.dia)}
-          </small>
-        </div>
-        <div className="taxa">
-          <b>{reais(visto.total)}</b>
-          <small>{contar(visto.pedidos)}</small>
-        </div>
-      </header>
-      <div className="barras">
-        {dias.map((d) => {
-          const n = Number(d.dia.slice(8));
-          return (
-            <button key={d.dia} type="button" aria-pressed={d === visto}
-              aria-label={`${semana(d.dia, "long")}, ${dia(d.dia)}: ${reais(d.total)}, ${contar(d.pedidos)}`}
-              onClick={() => setTocado(d.dia)} onFocus={() => setTocado(d.dia)} onPointerEnter={() => setTocado(d.dia)}>
-              <span><i style={{ height: `${(d.total / melhor.total) * 100}%` }} /></span>
-              <small>{curto ? semana(d.dia, "short") : n === 1 || n % 5 === 0 ? n : ""}</small>
-            </button>
-          );
-        })}
-      </div>
-    </div>
+    <Barras titulo="Por dia" maior="Melhor dia" barras={dias.map((d) => {
+      const n = Number(d.dia.slice(8));
+      return {
+        chave: d.dia, valor: d.total, texto: reais(d.total), detalhe: `${d.pedidos} ${item}${d.pedidos === 1 ? "" : "s"}`,
+        nome: `${semana(d.dia, "long")}, ${dia(d.dia)}`, rotulo: curto ? semana(d.dia, "short") : n === 1 || n % 5 === 0 ? String(n) : "",
+      };
+    })} />
   );
 }

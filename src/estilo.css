@@ -269,6 +269,10 @@ section.cartao { width: 100%; max-width: 480px; margin: auto; }
 .ranking b, .ranking small { font-variant-numeric: tabular-nums; text-align: right; }
 .ranking b { min-width: 2.2em; }
 .ranking i { grid-column: 1 / -1; height: 8px; border-radius: 0 4px 4px 0; background: var(--marca); }
+.sumidos { display: grid; gap: 14px; }
+.sumidos li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; }
+.sumidos li > div { display: grid; min-width: 0; }
+.sumidos li > .texto { grid-column: 1 / -1; justify-self: start; min-height: 32px; padding: 0; font-size: .85rem; }
 .vazio { padding: 48px 16px; text-align: center; display: grid; gap: 6px; justify-items: center; }
 .vazio p { color: var(--cinza); max-width: 36ch; }
 .resumo { display: grid; padding: 18px; border-radius: var(--raio); background: var(--marca-escura); color: #fff; }

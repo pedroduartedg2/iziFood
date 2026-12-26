@@ -472,6 +472,8 @@ export interface Acompanhamento extends Pick<Pedido, "previsao_minutos" | "previ
   sem_codigo: boolean;
   /** Os 4 números para dizer a quem entrega. */
   codigo: string | null;
+  /** Se a loja pode mandar ofertas. null: o pedido não tem celular. */
+  novidades: boolean | null;
   itens: {
     nome: string;
     opcoes: string | null;

@@ -4,6 +4,7 @@ import { cardapioDaDemo } from "./demonstracao";
 import { type EstadoDemo, gravarEstado, lerEstado, type Linha, mudouOEstado, novoEstado, pegarPedidos } from "./estadoDemo";
 import { reais } from "./formato";
 import { comPartes, daParaMontar, descreverItens, nomeDoItem, precoDoItem } from "./preco";
+import type { RelatorioDaLoja } from "../telas/Relatorio";
 import type { Aviso, Fatura, Loja, Pagamento, Pedido, Perfil, Precos, Produto } from "./tipos";
 
 /**
@@ -88,7 +89,7 @@ const PASSADO = ((): Venda[] => {
     dia.setDate(dia.getDate() - atras);
     const cheio = [5, 6, 0].includes(dia.getDay()) ? 6 : 0;
     const quantos = 6 + Math.round((75 - atras) / 15) + cheio + sortear(4);
-    const horas = Array.from({ length: quantos }, () => 11 * 60 + sortear(11 * 60)).sort((a, b) => a - b);
+    const horas = Array.from({ length: quantos }, () => (sortear(3) ? 18 * 60 + sortear(2 * 60) + sortear(2 * 60) : 11 * 60 + sortear(11 * 60))).sort((a, b) => a - b);
     for (const minuto of horas) {
       const origem = (["catalogo", "catalogo", "catalogo", "balcao"] as const)[sortear(4)]!;
       const { linhas, subtotal } = somar(sacolaQualquer(sortear), VITRINE_POR_ID);
@@ -308,6 +309,26 @@ function resumo(e: EstadoDemo, periodo: string, empresa: unknown) {
   };
 }
 
+/** As 4 semanas até ontem, como em privado.relatorio. */
+function relatorio(e: EstadoDemo, empresa: unknown): RelatorioDaLoja {
+  const ate = meiaNoite();
+  const de = new Date(ate.getTime() - 28 * DIA);
+  const lista = vendas(e, empresa).filter((v) => v.quando >= de && v.quando < ate);
+  const contar = (n: number, de: (v: Venda) => number) => Array.from({ length: n }, (_, i) => lista.filter((v) => de(v) === i));
+  const daLoja = empresa === LOJA;
+  const sumiram = daLoja ? [["Bruna Castro", 7, 24], ["Otávio Pires", 5, 31], ["Lia Fontes", 3, 45]] as const : [];
+  const todos = sumiram.map(([nome, pedidos, atras], i) => ({
+    telefone: celular(60 + i), nome, pedidos, ultimo: agora(atras * DIA), preferido: VITRINE[i % VITRINE.length]!.nome,
+  }));
+  return {
+    pedidos: lista.length, parados: [], parados_total: 0, clientes: Math.round(lista.length * 0.55), novos: Math.round(lista.length * 0.2),
+    slug: String(e.tabelas.lojas!.find((l) => l.id === empresa)?.slug ?? ""),
+    horas: contar(24, (v) => v.quando.getHours()).flatMap((l, hora) => (l.length ? [{ hora, pedidos: l.length }] : [])),
+    dias: contar(7, (v) => v.quando.getDay()).map((l, dia) => ({ dia, pedidos: l.length, total: soma(l) })),
+    sumidos: { total: daLoja ? 8 : 0, aceitaram: todos.length, lista: todos.filter((s) => !e.chamados.includes(s.telefone)) },
+  };
+}
+
 /** O preço de hoje é o único dado de verdade, e o mesmo que o site mostra para todo mundo. */
 let precos: Promise<Precos> | undefined;
 async function pedirPrecos(url: URL, apikey: string): Promise<Precos> {
@@ -335,6 +356,8 @@ const FUNCOES: Record<string, (e: EstadoDemo, p: Parametros) => unknown> = {
     return pausada_ate;
   },
   resumo_vendas: (e, p) => resumo(e, String(p.p_periodo), p.p_empresa_id),
+  relatorio_da_loja: (e, p) => relatorio(e, p.p_empresa_id),
+  chamei_cliente: (e, p) => void e.chamados.push(String(p.p_telefone)),
   planilha_vendas: async (e, p) => {
     const tabela = await precos!;
     return doMes(vendas(e, p.p_empresa_id), String(p.p_mes)).map((v) => ({

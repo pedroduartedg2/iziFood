@@ -16,6 +16,7 @@ import { Avaliar } from "./Avaliar";
 import { AvisosDoPedido } from "./AvisosDoPedido";
 import { BarraSacola } from "./BarraSacola";
 import { NavCliente } from "./NavCliente";
+import { Novidades } from "./Novidades";
 import { PagarCartao } from "./PagarCartao";
 import { PagarPix, PagarPixAutomatico } from "./PagarPix";
 
@@ -190,6 +191,7 @@ export function Acompanhar() {
           {pedido.status === "entregue" && (
             <Avaliar token={token} pedido={pedido} aoEnviar={atualizar} />
           )}
+          {pedido.status === "entregue" && pedido.novidades !== null && <Novidades token={token} loja={pedido.loja_nome} inicial={pedido.novidades} />}
           {pedido.fidelidade && <CartaoFidelidade {...pedido.fidelidade} />}
           <div className="acoes">
             {outraLoja && <Link className="botao principal" to="/">Ver outras lojas</Link>}

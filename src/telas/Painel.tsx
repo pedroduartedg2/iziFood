@@ -33,6 +33,7 @@ import { NovoPedido } from "./NovoPedido";
 import { PedidoFeito } from "./PedidoFeito";
 import { Planilha } from "./Planilha";
 import { JanelaPlano } from "./Plano";
+import { Relatorio } from "./Relatorio";
 import { Avaliacoes, Ganhos, Vendas } from "./Vendas";
 
 type Etapa = "novos" | "preparo" | "prontos";
@@ -778,6 +779,7 @@ export function Painel(props: {
         {gere ? (
           <div className="grupo">
             <Vendas empresa={perfil.id} versao={ultimo} />
+            <Relatorio empresa={perfil.id} nome={perfil.nome} />
             <Avaliacoes empresa={perfil.id} versao={ultimo} />
             <Planilha empresa={perfil.id} />
           </div>
