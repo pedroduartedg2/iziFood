@@ -288,6 +288,7 @@ section.cartao { width: 100%; max-width: 480px; margin: auto; }
 .lidos label > :last-child:not(:first-child) { flex: none; width: 140px; }
 .ler-cardapio .adicionar { display: grid; gap: 8px; }
 .lidos .aviso { color: var(--tinta); font-weight: 600; }
+.lidos .falta { color: var(--erro); font-weight: 600; }
 .lidos .fora { opacity: .5; }
 .vazio { padding: 48px 16px; text-align: center; display: grid; gap: 6px; justify-items: center; }
 .vazio p { color: var(--cinza); max-width: 36ch; }
@@ -718,7 +719,7 @@ button.linha > div, a.linha > div { flex: 1; }
 .dica-meio { display: flex; align-items: center; gap: 8px; margin-top: -6px; }
 .dica-meio svg, .meio-convite > svg:first-child { flex: none; width: 20px; height: 20px; color: var(--marca); }
 .produto strong em { display: block; font-style: normal; font-size: .8rem; font-weight: 600; color: var(--verde); }
-dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px; padding: 12px 20px 20px; background: #fff; border-top: 1px solid var(--linha); }
+dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px; padding: 12px 20px 20px; background: #fff; border-top: 1px solid var(--linha); }
 .pix { display: grid; gap: 12px; }
 .pix .valor { font-size: 1.9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .pix .esperando { display: flex; align-items: center; gap: 10px; color: var(--cinza); }

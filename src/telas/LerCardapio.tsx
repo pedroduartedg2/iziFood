@@ -34,6 +34,8 @@ export function useLeitura(podeEditar: boolean) {
   return podeEditar && sim;
 }
 
+const semNome = (l: Linha) => l.nome.trim().length < 2;
+const semPreco = (valor: string) => !paraCentavos(valor);
 const igual = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 const contar = (n: number) => (n === 1 ? "1 item" : `${n} itens`);
 
@@ -77,15 +79,17 @@ export function LerCardapio({ loja, produtos, aoFechar, aoSalvar }: {
   }
 
   const entram = (linhas ?? []).filter((l) => l.entra);
-  const incompletas = entram.filter((l) => l.nome.trim().length < 2 || l.precos.some((p) => !paraCentavos(p.valor)));
+  const incompletas = entram.filter((l) => semNome(l) || l.precos.some((p) => semPreco(p.valor)));
+  const nomes = entram.map((l) => igual(l.nome));
+
+  /** Leva ao campo, já com o teclado aberto. Sem animação: em lista comprida, o iPhone desiste no meio. */
+  function mostrarFalta() {
+    const campo = document.querySelector<HTMLInputElement>(`#lido-${incompletas[0]!.chave} [aria-invalid=true]`);
+    campo?.scrollIntoView({ block: "center" });
+    campo?.focus({ preventScroll: true });
+  }
 
   async function salvar() {
-    const falta = incompletas[0];
-    if (falta) {
-      setErro(falta.nome.trim().length < 2 ? "Falta o nome de um item." : `Falta o preço de "${falta.nome}".`);
-      document.getElementById(`lido-${falta.chave}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
-      return;
-    }
     setErro("");
     setOcupado(true);
     try {
@@ -146,17 +150,21 @@ export function LerCardapio({ loja, produtos, aoFechar, aoSalvar }: {
                 <div key={l.chave} id={`lido-${l.chave}`} className={l.entra ? undefined : "fora"}>
                   <input type="checkbox" checked={l.entra} aria-label={`Adicionar ${l.nome}`} onChange={(e) => trocar(l.chave, { entra: e.target.checked })} />
                   <div>
-                    <input value={l.nome} maxLength={80} aria-label="Nome do item" disabled={!l.entra} onChange={(e) => trocar(l.chave, { nome: e.target.value })} />
+                    <input value={l.nome} maxLength={80} aria-label="Nome do item" aria-invalid={l.entra && semNome(l)} disabled={!l.entra} onChange={(e) => trocar(l.chave, { nome: e.target.value })} />
                     {l.precos.map((p, i) => (
                       <label key={i}>
                         {p.nome && <span>{p.nome}</span>}
-                        <EntradaDinheiro value={p.valor} disabled={!l.entra} aria-label={`Preço de ${[l.nome, p.nome].filter(Boolean).join(", ")}`}
+                        <EntradaDinheiro value={p.valor} disabled={!l.entra} aria-invalid={l.entra && semPreco(p.valor)} aria-label={`Preço de ${[l.nome, p.nome].filter(Boolean).join(", ")}`}
                           aoMudar={(valor) => trocar(l.chave, { precos: l.precos.map((x, n) => (n === i ? { ...x, valor } : x)) })} />
                       </label>
                     ))}
+                    {l.entra && (semNome(l) || l.precos.some((p) => semPreco(p.valor))) && (
+                      <small className="falta">{semNome(l) ? "Falta o nome." : "Falta o preço."} Preencha ou desmarque o item.</small>
+                    )}
                     {l.descricao && <small>{l.descricao}</small>}
                     {l.adicionais.length > 0 && <small>Adicionais: {l.adicionais.map((a) => a.nome).join(", ")}</small>}
                     {l.repetido ? <small className="aviso">Já está no seu catálogo.</small> : l.duvida && <small className="aviso">Estava difícil de ler. Confira.</small>}
+                    {l.entra && !semNome(l) && nomes.filter((n) => n === igual(l.nome)).length > 1 && <small className="aviso">Tem outro item com este nome na lista. Confira.</small>}
                   </div>
                 </div>
               ))}
@@ -164,9 +172,15 @@ export function LerCardapio({ loja, produtos, aoFechar, aoSalvar }: {
           ))}
           <div className="adicionar">
             {erro && <p className="erro" role="alert">{erro}</p>}
-            <button className="botao principal" disabled={!entram.length || ocupado} onClick={salvar}>
-              {ocupado ? "Salvando..." : entram.length ? `Adicionar ${contar(entram.length)}` : "Marque pelo menos um item"}
-            </button>
+            {incompletas.length > 0 ? (
+              <button className="botao principal" onClick={mostrarFalta}>
+                {incompletas.length === 1 ? "Falta completar 1 item" : `Falta completar ${incompletas.length} itens`}
+              </button>
+            ) : (
+              <button className="botao principal" disabled={!entram.length || ocupado} onClick={salvar}>
+                {ocupado ? "Salvando..." : entram.length ? `Adicionar ${contar(entram.length)}` : "Marque pelo menos um item"}
+              </button>
+            )}
           </div>
         </div>
       )}

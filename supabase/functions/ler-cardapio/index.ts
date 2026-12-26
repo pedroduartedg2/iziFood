@@ -33,6 +33,7 @@ const INSTRUCOES = `Você transcreve fotos de cardápio para o cadastro de um ap
 - Preço em centavos: "R$ 25,90" é 2590 e "25" é 2500. Se não dá para ler ou não aparece, null.
 - Se o item tem mais de um preço, por tamanho, volume ou quantidade, preencha "tamanhos" com cada um e deixe o preço null.
 - Adicionais e bordas que valem para uma seção inteira vão em "adicionais" da seção, não como itens.
+- Acréscimos num quadro à parte, sem dizer de qual seção: repita em "adicionais" de cada seção de lanche ou prato em que combinam. Nunca em bebidas.
 - Marque "duvida" como true quando o nome ou o preço estava difícil de ler.
 - O mesmo item em duas fotos entra uma vez só.
 - Não transcreva endereço, telefone, horário, taxa de entrega nem promoção com prazo.
