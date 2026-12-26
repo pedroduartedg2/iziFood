@@ -1,5 +1,5 @@
 import { chaveDe, cidadeDaDemo } from "./cidadeDemo";
-import { cardapioDaDemo } from "./demonstracao";
+import { cardapioDaDemo, maisPedidosDaDemo } from "./demonstracao";
 import { quando } from "./formato";
 import type { ItemSacola } from "./aparelho";
 import type { Cardapio, Loja, Pagamento, Produto } from "./tipos";
@@ -38,7 +38,7 @@ export interface PedidoDemo {
   total: number;
 }
 
-const VERSAO = 3;
+const VERSAO = 4;
 const DURA = 12 * 3600_000;
 // Cada cidade tem a sua: trocar de cidade não mistura os pedidos nem o que mudou no painel.
 const daqui = (tipo: string) => `${tipo}:${chaveDe(cidadeDaDemo())}`;
@@ -92,6 +92,9 @@ export function cardapioAtual(tipo: string): Cardapio | null {
   const perfil = estado?.tabelas.perfis?.[0];
   const pausada = Boolean(loja?.aberta && loja.pausada_ate && Date.parse(loja.pausada_ate) > Date.now());
   if (!base || !estado || !loja || !perfil) return base;
+  const produtos = (estado.tabelas.produtos as unknown as (Produto & { loja_id: string })[]).filter((p) => p.loja_id === loja.id && p.disponivel);
+  const destaques = loja.destaques_modo === "auto" ? { nome: "Mais pedidos", produtos: maisPedidosDaDemo(produtos) }
+    : loja.destaques_modo === "escolhidos" ? { nome: loja.destaques_nome, produtos: loja.destaques } : null;
   return {
     ...base,
     nome: String(perfil.nome), cidade: String(perfil.cidade), uf: String(perfil.uf), endereco: loja.retirada ? String(perfil.endereco) : null,
@@ -100,6 +103,6 @@ export function cardapioAtual(tipo: string): Cardapio | null {
     entrega_propria: loja.entrega_propria, aceita_pix: loja.chave_pix !== null, meio_secoes: loja.meio_secoes, meio_preco: loja.meio_preco,
     fidelidade: loja.fidelidade_pedidos ? { pedidos: loja.fidelidade_pedidos, porcento: loja.fidelidade_porcento! } : null,
     aberta: loja.aberta && !pausada, pausada, abre: pausada ? `hoje às ${quando(loja.pausada_ate!).slice(-5)}` : null,
-    produtos: (estado.tabelas.produtos as unknown as (Produto & { loja_id: string })[]).filter((p) => p.loja_id === loja.id && p.disponivel),
+    produtos, destaques,
   };
 }

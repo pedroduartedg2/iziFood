@@ -41,6 +41,9 @@ export async function copiarCatalogo(loja: Loja, produtos: Produto[], para: Perf
     cor: loja.cor,
     meio_secoes: loja.meio_secoes,
     meio_preco: loja.meio_preco,
+    // Os escolhidos à mão entram no fim, já apontando para os produtos da unidade nova.
+    destaques_modo: loja.destaques_modo,
+    destaques_nome: loja.destaques_nome,
     logo: await copiarFoto(loja.logo, para.id),
   });
   const linhaDe = async (p: Produto) => ({
@@ -67,7 +70,16 @@ export async function copiarCatalogo(loja: Loja, produtos: Produto[], para: Perf
       opcoes: parte.opcoes.flatMap((o) => (novos.has(o.produto_id) ? [{ ...o, produto_id: novos.get(o.produto_id)! }] : [])),
     })).filter((parte) => parte.opcoes.length),
   })))).filter((p) => p.combo.length);
-  if (!linhas.length) return;
-  const { error: falha } = await supabase.from("produtos").insert(linhas);
-  if (falha) throw new Error(mensagemDeErro(falha));
+  if (linhas.length) {
+    const { data: feitos, error: falha } = await supabase.from("produtos").insert(linhas).select("id, nome");
+    if (falha) throw new Error(mensagemDeErro(falha));
+    for (const p of combos) {
+      const novo = (feitos as { id: string; nome: string }[]).find((x) => x.nome === p.nome);
+      if (novo) novos.set(p.id, novo.id);
+    }
+  }
+  const destaques = loja.destaques.flatMap((id) => novos.get(id) ?? []);
+  if (!destaques.length) return;
+  const { error: faltou } = await supabase.from("lojas").update({ destaques }).eq("id", para.id);
+  if (faltou) throw new Error(mensagemDeErro(faltou));
 }

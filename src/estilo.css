@@ -420,6 +420,21 @@ a.linha:hover, button.linha:hover { background: var(--fundo); }
 .fixo > .procurar:last-child { padding-bottom: 8px; }
 .fixo > .procurar:last-child > svg { top: 22px; }
 .secoes { position: relative; display: flex; gap: 4px; overflow-x: auto; margin: 0 -10px; scrollbar-width: none; }
+.linha-secoes { display: flex; align-items: center; gap: 8px; margin-left: -10px; }
+.linha-secoes > .icone { flex: none; }
+.linha-secoes .secoes { flex: 1; min-width: 0; margin-left: 0; }
+.lista-secoes li + li { border-top: 1px solid var(--linha); }
+.lista-secoes button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 54px; padding: 8px 12px; border-radius: 10px; text-align: left; font-size: 1.05rem; }
+.lista-secoes small { flex: none; color: var(--cinza); font-weight: 400; }
+.lista-secoes [aria-current] { background: var(--lilas); color: var(--marca); font-weight: 700; }
+.destaques > li { width: 148px; }
+.destaque { position: relative; display: flex; flex-direction: column; gap: 6px; width: 100%; height: 100%; padding: 8px 8px 12px; border: 1px solid var(--linha); border-radius: var(--raio); background: #fff; text-align: left; }
+.destaque:hover { border-color: var(--borda); }
+.destaque .foto { width: 100%; height: 112px; }
+.destaque b { font-size: .95rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.destaque strong { margin-top: auto; }
+.destaque strong small { display: block; font-weight: 400; color: var(--cinza); }
+.destaque em { position: absolute; top: 14px; left: 14px; padding: 2px 8px; border-radius: 999px; background: var(--marca); color: #fff; font-style: normal; font-weight: 600; font-size: .78rem; }
 /* Com poucos resultados a página encurtaria, e a busca sairia do alto enquanto a pessoa digita. */
 .cardapio.buscando { min-height: 100dvh; }
 .cardapio .grupo { scroll-margin-top: calc(124px + env(safe-area-inset-top)); }
@@ -780,6 +795,11 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
 .marcar { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 500; }
 .convite { display: grid; gap: 10px; padding: 14px; border-radius: 12px; background: var(--lilas); }
 .condicoes { display: grid; gap: 10px; padding: 14px; border-radius: 12px; background: var(--lilas); font-size: .92rem; }
+.escolher-destaques > div { display: grid; margin-top: 8px; }
+.escolher-destaques .marcar { border-bottom: 1px solid var(--linha); }
+.escolher-destaques .marcar > span { flex: 1; min-width: 0; }
+.escolher-destaques em { display: grid; place-items: center; min-width: 26px; height: 26px; border-radius: 999px; background: var(--marca); color: #fff; font-style: normal; font-weight: 700; font-size: .85rem; }
+.escolher-destaques .botao { justify-self: start; }
 .condicoes .marcar { font-size: 1rem; font-weight: 600; }
 .ficha { display: grid; gap: 10px; margin: 0; }
 .ficha div { display: grid; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid var(--linha); }
@@ -961,7 +981,10 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
   .rodape { padding-bottom: 10px; }
 
   .fixo { display: flex; align-items: center; gap: 20px; padding-top: 0; }
-  .fixo .secoes { flex: 1; min-width: 0; order: -1; }
+  .fixo .linha-secoes { flex: 1; min-width: 0; order: -1; }
+  .faixa-rola.destaques { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); margin: 0; padding: 0; overflow: visible; }
+  .destaques > li { width: auto; }
+  .destaque .foto { height: 128px; }
   .fixo .procurar, .fixo > .procurar:last-child { flex: none; width: 360px; padding: 7px 0; }
   .fixo > .procurar:only-child { margin-left: auto; }
   .fixo .procurar .icone { top: 7px; }

@@ -182,6 +182,13 @@ const opcoes = (lista: [string, number][] = []): Opcao[] => lista.map(([nome, pr
 /** Aberta todo dia, menos domingo. */
 const HORARIOS = [null, ...Array.from({ length: 6 }, () => ({ abre: "10:00", fecha: "23:00" }))];
 
+export const ehBebida = (p: Pick<Produto, "categoria">) => /bebida|sem álcool/i.test(p.categoria);
+/** Os que mais saem na demonstração: um de cada seção, depois outro de cada. */
+export function maisPedidosDaDemo(produtos: Pick<Produto, "id" | "categoria">[]) {
+  const vez = (p: (typeof produtos)[number]) => produtos.filter((x) => x.categoria === p.categoria).indexOf(p);
+  return produtos.filter((p) => !ehBebida(p)).sort((a, b) => vez(a) - vez(b)).slice(0, 6).map((p) => p.id);
+}
+
 export function cardapioDaDemo(tipo: string): Cardapio | null {
   const modelo: Modelo | undefined = Object.hasOwn(DEMOS, tipo) ? DEMOS[tipo as TipoDemo] : undefined;
   if (!modelo) return null;
@@ -206,5 +213,6 @@ export function cardapioDaDemo(tipo: string): Cardapio | null {
     tem_cupom: false, agenda: false, fidelidade: { pedidos: 10, porcento: 15 }, aberta: true, abre: null, meio_secoes: modelo.meio ?? [], meio_preco: "media",
     avaliacao: { media: Math.round((notas.reduce((soma, n, i) => soma + n * (5 - i), 0) / total) * 10) / 10, total }, notas,
     tempo: { de: modelo.tempo[0], ate: modelo.tempo[1] }, produtos,
+    destaques: { nome: "Mais pedidos", produtos: maisPedidosDaDemo(produtos) },
   };
 }

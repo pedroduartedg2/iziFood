@@ -1,4 +1,4 @@
-import { Camera, ChevronRight, Pizza, Plus, Share2 } from "lucide-react";
+import { Camera, ChevronRight, Flame, Pizza, Plus, Share2 } from "lucide-react";
 import { useState } from "react";
 import { BotaoAcao, Carregando, Vazio } from "../componentes/Base";
 import { Formulario } from "../componentes/Formulario";
@@ -12,6 +12,7 @@ import { type Catalogo, linkDaLoja } from "../lib/useCatalogo";
 import { CamposEntrega, CamposVenda, lojaDoCadastro } from "./FormPerfil";
 import { FormProduto } from "./FormProduto";
 import { LerCardapio, useLeitura } from "./LerCardapio";
+import { JanelaDestaques, resumoDestaques } from "./Destaques";
 import { JanelaMeio, vendePizza } from "./MeioAMeio";
 
 export type Mostrar = (r: { titulo: string; corpo?: string; erro?: boolean }) => void;
@@ -41,6 +42,7 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
   const [editando, setEditando] = useState<Produto | "novo" | "combo" | null>(null);
   const [meio, setMeio] = useState(false);
   const [lendo, setLendo] = useState(false);
+  const [topo, setTopo] = useState(false);
   const leFoto = useLeitura(podeEditar && Boolean(loja));
   /** Muda a cada produto novo, para o formulário recomeçar limpo. */
   const [vez, setVez] = useState(0);
@@ -91,6 +93,13 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
             <ChevronRight aria-hidden />
           </button>
         )}
+        {podeEditar && produtos.length > 2 && (
+          <button className="linha meio-convite" onClick={() => setTopo(true)}>
+            <Flame aria-hidden />
+            <div><b>Topo do cardápio</b><span>{resumoDestaques(loja)}</span></div>
+            <ChevronRight aria-hidden />
+          </button>
+        )}
         {!produtos.length && <Vazio titulo="Nenhum produto ainda">Comece pelo que você mais vende.</Vazio>}
         {secoes.map((secao) => (
           <div key={secao} className="grupo">
@@ -129,6 +138,13 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
           setLoja(nova);
           setMeio(false);
           mostrar({ titulo: "Meio a meio ligado" });
+        }} />
+      )}
+      {topo && (
+        <JanelaDestaques loja={loja} produtos={produtos} aoFechar={() => setTopo(false)} aoSalvar={(nova) => {
+          setLoja(nova);
+          setTopo(false);
+          mostrar({ titulo: "Salvo" });
         }} />
       )}
       {editando && (

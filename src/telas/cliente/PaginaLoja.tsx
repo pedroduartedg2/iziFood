@@ -163,6 +163,10 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
 
   const doCartao = cartao ? textoCartao(cartao) : "";
   const secoes = [...new Set(loja.produtos.map((p) => p.categoria))];
+  // Fica de fora o que saiu do cardápio. Se a loja já tem uma seção com este nome, vale a dela.
+  const topo = loja.destaques && !secoes.includes(loja.destaques.nome)
+    ? { nome: loja.destaques.nome, itens: loja.destaques.produtos.flatMap((id) => produtos.get(id) ?? []) } : null;
+  const blocos = [...(topo?.itens.length ? [topo] : []), ...secoes.map((nome) => ({ nome, itens: loja.produtos.filter((p) => p.categoria === nome) }))];
   const buscando = busca.trim() !== "";
   const achados = buscando ? loja.produtos.filter((p) => acha(busca, `${p.nome} ${p.descricao ?? ""} ${p.categoria}`)) : [];
 
@@ -187,10 +191,25 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
     if (!largo) setSacolaAberta(true);
   }
 
+  const quantos = (p: ProdutoDaLoja) => itens.filter((x) => x.produto_id === p.id).reduce((n, x) => n + x.quantidade, 0);
+  const cartoes = (produtos: ProdutoDaLoja[]) => (
+    <ul className="faixa-rola destaques">
+      {produtos.map((p) => (
+        <li key={p.id}>
+          <button className="destaque" onClick={() => setEscolhido(p)}>
+            {produtos.some((x) => x.foto) && <Foto caminho={p.foto} />}
+            <b>{p.nome}</b>
+            <strong>{p.tamanhos.length > 1 && <small>a partir de </small>}{reais(p.preco_centavos)}</strong>
+            {quantos(p) > 0 && <em>{quantos(p)} na sacola</em>}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
   const lista = (produtos: ProdutoDaLoja[]) => (
     <ul className="linhas grade">
       {produtos.map((p) => {
-        const naSacola = itens.filter((x) => x.produto_id === p.id).reduce((n, x) => n + x.quantidade, 0);
+        const naSacola = quantos(p);
         return (
           <li key={p.id}>
             <button className="linha produto" onClick={() => setEscolhido(p)}>
@@ -220,7 +239,7 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
             value={busca} onChange={(e) => buscar(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
           {busca && <button className="icone" aria-label="Limpar" onClick={() => buscar("")}><X /></button>}
         </div>
-        {secoes.length > 1 && !buscando && <Secoes nomes={secoes} />}
+        {blocos.length > 1 && !buscando && <Secoes secoes={blocos.map((b) => ({ nome: b.nome, itens: b.itens.length }))} />}
       </div>
       <main className={`cardapio ${buscando ? "buscando" : ""}`}>
         <div className="grupo">
@@ -244,12 +263,12 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
                   <button className="botao secundario" onClick={() => buscar("")}>Ver tudo</button></Vazio>}
             </section>
           )}
-          {!buscando && secoes.map((c, i) => (
-            <section key={c} id={idDaSecao(i)} className="grupo" tabIndex={-1}>
-              <h2>{c}</h2>
-              {loja.produtos.some((p) => p.categoria === c && p.metades?.sabores.length) &&
+          {!buscando && blocos.map((b, i) => (
+            <section key={b.nome} id={idDaSecao(i)} className="grupo" tabIndex={-1}>
+              <h2>{b.nome}</h2>
+              {b !== topo && b.itens.some((p) => p.metades?.sabores.length) &&
                 <p className="dica-meio"><Pizza aria-hidden /> Toque em um sabor para pedir meio a meio</p>}
-              {lista(loja.produtos.filter((p) => p.categoria === c))}
+              {b === topo ? cartoes(b.itens) : lista(b.itens)}
             </section>
           ))}
         </div>

@@ -295,6 +295,11 @@ export interface Loja {
   meio_secoes: string[];
   /** media: metade do preço de cada sabor. maior: o preço do mais caro. */
   meio_preco: "media" | "maior";
+  /** A seção no topo do cardápio. auto: os mais pedidos, que o banco conta sozinho. */
+  destaques_modo: "auto" | "escolhidos" | "nenhum";
+  /** Só no modo escolhidos, na ordem em que aparecem. */
+  destaques: string[];
+  destaques_nome: string;
   aberta: boolean;
   /** Aberta, mas sem receber até esta hora. */
   pausada_ate: string | null;
@@ -392,13 +397,15 @@ export interface LojaResumo {
 export type MediaPublica = { media: number; total: number } | null;
 
 /** Loja aberta pelo cliente, só com os produtos disponíveis. */
-export interface Cardapio extends Omit<Loja, "id" | "pausada_ate" | "chave_pix" | "fidelidade_pedidos" | "fidelidade_porcento"> {
+export interface Cardapio extends Omit<Loja, "id" | "pausada_ate" | "chave_pix" | "fidelidade_pedidos" | "fidelidade_porcento" | `destaques${string}`> {
   fidelidade: { pedidos: number; porcento: number } | null;
   avaliacao: MediaPublica;
   /** Quantas de 5, 4, 3, 2 e 1 estrela. null com menos de 5 notas. */
   notas?: number[] | null;
   /** Em quantos minutos os últimos pedidos chegaram. null com menos de 5 entregas. */
   tempo?: { de: number; ate: number } | null;
+  /** A seção no topo do cardápio. null: a loja desligou, ou ainda não vendeu o bastante. */
+  destaques?: { nome: string; produtos: string[] } | null;
   /** Loja de exemplo, em /demo: nada é enviado. */
   demonstracao?: boolean;
   aceita_pix: boolean;

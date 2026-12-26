@@ -1,4 +1,6 @@
+import { List } from "lucide-react";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { Janela } from "../../componentes/Base";
 
 export const idDaSecao = (i: number) => `secao-${i}`;
 
@@ -20,19 +22,20 @@ function secaoNaTela(total: number, topo: number) {
   return atual;
 }
 
-/** As seções do cardápio, presas no topo junto com a busca. Acompanham a rolagem e levam até a seção tocada. */
-export function Secoes({ nomes }: { nomes: string[] }) {
+/** As seções do cardápio, presas no topo junto com a busca. Acompanham a rolagem e levam até a seção tocada. O botão abre todas em lista. */
+export function Secoes({ secoes }: { secoes: { nome: string; itens: number }[] }) {
   const barra = useRef<HTMLElement>(null);
   const [ativa, setAtiva] = useState(0);
   /** Depois do toque, vale a seção tocada até a pessoa rolar por conta própria. */
   const tocada = useRef(false);
-  const total = nomes.length;
+  const total = secoes.length;
+  const [lista, setLista] = useState(false);
 
   useEffect(() => {
     let quadro = 0;
     const conferir = () => {
       quadro = 0;
-      if (!tocada.current) setAtiva(secaoNaTela(total, (barra.current!.parentElement!).offsetHeight + 24));
+      if (!tocada.current) setAtiva(secaoNaTela(total, barra.current!.closest<HTMLElement>(".fixo")!.offsetHeight + 24));
     };
     const aoRolar = () => void (quadro ||= requestAnimationFrame(conferir));
     const soltar = () => void (tocada.current = false);
@@ -69,11 +72,39 @@ export function Secoes({ nomes }: { nomes: string[] }) {
     if (e.detail === 0) secao.focus({ preventScroll: true });
   }
 
+  /** Sem animação: a janela ainda está saindo, e em cardápio comprido o iPhone desiste no meio. */
+  function irDaLista(i: number) {
+    setLista(false);
+    requestAnimationFrame(() => {
+      tocada.current = true;
+      setAtiva(i);
+      const secao = document.getElementById(idDaSecao(i));
+      secao?.scrollIntoView({ behavior: "instant", block: "start" });
+      secao?.focus({ preventScroll: true });
+    });
+  }
+
   return (
-    <nav ref={barra} className="secoes" aria-label="Seções do cardápio">
-      {nomes.map((nome, i) => (
-        <a key={nome} href={`#${idDaSecao(i)}`} aria-current={i === ativa || undefined} onClick={(e) => ir(e, i)}>{nome}</a>
-      ))}
-    </nav>
+    <div className="linha-secoes">
+      <button className="icone" aria-label="Ver todas as seções" aria-haspopup="dialog" onClick={() => setLista(true)}><List /></button>
+      <nav ref={barra} className="secoes" aria-label="Seções do cardápio">
+        {secoes.map(({ nome }, i) => (
+          <a key={i} href={`#${idDaSecao(i)}`} aria-current={i === ativa || undefined} onClick={(e) => ir(e, i)}>{nome}</a>
+        ))}
+      </nav>
+      {lista && (
+        <Janela titulo="Cardápio" aoFechar={() => setLista(false)}>
+          <ul className="lista-secoes">
+            {secoes.map(({ nome, itens }, i) => (
+              <li key={i}>
+                <button aria-current={i === ativa || undefined} onClick={() => irDaLista(i)}>
+                  <span>{nome}</span><small>{itens === 1 ? "1 item" : `${itens} itens`}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Janela>
+      )}
+    </div>
   );
 }
