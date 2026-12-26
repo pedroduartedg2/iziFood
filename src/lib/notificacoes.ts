@@ -95,12 +95,13 @@ export function tocar() {
   });
 }
 
-/** Alerta com o app aberto. Usa a mesma tag do push, então os dois juntos viram uma notificação só. */
+/** Alerta com o app aberto. A notificação fica com o push: no iPhone, as duas apareceriam, mesmo com a mesma tag. */
 export async function alertar(aviso: Aviso) {
   tocar();
   navigator.vibrate?.([200, 100, 200]);
   if (document.visibilityState === "visible" || situacaoNotificacao() !== "ativa") return;
   const sw = await navigator.serviceWorker.ready;
+  if (await sw.pushManager?.getSubscription()) return;
   await sw.showNotification(aviso.titulo, {
     body: aviso.corpo,
     tag: etiqueta(aviso),

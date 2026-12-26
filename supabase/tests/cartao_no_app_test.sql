@@ -105,7 +105,7 @@ select cancelar_pedido((ped('11')).id);
 reset role;
 select is((mp_cobranca((cob('11')).id)) ->> 'devolver', 'true', 'cancelado devolve');
 select is(privado.novidade_do_pedido(jsonb_populate_record(ped('11'), '{"status": "recebido"}'), ped('11')) ->> 'corpo',
-  'O valor volta sozinho para o seu cartão.', 'e o cliente fica sabendo');
+  'O valor volta sozinho para o seu cartão. O banco pode levar até duas faturas para mostrar.', 'e o cliente fica sabendo');
 select resultado('11', 'nao_devolvida');
 select ok(exists (select 1 from avisos where titulo = 'Devolva o cartão do pedido nº ' || (ped('11')).numero), 'se não der, o dono é avisado');
 

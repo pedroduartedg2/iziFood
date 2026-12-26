@@ -85,6 +85,7 @@ interface Ordem {
       date_of_expiration?: string;
       payment_method?: { qr_code?: string; transaction_security?: { url?: string } };
     }[];
+    refunds?: { amount?: string; status?: string }[];
   };
 }
 
@@ -144,6 +145,11 @@ async function contaDa(c: Cobranca): Promise<Conta | null> {
   return conta?.mp_usuario === c.mp_usuario ? conta : null; // a loja pode ter trocado de conta
 }
 
+/** Quanto já voltou para quem pagou, somando o que está a caminho. */
+const jaVoltou = (o: Ordem) =>
+  (o.transactions?.refunds ?? []).filter((r) => !/fail|cancel|reject/.test(r.status ?? ""))
+    .reduce((soma, r) => soma + Math.round(Number(r.amount ?? 0) * 100), 0);
+
 /** null: ainda não dá para dizer nada novo. */
 function situacaoDa(o: Ordem): string | null {
   if (o.status === "refunded" || o.status_detail === "refunded") return "devolvida";
@@ -161,8 +167,10 @@ function situacaoDoCartao(o: Ordem): string | null {
 }
 
 async function registrar(c: Cobranca, o: Ordem) {
+  const voltou = jaVoltou(o);
+  if (voltou) console.log("devolução", c.id, o.status, o.status_detail, JSON.stringify(o.transactions!.refunds!.map((r) => [r.amount, r.status])));
   // Voltou só a parte do item que faltou: o resto continua pago.
-  if (c.devolvido && c.situacao === "paga" && o.status !== "refunded") return "paga";
+  if (c.situacao === "paga" && (voltou ? voltou < c.centavos : c.devolvido && o.status !== "refunded")) return "paga";
   const pagamento = o.transactions?.payments?.[0];
   if (c.credito) {
     const situacao = situacaoDoCartao(o);
@@ -341,13 +349,15 @@ async function acertar(id: string) {
   const situacao = await registrar(c, ordem);
   if (situacao !== "paga") return;
   const pagamento = ordem.transactions?.payments?.[0]?.id;
+  const voltou = jaVoltou(ordem);
   // A loja tirou um item depois de pago. A chave leva o total que sobra: repetir não devolve duas vezes.
   for (let i = 0; i < 5; i++) {
     const parte = await rpc<Parte>("mp_reservar_parte", { p_id: id });
     if (!parte) break;
-    let ok = false;
+    // O Mercado Pago pode dizer "tente mais tarde" e devolver mesmo assim. O que já consta lá não é pedido de novo.
+    let ok = voltou >= c.centavos - parte.ate;
     try {
-      if (pagamento) {
+      if (pagamento && !ok) {
         const transactions = [{ id: pagamento, amount: (parte.centavos / 100).toFixed(2) }];
         await comoConta(c, conta, `${caminho}/refund`, { chave: `${c.id}-ate-${parte.ate}`, corpo: { transactions } });
         ok = true;

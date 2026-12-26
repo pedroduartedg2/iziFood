@@ -35,7 +35,7 @@ export function previsao(p: Acompanhamento): { texto: string; passou: boolean } 
 /** O dinheiro que volta quando a loja tira um item já pago. */
 export const oQueVolta = (p: Acompanhamento) => !p.devolucao_centavos ? ""
   : p.devolucao_pela_loja ? `A loja devolve ${reais(p.devolucao_centavos)} para você.`
-  : `${reais(p.devolucao_centavos)} ${p.pagamento === "credito" ? "voltam sozinhos para o seu cartão. Pode aparecer só na próxima fatura." : "voltam sozinhos para a sua conta."}`;
+  : `${reais(p.devolucao_centavos)} ${p.pagamento === "credito" ? "voltam sozinhos para o seu cartão. O banco pode levar até duas faturas para mostrar." : "voltam sozinhos para a sua conta."}`;
 
 /** O que o cliente lê em cada momento. */
 export function mensagem(p: Acompanhamento): { titulo: string; texto: string } {
@@ -89,7 +89,7 @@ function momento(p: Acompanhamento): { titulo: string; texto: string } {
       }
       if (p.pix_automatico) {
         return { titulo: "Pedido cancelado", texto: cartao
-          ? "O valor volta sozinho para o seu cartão. Pode aparecer só na próxima fatura."
+          ? "O valor volta sozinho para o seu cartão. O banco pode levar até duas faturas para mostrar."
           : "O Pix volta sozinho para a sua conta." };
       }
       if (p.pix_confirmado || p.pix_informado) {

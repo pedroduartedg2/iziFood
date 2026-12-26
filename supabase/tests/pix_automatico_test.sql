@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(59);
+select plan(61);
 
 create function entrar(id text) returns void language sql as $$
   select set_config('request.jwt.claims',
@@ -127,6 +127,7 @@ select entrar('0b');
 select is((select count(*)::int from avisos where titulo like 'Devolva%'), 0, 'só o dono');
 select resultado('11', 'devolvida');
 select is((cob('11')).situacao, 'devolvida', 'devolver à mão encerra');
+select is((select count(*)::int from avisos where titulo like '%voltou inteiro'), 0, 'pedido cancelado não assusta a loja');
 
 -- Pagou no instante em que a loja cancelou
 select entrar('');
@@ -176,8 +177,12 @@ select resultado('15', 'paga');
 select is((select titulo from avisos where usuario_id = i('0b') order by id desc limit 1), 'Pedido nº ' || (ped('15')).numero || ' pago duas vezes', 'pagou em dinheiro e no Pix: avisa');
 select is((ped('15')).pagamento::text, 'dinheiro', 'e o caixa fica como quem atendeu registrou');
 
--- Rotinas e fim da ligação
+-- Voltou tudo, e ninguém cancelou
+select resultado('15', 'devolvida');
 reset role;
+select is((select titulo from avisos where usuario_id = i('0a') order by id desc limit 1), 'O pagamento do pedido nº ' || (ped('15')).numero || ' voltou inteiro', 'o dono fica sabendo');
+
+-- Rotinas e fim da ligação
 select is((select count(*)::int from cron.job where jobname in ('conferir-pix', 'renovar-mercado-pago')), 2, 'rotinas marcadas');
 select mp_conta_caiu(i('a1'), 'outra');
 select isnt(mp_conta(i('a1')), null, 'recusa de uma conta antiga não derruba a atual');
