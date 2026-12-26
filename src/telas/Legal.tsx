@@ -237,7 +237,6 @@ export function Privacidade() {
               <li><b>Google, Facebook e Apple:</b> para entrar na conta, só se você escolher entrar por eles.</li>
               <li><b>BrasilAPI e ViaCEP:</b> só quando alguém digita um CEP para preencher o endereço. Recebem o CEP, sem nome nem celular.</li>
               <li><b>Anthropic:</b> só quando uma loja manda a foto do próprio cardápio para o app montar os itens. Recebe a foto, sem dados de clientes.</li>
-              <li><b>Google (Gemini):</b> só quando uma loja toca em melhorar a foto de um produto com IA. Recebe a foto do produto, sem dados de clientes.</li>
               <li><b>WhatsApp (Meta):</b> se você pedir os avisos do pedido por lá, usamos seu número só para mandar esses avisos, e ele é apagado quando o pedido termina. A conversa é com a loja, e o iziFood não guarda o que você escreve.</li>
               <li><b>Google Maps e WhatsApp:</b> só quando alguém toca para abrir a rota ou a conversa.</li>
             </ul>

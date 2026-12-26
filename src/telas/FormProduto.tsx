@@ -5,7 +5,6 @@ import { abrirPartes, EditorCombo, lerPartes, somaSeparada } from "../componente
 import { Formulario } from "../componentes/Formulario";
 import { EscolherFoto } from "../componentes/Foto";
 import { FotosQueCombinam, Galeria } from "../componentes/Galeria";
-import { BotaoMelhorar } from "../componentes/MelhorarFoto";
 import { paraCentavos, reais } from "../lib/formato";
 import { apagarFoto, enviarFoto } from "../lib/foto";
 import { ehPronta } from "../lib/galeria";
@@ -111,7 +110,6 @@ export function FormProduto(props: {
       </Campo>
       <div className="campo">
         <EscolherFoto atual={foto} arquivo={arquivo} aoEscolher={setArquivo} nome="foto" />
-        <BotaoMelhorar loja={props.loja} arquivo={arquivo} salva={foto} aoTrocar={setArquivo} />
         <FotosQueCombinam nome={nome} secao={secao} atual={arquivo ? null : foto} aoEscolher={usarPronta} aoAbrir={() => setGaleria(true)} />
       </div>
       <Campo rotulo="Descrição (opcional)">
