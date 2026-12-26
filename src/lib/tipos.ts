@@ -119,6 +119,20 @@ export interface Plano extends Precos {
   faturas: Fatura[];
 }
 
+/** Por que a loja não ficou com o pedido. "mudanca" é de quem pediu e não quis sem o item que faltou. */
+export type Motivo = "movimento" | "em_falta" | "longe" | "fechando" | "sem_entregador" | "cliente" | "mudanca" | "outro";
+/** O mesmo motivo, no botão da loja e na tela de quem pediu. O aviso do celular sai do banco, em texto_do_motivo. */
+export const MOTIVOS: Record<Motivo, { loja: string; cliente: string }> = {
+  movimento: { loja: "Muito movimento agora", cliente: "A loja está com muito movimento e não daria conta a tempo." },
+  em_falta: { loja: "Produto em falta", cliente: "Faltou um produto do seu pedido." },
+  longe: { loja: "Não entregamos nesse endereço", cliente: "A loja não consegue entregar no seu endereço." },
+  fechando: { loja: "Já estamos fechando", cliente: "A loja está fechando." },
+  sem_entregador: { loja: "Sem ninguém para levar", cliente: "A loja está sem ninguém para levar agora." },
+  cliente: { loja: "O cliente pediu", cliente: "A loja cancelou porque você pediu." },
+  mudanca: { loja: "O cliente não quis sem o item que faltou", cliente: "Você preferiu não ficar com o pedido sem o item que faltou." },
+  outro: { loja: "Outro motivo", cliente: "" },
+};
+
 export interface Pedido {
   id: string;
   origem: "manual" | "catalogo" | "balcao";
@@ -171,6 +185,19 @@ export interface Pedido {
   fim_automatico: "sem_resposta" | "sem_pagamento" | null;
   /** Quem entregou disse que a pessoa não tinha o código. */
   sem_codigo: boolean;
+  /** Em quantos minutos a loja disse que chega, ou que fica pronto para buscar. */
+  previsao_minutos: number | null;
+  /** A hora prometida. Com Pix ou cartão no app, só nasce depois do pagamento. */
+  previsto_para: string | null;
+  motivo: Motivo | null;
+  /** O que a loja tirou porque acabou: "1x Suco, 2x Batata". */
+  tirados: string | null;
+  /** null: nada mudou. false: quem pediu ainda não respondeu, e pode cancelar. */
+  mudanca_aceita: boolean | null;
+  /** O que volta para quem já tinha pago. */
+  devolucao_centavos: number | null;
+  /** O iziFood não devolve esse valor sozinho: a loja devolve. */
+  devolucao_pela_loja: boolean;
   criado_em: string;
   atualizado_em: string;
   /** null quando quem está vendo não tem acesso aos dados do cliente. */
@@ -267,6 +294,8 @@ export interface Loja {
   /** media: metade do preço de cada sabor. maior: o preço do mais caro. */
   meio_preco: "media" | "maior";
   aberta: boolean;
+  /** Aberta, mas sem receber até esta hora. */
+  pausada_ate: string | null;
 }
 
 export interface Cupom {
@@ -347,7 +376,7 @@ export interface LojaResumo {
 export type MediaPublica = { media: number; total: number } | null;
 
 /** Loja aberta pelo cliente, só com os produtos disponíveis. */
-export interface Cardapio extends Omit<Loja, "id" | "chave_pix" | "fidelidade_pedidos" | "fidelidade_porcento"> {
+export interface Cardapio extends Omit<Loja, "id" | "pausada_ate" | "chave_pix" | "fidelidade_pedidos" | "fidelidade_porcento"> {
   fidelidade: { pedidos: number; porcento: number } | null;
   avaliacao: MediaPublica;
   /** Quantas de 5, 4, 3, 2 e 1 estrela. null com menos de 5 notas. */
@@ -363,13 +392,15 @@ export interface Cardapio extends Omit<Loja, "id" | "chave_pix" | "fidelidade_pe
   /** Só vem quando a loja aceita retirada. */
   endereco: string | null;
   abre: string | null;
+  /** Fechada só por alguns minutos. */
+  pausada?: boolean;
   nome: string;
   cidade: string;
   uf: string;
   produtos: Omit<Produto, "disponivel">[];
 }
 
-export interface Acompanhamento {
+export interface Acompanhamento extends Pick<Pedido, "previsao_minutos" | "previsto_para" | "motivo" | "tirados" | "mudanca_aceita" | "devolucao_centavos" | "devolucao_pela_loja"> {
   numero: number;
   status: Status;
   confirmado: boolean;

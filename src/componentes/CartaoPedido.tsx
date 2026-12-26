@@ -4,7 +4,7 @@ import { duracao, formatarTelefone, linkMapa, linkWhatsApp, marcado, minutosDesd
 import { Avatar } from "./Avatar";
 import { Media } from "./Estrelas";
 import { type Feito, Selo } from "./Movimento";
-import { type Pedido, type Perfil, ROTULO_STATUS, ROTULO_VEICULO, rotuloParaLoja } from "../lib/tipos";
+import { MOTIVOS, type Pedido, type Perfil, ROTULO_STATUS, ROTULO_VEICULO, rotuloParaLoja } from "../lib/tipos";
 
 function Contato({ nome, telefone }: { nome: string; telefone: string }) {
   return (
@@ -73,8 +73,9 @@ export const esperaDesde = (p: Pedido) => (p.agendado_para && p.lembrado_em) || 
 /** Quanto a pessoa já esperou, em cores: a loja acha o atrasado sem ler. */
 function Espera({ pedido: p }: { pedido: Pedido }) {
   const minutos = minutosDesde(esperaDesde(p));
-  // Um pedido novo tem 15 minutos para ser respondido. Os outros, o tempo comum de uma entrega.
-  const [atencao, atrasado] = p.confirmado_em ? [25, 45] : [4, 9];
+  // Um pedido novo tem 15 minutos para ser respondido. Depois vale a hora prometida ou, sem ela, o tempo comum de uma entrega.
+  const prometido = p.previsto_para && !(p.retirada && p.pronto) ? minutos + Math.ceil((Date.parse(p.previsto_para) - Date.now()) / 60_000) : null;
+  const [atencao, atrasado] = !p.confirmado_em ? [4, 9] : prometido !== null ? [prometido - 10, prometido] : [25, 45];
   return (
     <b className={`espera${minutos >= atrasado ? " atrasado" : minutos >= atencao ? " atencao" : ""}`}>
       <span className="so-leitor">Esperando há </span>{minutos ? duracao(minutos) : "agora"}
@@ -108,13 +109,17 @@ export function CartaoLoja(props: {
         <Espera pedido={p} />
         <div>
           <strong className={`estado ${p.status}`}>{rotuloParaLoja(p)}</strong>
-          <small>nº {p.numero}, <b>{reais(cliente.valor_centavos)}</b></small>
+          <small>nº {p.numero}, <b>{reais(cliente.valor_centavos)}</b>{p.previsto_para && <>, até <b>{quando(p.previsto_para)}</b></>}</small>
         </div>
         <button className="icone" aria-label={`Imprimir pedido nº ${p.numero}`} onClick={props.aoImprimir}><Printer /></button>
       </header>
       {p.agendado_para && <p className="marcado"><Clock aria-hidden /> Para {marcado(p.agendado_para)}</p>}
       <p className="itens">{cliente.itens}</p>
       {cliente.observacao && <p className="observacao copiavel">{cliente.observacao}</p>}
+      {p.tirados && p.status === "recebido" && (
+        <p className="observacao">Faltou {p.tirados}. {p.mudanca_aceita ? "A pessoa aceitou ficar sem." : "A pessoa ainda não respondeu, e pode cancelar."}</p>
+      )}
+      {p.devolucao_centavos && p.devolucao_pela_loja && <p className="cobranca cobrar">Devolva {reais(p.devolucao_centavos)} para {cliente.nome}</p>}
       {inteiro ? (
         <p className={cobrar ? "cobranca cobrar" : "cobranca"}>{texto}</p>
       ) : (
@@ -181,6 +186,7 @@ export function CartaoEntregador({ pedido: p, feito, children }: { pedido: Pedid
       {p.status === "buscando" && minutosDesde(p.atualizado_em) > 0 && (
         <p className="marcado"><Clock aria-hidden /> Pronto há {duracao(minutosDesde(p.atualizado_em))}, esperando alguém levar</p>
       )}
+      {p.previsto_para && p.status !== "buscando" && <p className="marcado"><Clock aria-hidden /> A loja prometeu para {quando(p.previsto_para)}</p>}
       <ol className="trajeto">
         <li className={naColeta ? "atual" : indoAoCliente ? "feita" : ""}>
           <Store aria-hidden />
@@ -228,6 +234,7 @@ export function CartaoEntregador({ pedido: p, feito, children }: { pedido: Pedid
 export const comoAcabou = (p: Pedido) =>
   p.fim_automatico === "sem_resposta" ? "Cancelado sozinho: ninguém respondeu a tempo"
     : p.fim_automatico === "sem_pagamento" ? "Cancelado sozinho: a pessoa não pagou a tempo"
+    : p.motivo ? `Motivo: ${MOTIVOS[p.motivo].loja.toLowerCase()}`
     : p.sem_codigo ? "Entregue sem o código do cliente" : "";
 
 /** aoAbrir: só na loja, para rever o pedido inteiro. */

@@ -8,7 +8,7 @@ select plan(12);
 select set_eq($$
   select p.proname::text from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')
 $$, array[
-  'acompanhar', 'apagar_meus_dados', 'avaliar_pedido', 'avisar_meu_pedido', 'buscar_produtos', 'cancelar_meu_pedido', 'chave_push',
+  'aceitar_mudanca', 'acompanhar', 'apagar_meus_dados', 'avaliar_pedido', 'avisar_meu_pedido', 'buscar_produtos', 'cancelar_meu_pedido', 'chave_push',
   'combo_valido', 'horarios_para_marcar', 'informar_pix', 'listar_lojas', 'meus_pedidos', 'pedir', 'pedir_cobranca', 'pedir_cobranca_cartao',
   'precos', 'trocar_pagamento', 'ver_convite', 'ver_cupom', 'ver_loja'
 ], 'visitante só chama estas funções');

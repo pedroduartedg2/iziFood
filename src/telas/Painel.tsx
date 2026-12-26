@@ -1,4 +1,4 @@
-import { Bell, BellRing, Check, VolumeX, ChevronRight, ClipboardList, HandCoins, History, Plus, Store, UserRound, Utensils } from "lucide-react";
+import { Bell, BellRing, Check, VolumeX, ChevronRight, ClipboardList, HandCoins, History, Pause, Plus, Store, UserRound, Utensils } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useFotosDeQuemPediu } from "../componentes/Avatar";
@@ -28,6 +28,7 @@ import { Entregar } from "./Entregar";
 import { FormPerfil } from "./FormPerfil";
 import { Compartilhar, MeuCatalogo } from "./MeuCatalogo";
 import { MinhaLoja } from "./MinhaLoja";
+import { Aceitar, Atrasar, Pausar, Recusar, TirarItens } from "./NaCorreria";
 import { NovoPedido } from "./NovoPedido";
 import { PedidoFeito } from "./PedidoFeito";
 import { Planilha } from "./Planilha";
@@ -54,6 +55,8 @@ function oQueFoiFeito(funcao: string, parametros: Record<string, unknown>, p?: P
   switch (funcao) {
     case "confirmar_pedido": return { titulo: "Pedido aceito", texto: p && faltaPagar(p) ? "Agora é esperar o pagamento" : p && paraDepois(p) ? "Ficou marcado para depois" : "Já pode preparar" };
     case "cancelar_pedido": return { titulo: p?.confirmado_em ? "Pedido cancelado" : "Pedido recusado", texto: "Está no histórico", neutro: true, encerrou: true };
+    case "tirar_itens": return { titulo: "Pedido atualizado", texto: "Quem pediu recebe um aviso com o total novo" };
+    case "avisar_atraso": return { titulo: "Aviso enviado", texto: "Quem pediu já vê a hora nova" };
     case "confirmar_pix": return { titulo: "Pagamento confirmado", texto: "Já pode preparar" };
     case "preparar_agora": return { titulo: "Foi para o preparo" };
     case "marcar_pronto": return { titulo: "Pedido pronto", texto: "Agora é só entregar no balcão" };
@@ -91,6 +94,9 @@ export function Painel(props: {
   const [recebendo, setRecebendo] = useState<Pedido | null>(null);
   const [entregando, setEntregando] = useState<Pedido | null>(null);
   const [revendo, setRevendo] = useState<Pedido | null>(null);
+  /** A janela aberta sobre um pedido: recusar, tirar item ou avisar atraso. */
+  const [mexendo, setMexendo] = useState<{ em: "recusar" | "tirar" | "atrasar"; id: string; aviso?: string } | null>(null);
+  const [pausando, setPausando] = useState(false);
   /** No celular, com muitos pedidos, dá para ver uma etapa por vez. */
   const [etapa, setEtapa] = useState<Etapa | null>(null);
   const [cobrando, setCobrando] = useState<Cobranca | null>(null);
@@ -171,6 +177,7 @@ export function Painel(props: {
       if (funcao === "avancar_entrega" && typeof recusa === "string") return recusa; // o código não bateu
     } catch (e) {
       setEntregando(null);
+      setMexendo(null);
       mostrar({ titulo: (e as Error).message, erro: true });
       return atualizar();
     }
@@ -184,6 +191,8 @@ export function Painel(props: {
     setConfirmacao(null);
     setRecebendo(null);
     setEntregando(null);
+    setMexendo(null);
+    if (parametros.p_esgotado) void catalogo.recarregar();
     marcar(feito);
     const lido = espera(feito.texto ? 720 : 600);
     await Promise.all([atualizar(lido), lido]);
@@ -199,6 +208,8 @@ export function Painel(props: {
     setConfirmacao(null);
     setEntregando(null);
     setRevendo(null);
+    setMexendo(null);
+    setPausando(false);
     setEtapa(null);
     setEditandoDocumentos(false);
     setPlanoAberto(false);
@@ -275,7 +286,8 @@ export function Painel(props: {
     return () => clearInterval(alarme);
   }, [novos]);
 
-  useRelogio(ativos.length > 0);
+  const pausadaAte = empresa && catalogo.loja?.aberta && catalogo.loja.pausada_ate && Date.parse(catalogo.loja.pausada_ate) > Date.now() ? catalogo.loja.pausada_ate : null;
+  useRelogio(ativos.length > 0 || Boolean(pausadaAte));
   const som = useSom();
   useTelaAcesa(empresa && !PAINEL_DEMO && (ativos.length > 0 || Boolean(catalogo.loja?.aberta)));
 
@@ -294,7 +306,20 @@ export function Painel(props: {
     const loja = catalogo.loja!;
     const { error } = await supabase.from("lojas").update({ aberta: !loja.aberta }).eq("id", loja.id);
     if (error) return mostrar({ titulo: mensagemDeErro(error), erro: true });
-    catalogo.setLoja({ ...loja, aberta: !loja.aberta });
+    catalogo.setLoja({ ...loja, aberta: !loja.aberta, pausada_ate: null });
+  }
+
+  /** null: volta a receber agora. */
+  async function pausar(minutos: number | null) {
+    const loja = catalogo.loja!;
+    try {
+      const pausada_ate = await chamar<string | null>("pausar_loja", { p_empresa_id: loja.id, p_minutos: minutos });
+      catalogo.setLoja({ ...loja, pausada_ate });
+      mostrar(pausada_ate ? { titulo: `Pedidos pausados até ${quando(pausada_ate)}`, corpo: "Depois disso, a loja volta sozinha." } : { titulo: "A loja voltou a receber pedidos" });
+    } catch (e) {
+      mostrar({ titulo: (e as Error).message, erro: true });
+    }
+    setPausando(false);
   }
 
   const acerto = <Acertos pedidos={acertos} feitos={feitos} tipo={perfil.tipo} executar={executar} confirmar={setConfirmacao} />;
@@ -360,24 +385,35 @@ export function Painel(props: {
   function acoesLoja(p: Pedido): { agora: ReactNode; mais?: ReactNode } {
     const id = { p_id: p.id };
     const valor = reais(p.cliente?.valor_centavos ?? 0);
+    // Quem pediu pelo app lê o motivo na tela dele. No balcão e no pedido lançado à mão, basta confirmar.
     const cancelar = (rotulo: string, titulo: string, texto: string) => (
-      <button className="botao texto" onClick={() =>
-        setConfirmacao({ titulo, texto, botao: rotulo, perigo: true, acao: () => executar("cancelar_pedido", id) })}>
+      <button className="botao texto" onClick={() => p.origem === "catalogo"
+        ? setMexendo({ em: "recusar", id: p.id, aviso: texto })
+        : setConfirmacao({ titulo, texto, botao: rotulo, perigo: true, acao: () => executar("cancelar_pedido", id) })}>
         {rotulo}
       </button>
+    );
+    const faltou = daParaTirar(p) && (
+      <button className="botao texto" onClick={() => setMexendo({ em: "tirar", id: p.id })}>Faltou um item</button>
+    );
+    const atrasar = p.previsto_para && !(p.retirada && p.pronto) && (
+      <button className="botao secundario" onClick={() => setMexendo({ em: "atrasar", id: p.id })}>Avisar que vai demorar</button>
     );
     if (!p.confirmado_em) {
       return {
         agora: (
           <>
-            <BotaoAcao classe="principal" acao={() => executar("confirmar_pedido", id)}>Aceitar pedido</BotaoAcao>
-            {cancelar("Recusar pedido", `Recusar o pedido nº ${p.numero}?`, "O cliente é avisado na hora.")}
+            <Aceitar pedido={p} ultimo={ultimoTempo(p.retirada)} executar={executar} />
+            <div className="lado-a-lado junto">
+              {faltou}
+              {cancelar("Recusar pedido", `Recusar o pedido nº ${p.numero}?`, "O cliente é avisado na hora.")}
+            </div>
           </>
         ),
       };
     }
     if (p.status === "coletado") {
-      if (!p.entrega_propria) return minutosDesde(p.atualizado_em) >= 40 ? { agora: fecharPorQuemSumiu(p) } : { agora: null, mais: fecharPorQuemSumiu(p) };
+      if (!p.entrega_propria) return minutosDesde(p.atualizado_em) >= 40 ? { agora: fecharPorQuemSumiu(p), mais: atrasar } : { agora: null, mais: <>{atrasar}{fecharPorQuemSumiu(p)}</> };
       return {
         agora: (
           <>
@@ -385,10 +421,11 @@ export function Painel(props: {
             {encerramento(p, "O cliente é avisado na hora.", (entregue) => executar("encerrar_entrega", { ...id, p_entregue: entregue }))}
           </>
         ),
+        mais: atrasar,
       };
     }
     const balcao = p.origem === "balcao";
-    const cancelamento = cancelar(
+    const cancelamento = <>{atrasar}{faltou}{cancelar(
       "Cancelar pedido",
       `Cancelar o pedido nº ${p.numero}?`,
       p.pix_automatico ? `${p.pagamento === "credito" ? "O valor" : "O Pix"} de ${valor} volta sozinho para quem pagou.`
@@ -396,7 +433,7 @@ export function Painel(props: {
         : p.pix_confirmado_em
         ? `Lembre de devolver ${p.pagamento === "credito" ? "o valor" : "o Pix"} de ${valor} para ${p.cliente?.nome}.`
         : p.entregador_nome ? `${p.entregador_nome} recebe um aviso na hora.` : "O cliente é avisado na hora.",
-    );
+    )}</>;
     if (p.status === "aceito" || p.status === "na_loja") {
       const trocar = (
         <button className="botao secundario" onClick={() =>
@@ -490,6 +527,12 @@ export function Painel(props: {
       ? { agora: meus("principal"), mais: <>{todosDaCidade}{levar}{cancelamento}</> }
       : { agora: pronto("principal", "Pronto, chamar entregador"), mais: <>{levar}{cancelamento}</> };
   }
+
+  /** Ainda na cozinha, e feito pelo cardápio: pedido lançado à mão não tem os itens separados. */
+  const daParaTirar = (p: Pedido) => p.origem === "catalogo" && p.status === "recebido" && !p.pronto && !(p.pix_informado_em && !p.pix_confirmado_em);
+  /** Quantos minutos a loja prometeu da última vez. */
+  const ultimoTempo = (retirada: boolean) => (pedidos ?? []).filter((p) => p.previsao_minutos && p.retirada === retirada)
+    .reduce<Pedido | null>((m, p) => (!m || p.confirmado_em! > m.confirmado_em! ? p : m), null)?.previsao_minutos ?? null;
 
   function acoesEntregador(p: Pedido) {
     const id = { p_id: p.id };
@@ -621,18 +664,24 @@ export function Painel(props: {
         <>
           <div className="comando">
             {loja && (
-              <button className="chave" role="switch" aria-checked={loja.aberta} onClick={alternarLoja}>
-                <span>
-                  <b>{!loja.aberta || plano?.em_atraso ? "Loja fechada" : agora && !agora.aberta ? "Fora do horário" : "Loja aberta"}</b>
-                  <small>
-                    {!loja.aberta ? "Toque para receber pedidos"
-                      : plano?.em_atraso ? "Volta assim que a fatura for paga"
-                      : agora && !agora.aberta ? (agora.abre ? `Abre sozinha ${agora.abre}` : (papel === "dono" ? "Confira o horário em Loja" : "Fale com quem é dono da loja"))
-                      : loja.horarios ? "Fecha sozinha no fim do horário" : "Recebendo pedidos pelo catálogo"}
-                  </small>
-                </span>
-                <i />
-              </button>
+              <div className="ligar">
+                <button className="chave" role="switch" aria-checked={loja.aberta && !pausadaAte} onClick={() => (pausadaAte ? pausar(null) : alternarLoja())}>
+                  <span>
+                    <b>{!loja.aberta || plano?.em_atraso ? "Loja fechada" : pausadaAte ? "Pedidos pausados" : agora && !agora.aberta ? "Fora do horário" : "Loja aberta"}</b>
+                    <small>
+                      {!loja.aberta ? "Toque para receber pedidos"
+                        : plano?.em_atraso ? "Volta assim que a fatura for paga"
+                        : pausadaAte ? `Volta às ${quando(pausadaAte)}. Toque para voltar agora`
+                        : agora && !agora.aberta ? (agora.abre ? `Abre sozinha ${agora.abre}` : (papel === "dono" ? "Confira o horário em Loja" : "Fale com quem é dono da loja"))
+                        : loja.horarios ? "Fecha sozinha no fim do horário" : "Recebendo pedidos pelo catálogo"}
+                    </small>
+                  </span>
+                  <i />
+                </button>
+                {loja.aberta && !pausadaAte && !plano?.em_atraso && (!agora || agora.aberta) && (
+                  <button className="botao secundario" onClick={() => setPausando(true)}><Pause /> Pausar</button>
+                )}
+              </div>
             )}
             <div className="titulo-acao">
               <h1>Pedidos</h1>
@@ -644,7 +693,7 @@ export function Painel(props: {
             <div className="vazio">
               <h2>Nenhum pedido agora</h2>
               <p>Quando chegar, o app toca e o pedido aparece aqui.</p>
-              {loja?.aberta && <Compartilhar loja={loja} nome={perfil.nome} mostrar={mostrar} />}
+              {loja?.aberta && !pausadaAte && <Compartilhar loja={loja} nome={perfil.nome} mostrar={mostrar} />}
             </div>
           )}
           {marcados.length > 0 && (
@@ -747,6 +796,7 @@ export function Painel(props: {
     );
   }
 
+  const emQual = mexendo && ativos.find((p) => p.id === mexendo.id);
   return (
     <div className="painel">
       <header className="topo">
@@ -948,6 +998,13 @@ export function Painel(props: {
         <Entregar pedido={entregando} aoFechar={() => setEntregando(null)} entregar={(codigo) =>
           executar("avancar_entrega", { p_id: entregando.id, p_status: "entregue", ...(codigo ? { p_codigo: codigo } : { p_sem_codigo: true }) })} />
       )}
+
+      {pausando && <Pausar pausar={pausar} aoFechar={() => setPausando(false)} />}
+      {emQual && (mexendo!.em === "recusar"
+        ? <Recusar pedido={emQual} aviso={mexendo!.aviso!} executar={executar} aoFechar={() => setMexendo(null)}
+            aoTirar={daParaTirar(emQual) ? () => setMexendo({ em: "tirar", id: emQual.id }) : undefined} />
+        : mexendo!.em === "tirar" ? <TirarItens pedido={emQual} executar={executar} aoFechar={() => setMexendo(null)} />
+        : <Atrasar pedido={emQual} executar={executar} aoFechar={() => setMexendo(null)} />)}
 
       {revendo && (
         <PedidoFeito pedido={revendo} podeBloquear={papel === "dono" || papel === "gerente"} aoImprimir={() => imprimir(revendo)} aoFechar={() => setRevendo(null)} mostrar={mostrar} />

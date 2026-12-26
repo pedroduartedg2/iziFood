@@ -32,7 +32,13 @@ export function useCatalogo(perfil: Perfil) {
     const conferir = () => chamar<Cardapio | null>("ver_loja", { p_slug: loja.slug }).then(setAgora, () => {});
     void conferir();
     const relogio = setInterval(conferir, 60_000);
-    return () => clearInterval(relogio);
+    // A pausa acabou: não espera a próxima volta.
+    const falta = loja.pausada_ate ? Date.parse(loja.pausada_ate) - Date.now() : 0;
+    const volta = falta > 0 ? setTimeout(conferir, falta + 1000) : undefined;
+    return () => {
+      clearInterval(relogio);
+      clearTimeout(volta);
+    };
   }, [loja]);
 
   return { loja, agora, setLoja, produtos, setProdutos, falhou, recarregar };

@@ -66,6 +66,8 @@ export function Termos() {
             <li>Na entrega feita por um entregador, diga o código de 4 números que aparece no seu pedido. Só diga quando o pedido estiver na sua mão.</li>
             <li>Uma loja pode deixar de aceitar seus pedidos pelo app, por exemplo depois de pedidos falsos ou não pagos.</li>
             <li>Depois que a loja aceita, combine o cancelamento direto com ela. O telefone está na página do pedido.</li>
+            <li>Se um item acabar, a loja pode tirar só ele. Seu total diminui, e você pode aceitar ou cancelar o pedido pelo app.</li>
+            <li>A hora prometida é uma previsão da loja. Se ela mudar, o app avisa.</li>
             <li>Se a loja aceitar hora marcada, o horário que você escolhe é uma previsão. Quem cumpre é a loja.</li>
             <li>No cartão fidelidade, contam os pedidos entregues com o mesmo celular, na mesma loja. O prêmio vale uma vez, por 60 dias, só nos produtos.</li>
             <li>Cupons são criados pela loja, valem para os produtos e seguem as regras mostradas na sacola.</li>
@@ -79,7 +81,7 @@ export function Termos() {
             <li>Você paga direto à loja: por Pix, com cartão de crédito no app, se ela aceitar, ou na entrega com cartão ou dinheiro. O dinheiro não passa pelo iziFood.</li>
             <li>No Pix, a loja confere o pagamento antes de seguir com o pedido. Se ela ligou o Mercado Pago, a confirmação é automática. Confira o nome de quem recebe antes de pagar.</li>
             <li>No cartão pelo app, a cobrança é à vista e sai depois que a loja aceita. Quem processa é o Mercado Pago, e o seu banco pode pedir uma confirmação.</li>
-            <li>Se um pedido já pago for cancelado, quem devolve o valor é a loja. Com o Mercado Pago, a devolução é pedida na hora, e o app avisa se ela não der certo. No cartão, o valor pode aparecer só na próxima fatura.</li>
+            <li>Se um pedido já pago for cancelado, ou se você tirar um item que faltou, quem devolve o valor é a loja. Com o Mercado Pago, a devolução é pedida na hora, e o app avisa se ela não der certo. No cartão, o valor pode aparecer só na próxima fatura.</li>
           </ul>
         )],
         ["Para lojas", (

@@ -115,6 +115,7 @@ function novoPedido(e: EstadoDemo, dados: Partial<Omit<PedidoGuardado, "cliente"
     taxa_centavos: 0, pagamento: "pix", entregador_id: null, entregador_nome: null, entregador_telefone: null, entregador_veiculo: null, entregador_placa: null,
     entregador_nota: null, troco_da_loja: null, devolver_centavos: null, devolvido_em: null, contestado_em: null, acertado_em: null,
     total_centavos: dados.cliente?.valor_centavos ?? null, fim_automatico: null, sem_codigo: false,
+    previsao_minutos: null, previsto_para: null, motivo: null, tirados: null, mudanca_aceita: null, devolucao_centavos: null, devolucao_pela_loja: false,
     criado_em: criado, atualizado_em: criado, ...dados,
     cliente: {
       nome: "Cliente", telefone: null, endereco: null, complemento: null, itens: "", valor_centavos: 0, troco_centavos: null, observacao: null,
@@ -190,7 +191,7 @@ function comecar(): EstadoDemo {
 
 const LOJA_NOVA: Omit<Loja, "id" | "slug"> = {
   descricao: null, categoria: "Lanches", taxa_centavos: 500, minimo_centavos: 0, bairros: [], cidades: [], horarios: null, chave_pix: null, logo: null, cor: null,
-  retirada: false, entrega_propria: false, agenda: false, fidelidade_pedidos: null, fidelidade_porcento: null, meio_secoes: [], meio_preco: "media", aberta: false,
+  retirada: false, entrega_propria: false, agenda: false, fidelidade_pedidos: null, fidelidade_porcento: null, meio_secoes: [], meio_preco: "media", aberta: false, pausada_ate: null,
 };
 const CUPOM_NOVO = { minimo_centavos: 0, um_por_cliente: true, limite: null, valido_ate: null, ativo: true, usos: 0, vale: true };
 const NOVOS: Record<string, () => Linha> = {
@@ -222,8 +223,13 @@ function andar(e: EstadoDemo) {
       return true;
     };
     const { nome } = p.cliente;
+    if (acao === "concordar" && p.mudanca_aceita === false && p.status !== "cancelado") {
+      p.mudanca_aceita = true;
+      avisar(e, p, "mudanca", `Pedido nº ${p.numero}: pode seguir`, `${nome} aceitou ficar sem ${p.tirados}.`, quando);
+    }
     if (acao === "pagar" && !p.pix_confirmado_em && p.status !== "cancelado") {
       p.pix_informado_em = quando;
+      prometer(p, em);
       if (e.mercadoPago) Object.assign(p, { pix_confirmado_em: quando, pix_automatico: true, ...(p.origem === "balcao" && { pago_em: quando, pagamento: "pix" }) });
       if (p.origem !== "balcao") avisar(e, p, "pagamento", e.mercadoPago ? "Pix recebido" : "O cliente avisou que pagou", `Pedido nº ${p.numero}: ${reais(p.cliente.valor_centavos)}, de ${nome}.`, quando);
     }
@@ -245,6 +251,13 @@ function andar(e: EstadoDemo) {
     }
   }
 }
+
+/** De 5 em 5 minutos, para cima, como no servidor de verdade. */
+const horaRedonda = (ms: number) => new Date(Math.ceil(ms / (5 * MINUTO)) * 5 * MINUTO).toISOString();
+function prometer(p: Pedido, desde = Date.now()) {
+  if (p.previsao_minutos && !p.previsto_para) p.previsto_para = horaRedonda(desde + p.previsao_minutos * MINUTO);
+}
+const pausada = (l: Linha) => Boolean(l.pausada_ate && Date.parse(String(l.pausada_ate)) > Date.now());
 
 const marcarPassos = (e: EstadoDemo, pedido: string, passos: [segundos: number, acao: string][]) =>
   e.passos.push(...passos.map(([s, acao]) => ({ em: Date.now() + s * SEGUNDO, pedido, acao })));
@@ -312,7 +325,15 @@ const FUNCOES: Record<string, (e: EstadoDemo, p: Parametros) => unknown> = {
   mercado_pago: (e, p) => (p.p_empresa_id === LOJA ? e.mercadoPago : null),
   whatsapp_da_loja: (e) => ({ pedido: e.whatsapp }),
   cupons_da_loja: (e, p) => e.tabelas.cupons!.filter((c) => c.loja_id === p.p_empresa_id).map((c) => ({ ...c, vale: c.ativo })).reverse(),
-  ver_loja: (e, p) => ({ aberta: Boolean(e.tabelas.lojas!.find((l) => l.slug === p.p_slug)?.aberta), abre: null }),
+  ver_loja: (e, p) => {
+    const l = e.tabelas.lojas!.find((x) => x.slug === p.p_slug);
+    return { aberta: Boolean(l?.aberta && !pausada(l)), abre: null };
+  },
+  pausar_loja: (e, p) => {
+    const pausada_ate = p.p_minutos ? agora(-Number(p.p_minutos) * MINUTO) : null;
+    mudarLoja(e, p, { pausada_ate });
+    return pausada_ate;
+  },
   resumo_vendas: (e, p) => resumo(e, String(p.p_periodo), p.p_empresa_id),
   planilha_vendas: async (e, p) => {
     const tabela = await precos!;
@@ -352,10 +373,45 @@ const FUNCOES: Record<string, (e: EstadoDemo, p: Parametros) => unknown> = {
   confirmar_pedido: (e, p) => {
     const x = achar(e, p);
     x.confirmado_em ??= agora();
+    x.previsao_minutos = Number(p.p_minutos) || null;
     if (x.pagamento === "pix") marcarPassos(e, x.id, [[6, "pagar"]]);
+    else prometer(x);
   },
-  cancelar_pedido: (e, p) => encerrar(e, achar(e, p), "cancelado"),
-  confirmar_pix: (e, p) => void Object.assign(achar(e, p), { pix_confirmado_em: agora() }),
+  cancelar_pedido: (e, p) => {
+    const x = achar(e, p);
+    x.motivo = (p.p_motivo as Pedido["motivo"] | undefined) ?? null;
+    encerrar(e, x, "cancelado");
+  },
+  avisar_atraso: (e, p) => {
+    const x = achar(e, p);
+    x.previsto_para = horaRedonda(Math.max(Date.parse(x.previsto_para!), Date.now()) + Number(p.p_minutos) * MINUTO);
+  },
+  tirar_itens: (e, p) => {
+    const x = achar(e, p);
+    const itens = p.p_itens as { id: number; quantidade: number }[];
+    const saiu: string[] = [];
+    let menos = 0;
+    const linhas = (x.linhas ?? []).map((l, i) => {
+      const fica = itens.find((m) => m.id === i)?.quantidade ?? l.quantidade;
+      const cada = l.total / l.quantidade;
+      if (fica < l.quantidade) saiu.push(`${l.quantidade - fica}x ${l.nome}`);
+      if (fica < l.quantidade && p.p_esgotado) for (const produto of e.tabelas.produtos!) if (String(l.nome).startsWith(String(produto.nome)) && !(produto.combo as unknown[]).length) produto.disponivel = false;
+      menos += (l.quantidade - fica) * cada;
+      return { ...l, quantidade: fica, total: cada * fica };
+    }).filter((l) => l.quantidade);
+    const { cliente } = x;
+    cliente!.valor_centavos -= menos;
+    cliente!.itens = linhas.map((l) => `${l.quantidade}x ${l.nome}`).join("\n");
+    Object.assign(x, { linhas, total_centavos: cliente!.valor_centavos, tirados: [x.tirados, ...saiu].filter(Boolean).join(", "), mudanca_aceita: false });
+    if (x.pix_confirmado_em) Object.assign(x, { devolucao_centavos: (x.devolucao_centavos ?? 0) + menos, devolucao_pela_loja: !x.pix_automatico });
+    marcarPassos(e, x.id, [[7, "concordar"]]);
+    return cliente!.valor_centavos;
+  },
+  confirmar_pix: (e, p) => {
+    const x = achar(e, p);
+    x.pix_confirmado_em = agora();
+    prometer(x);
+  },
   preparar_agora: (e, p) => void Object.assign(achar(e, p), { lembrado_em: agora() }),
   marcar_pronto: (e, p) => void Object.assign(achar(e, p), { pronto: true }),
   chamar_entregador: (e, p) => chamarEntregador(e, achar(e, p)),
@@ -428,6 +484,7 @@ const FUNCOES: Record<string, (e: EstadoDemo, p: Parametros) => unknown> = {
   /** Só existem aqui: os botões da faixa da demonstração. */
   demo_chegar_pedido: (e) => {
     if (!e.tabelas.lojas![0]!.aberta) throw new Recusado("Abra a loja para receber pedidos.");
+    if (pausada(e.tabelas.lojas![0]!)) throw new Recusado("A loja está em pausa. Toque nela para voltar a receber.");
     const sortear = sorteio(crypto.randomUUID());
     avisarNovo(e, pedidoQualquer(e, sortear, { pagamento: (["pix", "dinheiro", "cartao"] as const)[sortear(3)]!, retirada: !sortear(5) }));
   },
@@ -487,6 +544,11 @@ function filtro(busca: URLSearchParams) {
 }
 
 function tabela(e: EstadoDemo, nome: string, metodo: string, busca: URLSearchParams, corpo: unknown): Linha[] {
+  // Os itens separados não são guardados à parte: saem do pedido.
+  if (nome === "pedido_itens") {
+    const pedido = (e.tabelas.pedidos as unknown as PedidoGuardado[]).find((p) => `eq.${p.id}` === busca.get("pedido_id"));
+    return (pedido?.linhas ?? []).map((l, id) => ({ id, nome: l.nome, opcoes: null, observacao: null, quantidade: l.quantidade, preco_centavos: l.total / l.quantidade }));
+  }
   const linhas = (e.tabelas[nome] ??= []);
   if (metodo === "POST") {
     const novas = (Array.isArray(corpo) ? corpo : [corpo]).map((l: Linha) => ({ ...NOVOS[nome]?.(), criado_em: agora(), ...l }));
@@ -497,7 +559,7 @@ function tabela(e: EstadoDemo, nome: string, metodo: string, busca: URLSearchPar
   }
   const serve = filtro(busca);
   const achadas = linhas.filter(serve);
-  if (metodo === "PATCH") for (const l of achadas) Object.assign(l, corpo);
+  if (metodo === "PATCH") for (const l of achadas) Object.assign(l, corpo, nome === "lojas" && "aberta" in (corpo as Linha) && { pausada_ate: null });
   if (metodo === "DELETE") e.tabelas[nome] = linhas.filter((l) => !serve(l));
   const [campo, sentido] = (busca.get("order") ?? "").split(".");
   if (campo) achadas.sort((a, b) => (a[campo]! < b[campo]! ? -1 : a[campo]! > b[campo]! ? 1 : 0) * (sentido === "desc" ? -1 : 1));

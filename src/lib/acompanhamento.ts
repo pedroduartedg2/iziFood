@@ -1,5 +1,5 @@
 import { marcado, quando, reais } from "./formato";
-import type { Acompanhamento } from "./tipos";
+import { type Acompanhamento, MOTIVOS } from "./tipos";
 
 /** Pix ou cartão no app: a loja aceitou, e falta a pessoa pagar. */
 export const faltaPagar = (p: Acompanhamento) =>
@@ -24,13 +24,33 @@ export const resumoDoPedido = (p: Acompanhamento) => [
   comoPaga(p),
 ].join("\n");
 
+/** Quando chega, ou quando dá para buscar. null: a loja não prometeu, ou não faz mais falta saber. */
+export function previsao(p: Acompanhamento): { texto: string; passou: boolean } | null {
+  if (!p.previsto_para || (p.retirada && p.pronto) || ["entregue", "nao_entregue", "cancelado"].includes(p.status)) return null;
+  const hora = quando(p.previsto_para);
+  if (Date.parse(p.previsto_para) > Date.now()) return { texto: p.retirada ? `Fica pronto até ${hora}` : `Chega até ${hora}`, passou: false };
+  return { texto: `Era para ${p.retirada ? "ficar pronto" : "chegar"} até ${hora}. Está demorando mais que o previsto.`, passou: true };
+}
+
+/** O dinheiro que volta quando a loja tira um item já pago. */
+export const oQueVolta = (p: Acompanhamento) => !p.devolucao_centavos ? ""
+  : p.devolucao_pela_loja ? `A loja devolve ${reais(p.devolucao_centavos)} para você.`
+  : `${reais(p.devolucao_centavos)} ${p.pagamento === "credito" ? "voltam sozinhos para o seu cartão. Pode aparecer só na próxima fatura." : "voltam sozinhos para a sua conta."}`;
+
 /** O que o cliente lê em cada momento. */
 export function mensagem(p: Acompanhamento): { titulo: string; texto: string } {
+  const { titulo, texto } = momento(p);
+  const porque = p.status === "cancelado" && p.motivo ? MOTIVOS[p.motivo].cliente : "";
+  return { titulo: porque && !p.confirmado ? "A loja não pôde aceitar" : titulo, texto: porque ? `${porque} ${texto}` : texto };
+}
+
+function momento(p: Acompanhamento): { titulo: string; texto: string } {
   const entregador = p.entregador_nome || (p.entrega_propria ? p.loja_nome : "O entregador");
   const cartao = p.pagamento === "credito";
   const ate = p.ate && quando(p.ate);
   if (faltaPagar(p)) {
-    const prazo = ate ? ` Pague até ${ate}, senão o pedido é cancelado.` : "";
+    const demora = p.previsao_minutos ? ` ${p.retirada ? "Fica pronto" : "Chega"} em até ${p.previsao_minutos} minutos depois de pago.` : "";
+    const prazo = `${demora}${ate ? ` Pague até ${ate}, senão o pedido é cancelado.` : ""}`;
     if (cartao) return { titulo: "Pedido aceito, falta pagar", texto: `Assim que o cartão for aprovado, a loja começa a preparar.${prazo}` };
     return p.pix_informado
       ? { titulo: "Conferindo seu Pix", texto: `${p.loja_nome} foi avisada e confirma assim que cair.` }
@@ -77,7 +97,7 @@ export function mensagem(p: Acompanhamento): { titulo: string; texto: string } {
       }
       return p.confirmado
         ? { titulo: "Pedido cancelado", texto: "Se tiver dúvida, fale com a loja." }
-        : { titulo: "Pedido cancelado", texto: "Ele não chegou a ser aceito e nada será cobrado." };
+        : { titulo: "Pedido cancelado", texto: "Nada foi cobrado." };
   }
 }
 

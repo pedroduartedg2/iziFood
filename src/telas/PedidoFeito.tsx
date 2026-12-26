@@ -47,6 +47,8 @@ export function PedidoFeito({ pedido: p, podeBloquear, aoImprimir, aoFechar, mos
       </p>
       {comoAcabou(p) && <p className="observacao">{comoAcabou(p)}.</p>}
       <p className="itens">{cliente.itens}</p>
+      {p.tirados && <p className="observacao">Faltou {p.tirados}.</p>}
+      {p.devolucao_centavos && <p className="observacao">{p.devolucao_pela_loja ? `Para devolver à pessoa: ${reais(p.devolucao_centavos)}.` : `${reais(p.devolucao_centavos)} voltaram sozinhos para quem pagou.`}</p>}
       {cliente.observacao && <p className="observacao copiavel">{cliente.observacao}</p>}
       <dl className="contas">
         {!p.retirada && <div><dt>Entrega</dt><dd>{p.taxa_centavos ? reais(p.taxa_centavos) : "Grátis"}</dd></div>}

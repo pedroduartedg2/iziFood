@@ -29,7 +29,7 @@ type ProdutoDaLoja = Cardapio["produtos"][number];
 export const podePedir = (loja: Cardapio) => loja.aberta || loja.agenda;
 
 export const textoFechada = (loja: Cardapio) =>
-  `${loja.abre ? `Fechada agora. Abre ${loja.abre}.` : "A loja está fechada agora."}${loja.agenda ? " Você já pode pedir com hora marcada." : ""}`;
+  `${loja.pausada ? `A loja pausou os pedidos por alguns minutos.${loja.abre ? ` Volta ${loja.abre}.` : ""}` : loja.abre ? `Fechada agora. Abre ${loja.abre}.` : "A loja está fechada agora."}${loja.agenda ? " Você já pode pedir com hora marcada." : ""}`;
 
 function textoCartao({ selo, pedidos, porcento, premio }: NonNullable<Acompanhamento["fidelidade"]>) {
   if (premio) return `Você ganhou ${premio.porcento}% de desconto. Ele entra sozinho na sacola.`;

@@ -54,6 +54,8 @@ interface Cobranca {
   fechar: boolean;
   /** O pedido foi cancelado: o que caiu volta para quem pagou. */
   devolver: boolean;
+  /** Quanto já voltou, porque a loja tirou algum item. */
+  devolvido: number;
   /** Cartão de crédito. O resto é Pix. */
   credito: boolean;
   loja_nome: string | null;
@@ -68,6 +70,8 @@ interface Cartao {
   /** Identifica o navegador para a análise de fraude deles. */
   aparelho?: string;
 }
+/** ate: com quanto a cobrança fica. null: não há diferença para devolver. */
+type Parte = { ate: number; centavos: number } | null;
 interface Ordem {
   id: string;
   status: string;
@@ -75,6 +79,7 @@ interface Ordem {
   external_reference?: string;
   transactions?: {
     payments?: {
+      id?: string;
       status?: string;
       status_detail?: string;
       date_of_expiration?: string;
@@ -156,6 +161,8 @@ function situacaoDoCartao(o: Ordem): string | null {
 }
 
 async function registrar(c: Cobranca, o: Ordem) {
+  // Voltou só a parte do item que faltou: o resto continua pago.
+  if (c.devolvido && c.situacao === "paga" && o.status !== "refunded") return "paga";
   const pagamento = o.transactions?.payments?.[0];
   if (c.credito) {
     const situacao = situacaoDoCartao(o);
@@ -294,6 +301,10 @@ async function acertar(id: string) {
   const conta = await contaDa(c);
   if (!conta) {
     // Sem acesso não dá para perguntar. Encerra só o que já não muda mais.
+    if (c.situacao === "paga") {
+      const parte = await rpc<Parte>("mp_reservar_parte", { p_id: id });
+      if (parte) await rpc("mp_parte_feita", { p_id: id, p_ate: parte.ate, p_ok: false });
+    }
     if (c.situacao === "paga" && c.devolver) await rpc("mp_resultado", { p_id: id, p_situacao: "nao_devolvida" });
     else if (c.vencida) await rpc("mp_resultado", { p_id: id, p_situacao: "vencida" });
     else if (!c.mp_id) await rpc("mp_resultado", { p_id: id, p_situacao: "cancelada" });
@@ -328,9 +339,31 @@ async function acertar(id: string) {
     return void (await rpc("mp_contestada", { p_id: id }));
   }
   const situacao = await registrar(c, ordem);
-  if (situacao !== "paga" || !c.devolver) return;
+  if (situacao !== "paga") return;
+  const pagamento = ordem.transactions?.payments?.[0]?.id;
+  // A loja tirou um item depois de pago. A chave leva o total que sobra: repetir não devolve duas vezes.
+  for (let i = 0; i < 5; i++) {
+    const parte = await rpc<Parte>("mp_reservar_parte", { p_id: id });
+    if (!parte) break;
+    let ok = false;
+    try {
+      if (pagamento) {
+        const transactions = [{ id: pagamento, amount: (parte.centavos / 100).toFixed(2) }];
+        await comoConta(c, conta, `${caminho}/refund`, { chave: `${c.id}-ate-${parte.ate}`, corpo: { transactions } });
+        ok = true;
+      }
+    } catch (erro) {
+      console.error("devolver parte", c.id, erro);
+      if (!(erro instanceof Recusado)) throw erro;
+    }
+    await rpc("mp_parte_feita", { p_id: id, p_ate: parte.ate, p_ok: ok });
+    c.devolvido = c.centavos - parte.ate;
+  }
+  if (!c.devolver) return;
   try {
-    await comoConta(c, conta, `${caminho}/refund`, { chave: `${c.id}-devolver` });
+    // Sem o valor, volta tudo o que ainda não voltou.
+    const corpo = c.devolvido && pagamento ? { transactions: [{ id: pagamento }] } : undefined;
+    await comoConta(c, conta, `${caminho}/refund`, { chave: `${c.id}-devolver`, corpo });
     await rpc("mp_resultado", { p_id: id, p_situacao: "devolvida" });
   } catch (erro) {
     console.error("devolver", c.id, erro);

@@ -81,6 +81,7 @@ input:is([type="date"], [type="time"]) { -webkit-appearance: none; appearance: n
 input::-webkit-date-and-time-value { margin: 0; min-height: 1.4em; text-align: inherit; }
 input::placeholder { color: color-mix(in srgb, var(--cinza) 80%, #fff); }
 .lado-a-lado { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 12px; }
+.acoes .junto > .botao { padding-inline: 4px; white-space: nowrap; }
 .lado-a-lado.junto { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .lado-a-lado.cidade { grid-template-columns: 92px minmax(0, 1fr); }
 .lado-a-lado.rua { grid-template-columns: minmax(0, 1fr) 104px; }
@@ -228,6 +229,27 @@ section.cartao { width: 100%; max-width: 480px; margin: auto; }
 .codigo-entrega div { display: grid; }
 .codigo-entrega div span { font-size: .88rem; }
 .codigo-entrega strong { flex: none; font-size: 2rem; line-height: 1; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
+.mudou { display: grid; gap: 6px; padding: 14px 16px; border: 2px solid var(--marca); border-radius: 14px; }
+.mudou .acoes { margin-top: 8px; }
+.marcado.passou { color: #8a5a00; }
+/* Quanto tempo a loja promete ao aceitar. Já vem escolhido. */
+.prometer { display: grid; gap: 8px; }
+.prometer > div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.prometer button { min-height: 44px; border: 1.5px solid var(--borda); border-radius: 10px; background: #fff; font-weight: 600; font-variant-numeric: tabular-nums; transition: background .15s, border-color .15s, color .15s; }
+.prometer [aria-pressed="true"] { border-color: var(--marca); background: var(--marca); color: #fff; }
+.motivos { display: grid; gap: 8px; }
+.em-vez { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--lilas); font-size: .92rem; }
+.em-vez span { flex: 1; }
+.em-vez .botao { flex: none; }
+.lado-a-lado.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.lado-a-lado.tres .botao { padding-inline: 8px; }
+.tirar { display: grid; }
+.tirar li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.tirar li > div { display: grid; min-width: 0; }
+.tirar .fora b { text-decoration: line-through; color: var(--cinza); }
+.ligar { display: flex; gap: 8px; }
+.ligar .chave { flex: 1; min-width: 0; }
+.ligar .botao { flex: none; padding-inline: 14px; }
 .chave-secreta { padding: 10px 12px; border-radius: 10px; background: var(--lilas); font-size: .9rem; overflow-wrap: anywhere; }
 .pedir-codigo { display: grid; gap: 14px; }
 .ligado { display: flex; align-items: center; gap: 8px; color: var(--verde); }
@@ -947,11 +969,13 @@ dialog > .adicionar { position: sticky; bottom: -20px; margin: 12px -20px -20px;
 
   .so-celular { display: none; }
   .unidade { width: 340px; }
-  .comando { grid-template-columns: 1fr 340px auto; align-items: center; }
+  .comando { grid-template-columns: 1fr 440px auto; align-items: center; }
   .comando .titulo-acao { display: contents; }
   .comando h1 { grid-area: 1 / 1; }
-  .comando .chave { grid-area: 1 / 2; padding: 9px 14px; }
-  .comando .botao { grid-area: 1 / 3; min-height: 50px; }
+  .comando .ligar { grid-area: 1 / 2; }
+  .comando .chave { padding: 9px 14px; }
+  .comando .botao { min-height: 50px; }
+  .comando .titulo-acao .botao { grid-area: 1 / 3; }
   .quadro { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
   .quadro > section:not(:has(article)) { display: grid; }
   .quadro > section { padding: 12px; border-radius: 20px; background: var(--lilas); }

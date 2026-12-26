@@ -5,7 +5,7 @@ import { Avatar } from "../../componentes/Avatar";
 import { BotaoAcao, Carregando, Marca, Rodape, Vazio } from "../../componentes/Base";
 import { Media } from "../../componentes/Estrelas";
 import { ConviteInstalar } from "../../componentes/Instalar";
-import { comoPaga, etapas, faltaPagar, mensagem, resumoDoPedido } from "../../lib/acompanhamento";
+import { comoPaga, etapas, faltaPagar, mensagem, oQueVolta, previsao, resumoDoPedido } from "../../lib/acompanhamento";
 import { gravarPremio, gravarSacola, lerPedidos } from "../../lib/aparelho";
 import { useTema } from "../../lib/cores";
 import { dia, linkMapa, linkWhatsApp, marcado, quando, reais } from "../../lib/formato";
@@ -41,18 +41,20 @@ export function Acompanhar() {
   }, [token]);
 
   const titulo = pedido ? mensagem(pedido).titulo : "";
+  // Tirar um item não muda a etapa, mas a pessoa precisa saber.
+  const novidade = titulo + (pedido?.tirados ?? "");
   const anterior = useRef("");
   useEffect(() => {
     if (!titulo) return;
     // Quem deixou a página aberta em outra aba percebe a mudança.
     document.title = `${titulo} | iziFood`;
-    if (anterior.current && anterior.current !== titulo) {
+    if (anterior.current && anterior.current !== novidade) {
       tocar();
       navigator.vibrate?.(200);
     }
-    anterior.current = titulo;
+    anterior.current = novidade;
     return () => void (document.title = "iziFood");
-  }, [titulo]);
+  }, [titulo, novidade]);
 
   const premio = pedido?.fidelidade?.premio?.codigo;
   const loja = pedido?.loja_slug;
@@ -93,6 +95,11 @@ export function Acompanhar() {
     informado: pedido.pix_informado, aoInformar: () => agir("informar_pix"),
   };
   const novo = pedido.status === "recebido" && !pedido.pronto;
+  const chega = previsao(pedido);
+  /** A loja tirou um item, e a pessoa ainda não disse se quer assim. */
+  const responder = pedido.mudanca_aceita === false && !encerrado;
+  const podeDesistir = pedido.status === "recebido" && (!pedido.confirmado || (responder && !pedido.pronto));
+  const outraLoja = pedido.fim_automatico === "sem_resposta" || (pedido.motivo !== null && ["movimento", "longe", "fechando", "sem_entregador"].includes(pedido.motivo));
   const interrompido = pedido.status === "cancelado" || pedido.status === "nao_entregue";
 
   function repetir() {
@@ -127,13 +134,24 @@ export function Acompanhar() {
             <h1>{titulo}</h1>
             <p>{texto}</p>
           </div>
+          {chega && <p className={chega.passou ? "marcado passou" : "marcado"} role="status"><Clock aria-hidden /> {chega.texto}</p>}
+          {responder && (
+            <div className="mudou" role="status">
+              <b>Faltou {pedido.tirados}</b>
+              <span>Seu total agora é {reais(pedido.total_centavos)}. {oQueVolta(pedido)}</span>
+              <div className="acoes">
+                <BotaoAcao classe="principal" acao={() => agir("aceitar_mudanca")}>Está bom assim</BotaoAcao>
+                {podeDesistir && <BotaoAcao classe="texto" acao={() => agir("cancelar_meu_pedido")}>Não quero mais, cancelar</BotaoAcao>}
+              </div>
+            </div>
+          )}
           {pedido.agendado_para && !encerrado && (
             <p className="marcado"><Clock aria-hidden /> Para {marcado(pedido.agendado_para)}</p>
           )}
           {dadosDoPix && (pagando.automatico
-            ? <PagarPixAutomatico alvo={{ token }} centavos={dadosDoPix.centavos} manual={<PagarPix {...dadosDoPix} />} aoPagar={atualizar} />
+            ? <PagarPixAutomatico key={dadosDoPix.centavos} alvo={{ token }} centavos={dadosDoPix.centavos} manual={<PagarPix {...dadosDoPix} />} aoPagar={atualizar} />
             : <PagarPix {...dadosDoPix} />)}
-          {pedido.cartao && <PagarCartao token={token} pedido={pedido} cartao={pedido.cartao} aoMudar={atualizar} />}
+          {pedido.cartao && <PagarCartao key={pedido.total_centavos} token={token} pedido={pedido} cartao={pedido.cartao} aoMudar={atualizar} />}
           {!interrompido && !(pagando && !pedido.pix_informado) && !pedido.cartao && (
             <ol className="etapas">
               {nomes.map((etapa, i) => (
@@ -174,15 +192,15 @@ export function Acompanhar() {
           )}
           {pedido.fidelidade && <CartaoFidelidade {...pedido.fidelidade} />}
           <div className="acoes">
-            {pedido.fim_automatico === "sem_resposta" && <Link className="botao principal" to="/">Ver outras lojas</Link>}
+            {outraLoja && <Link className="botao principal" to="/">Ver outras lojas</Link>}
             {encerrado && pedido.loja_slug && (
-              <button className={pedido.fim_automatico === "sem_resposta" ? "botao secundario" : "botao principal"} onClick={repetir}>Pedir de novo</button>
+              <button className={outraLoja ? "botao secundario" : "botao principal"} onClick={repetir}>Pedir de novo</button>
             )}
             <a className="botao secundario" target="_blank" rel="noreferrer"
               href={linkWhatsApp(pedido.loja_telefone, novo ? resumoDoPedido(pedido) : `Olá! É sobre o pedido nº ${pedido.numero} do iziFood.`)}>
               <MessageCircle /> {novo ? "Enviar resumo no WhatsApp da loja" : "Falar com a loja"}
             </a>
-            {pedido.status === "recebido" && !pedido.confirmado && (
+            {podeDesistir && !responder && (
               <BotaoAcao classe="texto" acao={() => agir("cancelar_meu_pedido")}>Cancelar pedido</BotaoAcao>
             )}
             {pedido.loja_slug && <Link className="botao texto" to={`/${pedido.loja_slug}`}>Voltar para a loja</Link>}
@@ -212,6 +230,7 @@ export function Acompanhar() {
           <p>
             {comoPaga(pedido)}.
           </p>
+          {pedido.tirados && !responder && <p className="observacao">Faltou {pedido.tirados}. {pedido.status !== "cancelado" && oQueVolta(pedido)}</p>}
         </section>
       </main>
       <Rodape />

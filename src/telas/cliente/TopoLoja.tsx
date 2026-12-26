@@ -97,7 +97,7 @@ export function TopoLoja({ loja, voltar }: { loja: Cardapio; voltar: string | nu
           </div>
         </div>
         <div className={`tl-situacao ${loja.aberta ? "aberta" : ""}`}>
-          <p><b>{loja.aberta ? "Aberta agora" : "Fechada"}</b> {loja.aberta ? fecha && `até ${fecha}` : loja.abre && `abre ${loja.abre}`}</p>
+          <p><b>{loja.aberta ? "Aberta agora" : loja.pausada ? "Em pausa" : "Fechada"}</b> {loja.aberta ? fecha && `até ${fecha}` : loja.abre && `${loja.pausada ? "volta" : "abre"} ${loja.abre}`}</p>
           <button className="botao texto" onClick={abrir} aria-label="Ver horários, entrega e avaliações">Ver mais <ChevronRight aria-hidden /></button>
         </div>
         {loja.descricao && <p className="tl-sobre">{loja.descricao}</p>}
