@@ -1,6 +1,7 @@
 import { simples } from "./texto";
 
-/** Fotos prontas, feitas com IA e sem marca de ninguém. Cada linha: arquivo e os nomes pelos quais o item costuma ser chamado. O primeiro é o que aparece. */
+/** Fotos prontas, feitas com IA. Cada linha: arquivo e os nomes pelos quais o item costuma ser chamado. O primeiro é o que aparece.
+ * As que mostram uma marca ficam em grupos próprios (DE_MARCA): a loja revende aquele produto, então a sugestão só vale quando é ele mesmo. */
 const FOTOS: Record<string, string[]> = {
   Lanches: [
     "hamburguer: Hambúrguer, hambúrguer simples, burger tradicional, burguer",
@@ -159,9 +160,68 @@ const FOTOS: Record<string, string[]> = {
     "cheesecake: Cheesecake, torta de frutas vermelhas",
     "sonho: Sonho, sonho de creme",
   ],
+  Refrigerantes: [
+    "coca-lata: Coca-Cola lata, coca",
+    "coca-zero-lata: Coca-Cola Zero lata, coca zero",
+    "coca-mini: Coca-Cola 200 ml, coca mini, coca caçulinha",
+    "coca-ks: Coca-Cola KS 290 ml, coca de vidro",
+    "coca-600: Coca-Cola 600 ml",
+    "coca-zero-600: Coca-Cola Zero 600 ml",
+    "coca-1l: Coca-Cola 1 litro",
+    "coca-15l: Coca-Cola 1,5 litro",
+    "coca-2l: Coca-Cola 2 litros",
+    "coca-zero-2l: Coca-Cola Zero 2 litros",
+    "guarana-lata: Guaraná Antarctica lata, guaraná",
+    "guarana-zero-lata: Guaraná Antarctica Zero lata, guaraná zero",
+    "guarana-600: Guaraná Antarctica 600 ml",
+    "guarana-1l: Guaraná Antarctica 1 litro",
+    "guarana-2l: Guaraná Antarctica 2 litros",
+    "pepsi-lata: Pepsi lata",
+    "pepsi-black-lata: Pepsi Black lata, pepsi zero",
+    "pepsi-2l: Pepsi 2 litros",
+    "fanta-laranja-lata: Fanta Laranja lata, fanta",
+    "fanta-laranja-600: Fanta Laranja 600 ml, fanta",
+    "fanta-laranja-2l: Fanta Laranja 2 litros, fanta",
+    "fanta-uva-lata: Fanta Uva lata",
+    "fanta-uva-2l: Fanta Uva 2 litros",
+    "sprite-lata: Sprite lata",
+    "sprite-600: Sprite 600 ml",
+    "sprite-2l: Sprite 2 litros",
+    "sukita-lata: Sukita lata, sukita laranja, suquita",
+    "sukita-2l: Sukita 2 litros, sukita laranja, suquita",
+    "kuat-lata: Guaraná Kuat lata, kuat",
+    "soda-lata: Soda Limonada Antarctica lata, soda",
+    "schweppes-lata: Schweppes Citrus lata, schweppes",
+    "tonica-lata: Água Tônica Antarctica lata, tônica",
+  ],
+  "Sucos, chás e energéticos": [
+    "h2oh: H2OH! Limão 500 ml, h2o limão, h2oh",
+    "del-valle-uva: Del Valle Uva lata, suco de uva del valle",
+    "del-valle-pessego: Del Valle Pêssego lata, suco de pêssego del valle",
+    "guaravita: Guaravita, guaravita copo",
+    "matte-leao: Matte Leão copo, mate leão, chá mate leão natural",
+    "gatorade: Gatorade Laranja 500 ml, gatorade",
+    "red-bull: Red Bull lata, energético red bull, redbull",
+    "monster: Monster Energy lata, energético monster, monster",
+  ],
+  Cervejas: [
+    "brahma: Brahma lata, cerveja brahma",
+    "brahma-600: Brahma 600 ml, cerveja brahma",
+    "skol: Skol lata, cerveja skol",
+    "skol-600: Skol 600 ml, cerveja skol",
+    "antarctica: Antarctica lata, cerveja antarctica",
+    "original-600: Original 600 ml, cerveja original",
+    "itaipava: Itaipava lata, cerveja itaipava",
+    "amstel: Amstel lata, cerveja amstel",
+    "heineken: Heineken long neck, cerveja heineken",
+    "budweiser: Budweiser long neck, cerveja budweiser, bud",
+    "spaten: Spaten long neck, cerveja spaten",
+    "stella: Stella Artois long neck, cerveja stella artois, stella",
+    "corona: Corona long neck, cerveja corona extra, coronita",
+  ],
   Bebidas: [
-    "/refrigerante-lata: Refrigerante lata, coca lata, guaraná lata, fanta lata, refri lata, refrigerante, guaraná, coca, fanta, sprite, pepsi, soda",
-    "/refri-2l: Refrigerante 2 litros, coca 2 litros, coca 2l, guaraná 2l, refri 2l, refrigerante 1,5 litro, refrigerante 1 litro",
+    "/refrigerante-lata: Refrigerante lata, refri lata, refrigerante, refrigerante lata coca guaraná fanta sprite pepsi soda sukita kuat",
+    "/refri-2l: Refrigerante 2 litros, refri 2l, refrigerante 1,5 litro, refrigerante 1 litro, refrigerante 600ml, refrigerante 2 litros coca guaraná fanta sprite pepsi soda sukita kuat",
     "agua: Água mineral, água com gás, água",
     "suco-laranja: Suco de laranja, suco natural, suco",
     "suco-maracuja: Suco de maracujá",
@@ -169,12 +229,20 @@ const FOTOS: Record<string, string[]> = {
     "/suco-verde: Suco verde, suco de couve, suco detox, suco de abacaxi com hortelã",
     "limonada: Limonada, suco de limão, soda italiana",
     "energetico: Energético",
-    "/cerveja: Cerveja long neck, balde de cerveja, cerveja, cerveja brahma, cerveja skol, heineken, budweiser",
+    "/cerveja: Cerveja long neck, balde de cerveja, cerveja, cerveja lata, cerveja 600ml, cerveja long neck brahma skol heineken budweiser antarctica original itaipava amstel spaten stella corona",
     "chope: Chope, chopp",
     "caipirinha: Caipirinha, caipivodka",
     "/vinho: Vinho tinto, vinho",
     "cafe: Café, cafezinho, café expresso",
     "cappuccino: Cappuccino, café com leite",
+  ],
+  "Doces e salgadinhos": [
+    "kitkat: KitKat, chocolate kit kat",
+    "bis: Bis, chocolate bis lacta, caixa de bis",
+    "trident: Trident, chiclete trident menta",
+    "halls: Halls, bala halls extra forte preta",
+    "doritos: Doritos, salgadinho doritos queijo nacho",
+    "ruffles: Ruffles, batata ruffles original",
   ],
   "Padaria e mercado": [
     "/pao-frances: Pão francês, pão de sal",
@@ -187,16 +255,35 @@ const FOTOS: Record<string, string[]> = {
   ],
 };
 
+const DE_MARCA = new Set(["Refrigerantes", "Sucos, chás e energéticos", "Cervejas", "Doces e salgadinhos"]);
+
 export interface FotoPronta { caminho: string; mini: string; nome: string; secao: string; busca: string }
-interface ComNomes extends FotoPronta { nomes: Set<string>[]; daSecao: Set<string> }
+interface ComNomes extends FotoPronta { nomes: Set<string>[]; daSecao: Set<string>; tamanhos: Set<string>; marca: boolean }
 
 const VAZIAS = new Set("de da do das dos com e o a os as no na ao em um uma para ml g kg cm un unidade unidades grande pequena pequeno media medio".split(" "));
 /** As que não dizem o que é a comida, só de qual família: "Calabresa" dentro da seção Pizzas é pizza. */
-const FAMILIA: Record<string, string> = { hamburguer: "x", hamburger: "x", burguer: "x", burger: "x", xis: "x", cheese: "x", mussarela: "mucarela", muzarela: "mucarela", pastei: "pastel", esfirra: "esfiha", chopp: "chope", frita: "frito", porcao: "", cola: "", antarctica: "" };
+const FAMILIA: Record<string, string> = { hamburguer: "x", hamburger: "x", burguer: "x", burger: "x", xis: "x", cheese: "x", mussarela: "mucarela", muzarela: "mucarela", pastei: "pastel", esfirra: "esfiha", chopp: "chope", frita: "frito", porcao: "", cola: "" };
 /** Sozinhas, não dizem qual é o item: em "Opção 1", quem diz é a seção. */
 const VAGAS = /^(\d+|opcao|numero|tradicional|simples|especial|completo|casa|inteiro|meio)$/;
+/** Lata, long neck ou os ml da garrafa. Fica fora das palavras: diz qual foto da mesma bebida serve, não qual bebida é. */
+const TAMANHOS: [RegExp, string][] = [
+  [/\blat(a|as|inha|inhas|ao|oes)\b|\b(269|310|350|473) ?ml\b/g, "lata"],
+  [/\blong ?-?necks?\b|\bln\b|\b(275|330|355) ?ml\b/g, "long neck"],
+  [/\b1[.,]5 ?(l|lt|lts|litros?)\b/g, "1500"],
+  [/\b([12]) ?(l|lt|lts|litros?)\b/g, "$1000"],
+  [/\b(mini|caculinha)\b/g, "200"],
+  [/\bks\b|\bvidro\b/g, "290"],
+  [/\b(\d{3,4}) ?ml\b|\b(600)\b/g, "$1$2"],
+];
+const tamanhosDe = (texto: string) => new Set(TAMANHOS.flatMap(([re, nome]) =>
+  [...simples(texto).matchAll(re)].map((m) => nome.replace(/\$([12])/g, (_, n: string) => m[+n] ?? ""))));
+const semTamanho = (texto: string) => TAMANHOS.reduce((t, [re]) => t.replace(re, " "), simples(texto));
+
 const palavras = (texto: string) => new Set(
-  simples(texto)
+  semTamanho(texto)
+    .replace(/\bzero acucar(es)?\b|\bsem acucar(es)?\b|\b0[.,]0\b/g, " zero ")
+    // Nessas, Antarctica é só o fabricante; sozinha, é a cerveja.
+    .replace(/\b(guarana|soda|limonada|tonica|original|zero) antarctica\b/g, "$1")
     .replace(/\bcachorro[\s-]*quentes?\b|\bcachorr(ao|oes)\b|\bdog(ao)?\b|\bhot[\s-]*dogs?\b/g, " hotdog ")
     .replace(/\b(x|xis|cheese)[\s-]*burg(u?er|ao)\b/g, " x queijo ")
     .replace(/\bmilk[\s-]+shake/g, "milkshake")
@@ -214,7 +301,8 @@ const TODAS: ComNomes[] = Object.entries(FOTOS).flatMap(([secao, linhas]) => lin
   const limpo = arquivo.replace("/", "");
   return {
     caminho: arquivo === limpo ? `/galeria/${limpo}.webp` : `/demonstracao/${limpo}.webp`,
-    mini: `/galeria/mini/${limpo}.webp`, nome, secao, busca: `${lista} ${secao}`, nomes: lista.split(", ").map(palavras), daSecao: palavras(secao),
+    mini: `/galeria/mini/${limpo}.webp`, nome: nome.replace(/ (ml|litros?)$/, "\u00a0$1"), secao, busca: `${lista} ${secao}`, nomes: lista.split(", ").map(palavras), daSecao: palavras(secao),
+    tamanhos: tamanhosDe(lista), marca: DE_MARCA.has(secao),
   };
 }));
 export const GALERIA: FotoPronta[] = TODAS;
@@ -223,19 +311,28 @@ export const GALERIA: FotoPronta[] = TODAS;
 export const ehPronta = (foto: string | null | undefined) => /^\/(galeria|demonstracao)\//.test(foto ?? "");
 export const miniDaPronta = (caminho: string) => GALERIA.find((f) => f.caminho === caminho)?.mini ?? caminho;
 
+/** Seções onde se vende o que já vem pronto da fábrica. */
+const DE_PRATELEIRA = palavras("bebida refrigerante refri cerveja suco cha energetico agua gelada geladeira alcoolica drink bomboniere doce chocolate bala chiclete salgadinho snack conveniencia mercearia diverso outro");
+/** Dizem como a bebida vem, não qual ela é. */
+const NAO_MUDA = /^(\d+|original|tradicional|normal|gelad[ao]|bem|garrafa|garrafinha|pet|copo|retornavel|descartavel|refrigerante|refri|cerveja|suco|sabor|pilsen|lager)$/;
+
 const comuns = (a: Set<string>, b: Set<string>) => [...a].filter((p) => b.has(p)).length;
 /** Quanto combina, de 0 a 1. A seção desempata e completa o nome: "Calabresa" em Pizzas não é a porção. */
-function combina(foto: ComNomes, item: Set<string>, secao: Set<string>, certeza: boolean) {
-  const daSecao = comuns(foto.daSecao, secao) > 0 || foto.nomes.some((n) => comuns(n, secao) > 0);
+function combina(foto: ComNomes, item: Set<string>, secao: Set<string>, tamanhos: Set<string>, certeza: boolean) {
+  const outroTamanho = tamanhos.size > 0 && foto.tamanhos.size > 0 && comuns(tamanhos, foto.tamanhos) === 0;
+  if (certeza && outroTamanho) return 0;
+  const daSecao = comuns(foto.daSecao, secao) > 0 || foto.nomes.some((n) => comuns(n, secao) > 0) || (foto.marca && comuns(secao, DE_PRATELEIRA) > 0);
   // Sobra o que nenhum dos nomes da foto conhece: em "Refrigerante Coca-Cola 2L" não sobra nada.
-  const sobra = [...item].filter((p) => !VAGAS.test(p) && !foto.nomes.some((n) => n.has(p))).length;
+  const sobra = [...item].filter((p) => !VAGAS.test(p) && !(foto.marca && NAO_MUDA.test(p)) && !foto.nomes.some((n) => n.has(p))).length;
+  // Foto de marca só entra sozinha quando é o próprio produto: "Fanta maracujá" não é a de laranja, e "Bis" em Milk-shakes não é a caixa.
+  if (certeza && foto.marca && ((secao.size > 0 && !daSecao) || sobra > 0)) return 0;
   return Math.max(...foto.nomes.map((nome) => {
     const falta = [...nome].filter((p) => !item.has(p) && !secao.has(p)).length;
     const iguais = comuns(nome, item);
     // Uma palavra só em comum e outra sobrando é palpite: "Suco de goiaba" não é suco de laranja. "Burguer do Zé" ainda é um hambúrguer.
-    if (!iguais || (certeza && sobra >= iguais && !(sobra === 1 && nome.has("x")))) return 0;
+    if (!iguais || (certeza && foto.marca && falta > 0) || (certeza && sobra >= iguais && !(sobra === 1 && nome.has("x")))) return 0;
     // Sobrar palavra no item pesa menos do que faltar: "X-Bacon da casa" ainda é X-Bacon.
-    return iguais / (iguais + falta + 0.5 * sobra) - (daSecao ? 0 : 0.15) + 0.03 * comuns(nome, secao);
+    return iguais / (iguais + falta + 0.5 * sobra) - (daSecao ? 0 : 0.15) - (outroTamanho ? 0.2 : 0) + (foto.marca ? 0.05 : 0) + 0.03 * comuns(nome, secao);
   }));
 }
 
@@ -245,6 +342,7 @@ export function sugerirFotos(nome: string, secao = "", certeza = false): FotoPro
   const doNome = palavras(nome);
   const item = [...doNome].every((p) => VAGAS.test(p)) ? da : doNome;
   if (!item.size) return [];
-  return TODAS.map((f) => ({ f, nota: combina(f, item, da, certeza) })).filter((x) => x.nota >= (certeza ? 0.6 : 0.3))
+  const tamanhos = tamanhosDe(nome);
+  return TODAS.map((f) => ({ f, nota: combina(f, item, da, tamanhos, certeza) })).filter((x) => x.nota >= (certeza ? 0.6 : 0.3))
     .sort((a, b) => b.nota - a.nota).slice(0, 8).map((x) => x.f);
 }
