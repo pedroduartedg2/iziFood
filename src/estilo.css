@@ -524,6 +524,24 @@ dialog .demo-passos .feito { opacity: 1; }
 button.linha { width: 100%; text-align: left; align-items: center; }
 .produto > div { flex: 1; gap: 2px; }
 .produto .foto { width: 88px; height: 88px; }
+/* Foto melhorada com IA: arrastar mostra o antes e o depois. */
+.melhorar { display: grid; gap: 4px; margin-top: 8px; }
+.melhorar .botao svg { width: 20px; }
+.antes-depois { position: relative; justify-self: center; width: 100%; overflow: hidden; border-radius: var(--raio); background: var(--lilas); touch-action: pan-y; cursor: ew-resize; }
+.antes-depois img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.antes-depois .antes { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--corte)) 0 0); }
+.antes-depois i { position: absolute; top: 0; bottom: 0; left: var(--corte); width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 6px rgb(0 0 0 / .4); pointer-events: none; }
+.antes-depois i svg { position: absolute; top: 50%; left: 50%; width: 40px; height: 40px; padding: 9px; translate: -50% -50%; border-radius: 50%; background: #fff; color: var(--marca); box-shadow: 0 2px 8px rgb(0 0 0 / .3); }
+.antes-depois b { position: absolute; top: 10px; padding: 4px 10px; border-radius: 99px; background: rgb(0 0 0 / .6); color: #fff; font-size: .8rem; pointer-events: none; }
+.antes-depois b:first-of-type { left: 10px; }
+.antes-depois b:last-of-type { right: 10px; }
+.antes-depois input { position: absolute; inset: 0; opacity: 0; pointer-events: none; min-height: 0; }
+:where([data-teclado]) .antes-depois:focus-within { outline: 3px solid var(--marca); outline-offset: 2px; }
+.sua-foto { position: relative; justify-self: center; min-height: 40dvh; overflow: hidden; border-radius: var(--raio); }
+.sua-foto img { display: block; max-width: 100%; height: 40dvh; object-fit: contain; }
+.melhorando::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / .55) 50%, transparent 70%); animation: brilhar 1.8s ease-in-out infinite; }
+@keyframes brilhar { from { translate: -100% 0; } to { translate: 100% 0; } }
+.tela-melhorar { display: grid; gap: 14px; }
 /* Fotos prontas: a galeria, as que combinam com o item e os itens ainda sem foto. */
 .galeria { display: grid; gap: 14px; align-content: start; min-height: 70dvh; }
 .galeria section, .sem-foto { display: grid; gap: 10px; }

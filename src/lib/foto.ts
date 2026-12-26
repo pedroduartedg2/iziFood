@@ -1,6 +1,6 @@
 import { PAINEL_DEMO } from "./apps";
 import { ehPronta } from "./galeria";
-import { type Balde, type BaldePublico, supabase } from "./supabase";
+import { type Balde, type BaldePublico, supabase, urlDaFoto } from "./supabase";
 
 const LADO = { produtos: 900, pessoas: 400 };
 
@@ -26,6 +26,24 @@ async function reduzir(arquivo: File, lado: number) {
 
 /** Para ler o que está escrito: maior que a foto de um produto, em base64 e sem o começo do endereço. */
 export const fotoParaLer = async (arquivo: File) => (await reduzir(arquivo, 2000)).toDataURL("image/jpeg", 0.82).split(",")[1]!;
+
+/** Para a IA melhorar: um pouco maior que a que vai para o cardápio. */
+export const fotoParaMelhorar = async (arquivo: File) => (await reduzir(arquivo, 1280)).toDataURL("image/jpeg", 0.9).split(",")[1]!;
+
+export function arquivoDeBase64(dados: string, tipo: string) {
+  return new File([Uint8Array.from(atob(dados), (c) => c.charCodeAt(0))], "foto", { type: tipo });
+}
+
+/** A foto que já está no cardápio, de volta como arquivo. */
+export async function baixarFoto(caminho: string) {
+  const url = urlDaFoto(caminho);
+  const inteira = /^data:([^;]+);base64,(.+)$/.exec(url);
+  if (inteira) return arquivoDeBase64(inteira[2]!, inteira[1]!);
+  const r = await fetch(url).catch(() => null);
+  if (!r?.ok) throw new Error("Não consegui abrir a foto. Confira sua internet e tente de novo.");
+  const blob = await r.blob();
+  return new File([blob], "foto", { type: blob.type });
+}
 
 /** Reduz no aparelho antes de enviar. */
 export async function enviarFoto(dono: string, arquivo: File, balde: BaldePublico = "produtos"): Promise<string> {

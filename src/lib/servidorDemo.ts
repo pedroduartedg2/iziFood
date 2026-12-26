@@ -346,6 +346,28 @@ async function lerFotos(p: Parametros): Promise<{ ligado: boolean } | { itens: I
   ] };
 }
 
+/** Sem IA de verdade: só clareia e aviva a cor, no próprio aparelho. A tela avisa. */
+async function melhorarFoto(p: Parametros) {
+  if (p.acao === "status") return { ligado: true };
+  await new Promise((pronto) => setTimeout(pronto, 2500));
+  const foto = new Image();
+  foto.src = `data:image/jpeg;base64,${p.foto}`;
+  await foto.decode();
+  const tela = document.createElement("canvas");
+  tela.width = foto.width;
+  tela.height = foto.height;
+  const pincel = tela.getContext("2d")!;
+  pincel.drawImage(foto, 0, 0);
+  const pontos = pincel.getImageData(0, 0, tela.width, tela.height);
+  const d = pontos.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const cinza = 0.3 * d[i]! + 0.59 * d[i + 1]! + 0.11 * d[i + 2]!;
+    for (let c = i; c < i + 3; c++) d[c] = 255 * ((cinza + (d[c]! - cinza) * 1.2) / 255) ** 0.78;
+  }
+  pincel.putImageData(pontos, 0, 0);
+  return { foto: tela.toDataURL("image/jpeg", 0.85).split(",")[1], tipo: "image/jpeg", restam: 39 };
+}
+
 /** O preço de hoje é o único dado de verdade, e o mesmo que o site mostra para todo mundo. */
 let precos: Promise<Precos> | undefined;
 async function pedirPrecos(url: URL, apikey: string): Promise<Precos> {
@@ -651,6 +673,7 @@ export async function responder(entrada: RequestInfo | URL, opcoes: RequestInit 
   try {
     if (area === "functions") {
       if (resto[0] === "ler-cardapio") return responda(await lerFotos(corpo as Parametros));
+      if (resto[0] === "melhorar-foto") return responda(await melhorarFoto(corpo as Parametros));
       if (resto[0] === "whatsapp") return responda({ ligado: false });
       if (resto[0] !== "pix") throw new Recusado("Isso não funciona na demonstração.");
       return responda(comEstado((e) => pagamento(e, corpo as Parametros)));
