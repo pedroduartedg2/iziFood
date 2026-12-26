@@ -63,7 +63,7 @@ begin
   perform entrar('0a'); perform confirmar_pedido(p); perform chamar_entregador(p);
   perform entrar('01'); perform aceitar_pedido(p);
   if ate = 'aceito' then return; end if;
-  perform avancar_entrega(p, 'na_loja'); perform avancar_entrega(p, 'coletado'); perform avancar_entrega(p, 'entregue');
+  perform avancar_entrega(p, 'na_loja'); perform avancar_entrega(p, 'coletado'); perform avancar_entrega(p, 'entregue', p_sem_codigo => true);
 end $$;
 select entregar(1, 'entregue');
 select entregar(4, 'entregue');
@@ -117,7 +117,7 @@ select is((select count(*)::int from pedidos_cliente where nome = 'Marina Lopes'
 -- entrega do Beto, para a loja encerrada ter quem dependa dela
 do $$ declare p uuid := (select id from t where n = 3); begin
   perform entrar('02'); perform aceitar_pedido(p); perform avancar_entrega(p, 'na_loja');
-  perform avancar_entrega(p, 'coletado'); perform avancar_entrega(p, 'entregue');
+  perform avancar_entrega(p, 'coletado'); perform avancar_entrega(p, 'entregue', p_sem_codigo => true);
 end $$;
 
 -- dono: a loja 1 fecha com ele, a loja 2 tem outro dono

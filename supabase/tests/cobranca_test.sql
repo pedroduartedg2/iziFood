@@ -62,15 +62,15 @@ select entrar('0a');
 select is((select count(*)::int from avisos where tipo = 'preco'), 1, 'loja é avisada da mudança');
 select ok((select cobranca_da_loja((select id from u)) ->> 'gratis_ate') is not null, 'aprovada começa no período grátis');
 select entrar('01');
-select avancar_entrega(na_rua('catalogo'), 'entregue');
+select avancar_entrega(na_rua('catalogo'), 'entregue', p_sem_codigo => true);
 reset role;
 select is((select count(*)::int from privado.comissoes), 0, 'período grátis não gera comissão');
 
 -- Acaba o período grátis
 update privado.contratos set cobrar_desde = (date_trunc('month', privado.hoje()) - interval '2 months' + interval '9 days')::date;
 set local role authenticated;
-select avancar_entrega(na_rua('catalogo'), 'entregue');
-select avancar_entrega(na_rua('manual'), 'entregue');
+select avancar_entrega(na_rua('catalogo'), 'entregue', p_sem_codigo => true);
+select avancar_entrega(na_rua('manual'), 'entregue', p_sem_codigo => true);
 select avancar_entrega(na_rua('catalogo'), 'nao_entregue');
 reset role;
 select is((select array[count(*), sum(base_centavos), sum(valor_centavos)]::int[] from privado.comissoes), array[1, 5000, 400],

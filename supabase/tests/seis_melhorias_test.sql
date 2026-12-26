@@ -120,7 +120,7 @@ select is(acompanhar(i('22')) ->> 'entregador_foto', i('01') || '/rosto.jpg', 'q
 select throws_ok($$ select avaliar_pedido(i('22'), 5) $$, 'Este pedido não pode mais ser avaliado.', 'só avalia depois da entrega');
 select entrar('01');
 select is(resumo_ganhos('hoje') - 'dias', '{"total": 0, "pedidos": 0}'::jsonb, 'entrega em andamento não conta');
-select avancar_entrega(ped('22'), 'entregue');
+select avancar_entrega(ped('22'), 'entregue', p_sem_codigo => true);
 select is(resumo_ganhos('hoje') - 'dias', '{"total": 700, "pedidos": 1}'::jsonb, 'entregue conta a taxa inteira, sem o desconto da loja');
 select throws_ok($$ select avaliacoes_da_loja(i('a1')) $$, '42501', null, 'entregador não vê as notas');
 select entrar('0a');
