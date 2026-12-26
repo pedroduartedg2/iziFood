@@ -1,5 +1,6 @@
 import { paraSlug } from "../telas/Ajustes";
 import { PAINEL_DEMO } from "./apps";
+import { ehPronta } from "./galeria";
 import { mensagemDeErro, supabase } from "./supabase";
 import type { Loja, Perfil, Produto } from "./tipos";
 
@@ -18,9 +19,9 @@ export async function criarLoja(perfil: Perfil, linha: Partial<Loja>): Promise<L
   throw new Error(mensagemDeErro(erro));
 }
 
-/** Cada unidade tem a própria cópia da foto: apagar numa não mexe na outra. */
+/** Cada unidade tem a própria cópia da foto: apagar numa não mexe na outra. As da galeria servem para todas. */
 async function copiarFoto(caminho: string | null, para: string) {
-  if (!caminho || PAINEL_DEMO) return caminho;
+  if (!caminho || PAINEL_DEMO || ehPronta(caminho)) return caminho;
   const novo = `${para}/${crypto.randomUUID()}.jpg`;
   const { error } = await supabase.storage.from("produtos").copy(caminho, novo);
   return error ? null : novo;

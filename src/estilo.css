@@ -521,6 +521,29 @@ dialog .demo-passos .feito { opacity: 1; }
 button.linha { width: 100%; text-align: left; align-items: center; }
 .produto > div { flex: 1; gap: 2px; }
 .produto .foto { width: 88px; height: 88px; }
+/* Fotos prontas: a galeria, as que combinam com o item e os itens ainda sem foto. */
+.galeria { display: grid; gap: 14px; align-content: start; min-height: 70dvh; }
+.galeria section, .sem-foto { display: grid; gap: 10px; }
+.galeria h3 { font-size: 1rem; }
+.galeria ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px 8px; }
+.galeria li button { padding: 0; display: grid; gap: 6px; align-content: start; width: 100%; height: 100%; font-size: .8rem; line-height: 1.25; text-align: center; }
+.galeria .foto { width: 100%; height: auto; aspect-ratio: 1; }
+.galeria [aria-pressed="true"] .foto { box-shadow: 0 0 0 3px var(--marca); }
+.combinam { display: grid; gap: 6px; margin-top: 8px; }
+.combinam > div { display: flex; gap: 8px; }
+.combinam button { padding: 0; position: relative; flex: none; width: 60px; height: 60px; border-radius: 12px; }
+.combinam img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
+.combinam [aria-pressed="true"] img { box-shadow: 0 0 0 3px var(--marca); }
+.combinam [aria-pressed="true"] svg { position: absolute; right: 4px; bottom: 4px; width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: var(--marca); color: #fff; }
+.combinam .todas { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; padding: 0 10px; background: var(--lilas); font-size: .85rem; font-weight: 600; }
+.combinam .todas svg { flex: none; width: 20px; color: var(--marca); }
+.sem-foto li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--linha); }
+.sem-foto li > button { padding: 0; display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; text-align: left; }
+.sem-foto li b, .sem-foto li small { display: block; }
+.sem-foto li small { color: var(--marca); }
+.sem-foto .fora .foto { filter: grayscale(1); opacity: .5; }
+.sem-foto .adicionar { display: grid; gap: 8px; position: sticky; bottom: -20px; margin: 4px -20px -20px; padding: 12px 20px 20px; background: #fff; }
+.ilustrativa { margin-top: -6px; text-align: right; }
 .barra-sacola { position: fixed; inset: auto 0 0; z-index: 2; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--linha); display: grid; justify-items: center; }
 .barra-sacola .botao { width: 100%; max-width: 1080px; }
 .barra-sacola b, .barra-sacola span + svg { margin-left: auto; }
@@ -532,7 +555,7 @@ button.linha { width: 100%; text-align: left; align-items: center; }
 .sacolas li { display: flex; align-items: center; padding-right: 6px; }
 .sacolas .foto { width: 48px; height: 48px; }
 .escolher { display: grid; gap: 16px; }
-.abre-foto { position: relative; display: block; width: 100%; }
+.abre-foto { position: relative; display: block; width: 100%; padding: 0; }
 .abre-foto .foto { width: 100%; height: min(300px, 40dvh); }
 .abre-foto > svg { position: absolute; right: 10px; bottom: 10px; width: 36px; height: 36px; padding: 9px; border-radius: 50%; background: rgb(0 0 0 / .55); color: #fff; }
 dialog.foto-inteira { width: 100vw; height: 100dvh; max-height: none; margin: 0; padding: 0; border-radius: 0; background: #000; overflow: hidden; touch-action: none; }

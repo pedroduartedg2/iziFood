@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(33);
+select plan(36);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'loja@teste.dev'),
@@ -66,6 +66,11 @@ select throws_ok($$ insert into produtos (loja_id, nome, categoria, preco_centav
 select throws_ok($$ insert into produtos (loja_id, nome, categoria, preco_centavos, foto)
   values (auth.uid(), 'Foto', 'X1', 100, '00000000-0000-0000-0000-00000000000b/a.webp') $$, '23514', null,
   'não usa foto de outra loja');
+select lives_ok($$ insert into produtos (loja_id, nome, categoria, preco_centavos, foto)
+  values (auth.uid(), 'Da galeria', 'Pizzas', 1000, '/galeria/pizza-atum.webp') $$, 'usa foto pronta da galeria');
+select throws_ok($$ update produtos set foto = '/galeria/../x.webp' where nome = 'Da galeria' $$, '23514', null, 'mas não outro endereço do site');
+select throws_ok($$ update produtos set foto = 'https://outro.site/galeria/x.webp' where nome = 'Da galeria' $$, '23514', null, 'nem de fora');
+delete from produtos where nome = 'Da galeria';
 
 select lives_ok($$ insert into storage.objects (bucket_id, name) values ('produtos', auth.uid() || '/x.jpg') $$, 'envia foto na própria pasta');
 select throws_ok($$ insert into storage.objects (bucket_id, name)

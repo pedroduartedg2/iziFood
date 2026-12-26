@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ItemSacola } from "../lib/aparelho";
 import { reais } from "../lib/formato";
+import { ehPronta } from "../lib/galeria";
 import { escolhaDaParte, precoDoItem, precoNoTamanho } from "../lib/preco";
 import type { Produto } from "../lib/tipos";
 import { Janela } from "./Base";
@@ -46,6 +47,7 @@ export function EscolherProduto(props: {
     <Janela titulo={produto.nome} aoFechar={props.aoFechar}>
       <div className="escolher">
         {produto.foto && <FotoQueAbre caminho={produto.foto} nome={produto.nome} />}
+        {ehPronta(produto.foto) && <small className="ilustrativa">Imagem ilustrativa</small>}
         {produto.descricao && <p>{produto.descricao}</p>}
         {produto.tamanhos.length > 1 && (
           <fieldset className="opcoes">

@@ -4,8 +4,10 @@ import { CampoDinheiro, EditorOpcoes, Escolha, lerLinhas, novaLinha } from "../c
 import { abrirPartes, EditorCombo, lerPartes, somaSeparada } from "../componentes/EditorCombo";
 import { Formulario } from "../componentes/Formulario";
 import { EscolherFoto } from "../componentes/Foto";
+import { FotosQueCombinam, Galeria } from "../componentes/Galeria";
 import { paraCentavos, reais } from "../lib/formato";
 import { apagarFoto, enviarFoto } from "../lib/foto";
+import { ehPronta } from "../lib/galeria";
 import { mensagemDeErro, supabase } from "../lib/supabase";
 import type { Produto } from "../lib/tipos";
 import { useLargo } from "../lib/useLargo";
@@ -32,7 +34,11 @@ export function FormProduto(props: {
   const [preco, setPreco] = useState<"um" | "tamanho">(produto?.tamanhos.length ? "tamanho" : "um");
   const [tamanhos, setTamanhos] = useState(() => (produto?.tamanhos ?? []).map(novaLinha));
   const [adicionais, setAdicionais] = useState(() => (produto?.adicionais ?? []).map(novaLinha));
+  const [nome, setNome] = useState(produto?.nome ?? "");
   const [arquivo, setArquivo] = useState<File | null>(null);
+  /** A que está salva ou uma da galeria. Quem envia um arquivo troca por ele. */
+  const [foto, setFoto] = useState(produto?.foto ?? null);
+  const [galeria, setGaleria] = useState(false);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [excluindo, setExcluindo] = useState(false);
@@ -65,7 +71,7 @@ export function FormProduto(props: {
         descricao: texto("descricao") || null,
         categoria: secao.trim(),
         preco_centavos: valor,
-        foto: enviada ?? produto?.foto ?? null,
+        foto: enviada ?? foto,
         tamanhos: listaTamanhos,
         adicionais: listaAdicionais,
         combo: listaPartes,
@@ -75,7 +81,7 @@ export function FormProduto(props: {
         ? tabela.update(linha).eq("id", produto.id)
         : tabela.insert({ ...linha, loja_id: props.loja }));
       if (error) throw new Error(mensagemDeErro(error));
-      if (enviada && produto?.foto) void apagarFoto(produto.foto);
+      if (produto?.foto && produto.foto !== linha.foto) void apagarFoto(produto.foto);
       props.aoSalvar(`${combo ? "Combo" : "Produto"} ${produto ? "atualizado" : "adicionado"}`, botao === "outro");
     } catch (falha) {
       if (enviada) void apagarFoto(enviada);
@@ -91,12 +97,21 @@ export function FormProduto(props: {
     props.aoSalvar(combo ? "Combo excluído" : "Produto excluído");
   }
 
+  /** Desmarcar a da galeria volta para a que o item já tinha. */
+  function usarPronta(caminho: string | null) {
+    setArquivo(null);
+    setFoto(caminho ?? (ehPronta(produto?.foto) ? null : produto?.foto ?? null));
+  }
+
   const oQueE = (
     <>
-      <EscolherFoto atual={produto?.foto ?? null} arquivo={arquivo} aoEscolher={setArquivo} nome="foto" />
       <Campo rotulo="Nome">
-        {(id) => <input id={id} name="nome" defaultValue={produto?.nome} minLength={2} maxLength={80} autoComplete="off" placeholder={combo ? "Ex.: Combo X-Salada" : "Ex.: X-Burger"} required />}
+        {(id) => <input id={id} name="nome" value={nome} onChange={(e) => setNome(e.target.value)} minLength={2} maxLength={80} autoComplete="off" placeholder={combo ? "Ex.: Combo X-Salada" : "Ex.: X-Burger"} required />}
       </Campo>
+      <div className="campo">
+        <EscolherFoto atual={foto} arquivo={arquivo} aoEscolher={setArquivo} nome="foto" />
+        <FotosQueCombinam nome={nome} secao={secao} atual={arquivo ? null : foto} aoEscolher={usarPronta} aoAbrir={() => setGaleria(true)} />
+      </div>
       <Campo rotulo="Descrição (opcional)">
         {(id) => <textarea id={id} name="descricao" rows={2} defaultValue={produto?.descricao ?? ""} maxLength={300} placeholder={combo ? "Ex.: lanche, batata e bebida" : "Ex.: pão, carne, queijo e salada"} />}
       </Campo>
@@ -163,6 +178,12 @@ export function FormProduto(props: {
             ...(combo ? [{ chave: "itens", titulo: "O que vem no combo?", conteudo: oQueVem, conferir: conferirPartes }] : []),
             { chave: "preco", titulo: "Quanto custa?", conteudo: quantoCusta },
           ]} />
+      )}
+      {galeria && (
+        <Galeria nome={nome} secao={secao} atual={arquivo ? null : foto} aoFechar={() => setGaleria(false)} aoEscolher={(caminho) => {
+          usarPronta(caminho);
+          setGaleria(false);
+        }} />
       )}
     </Janela>
   );

@@ -1,4 +1,4 @@
-import { Camera, ChevronRight, Flame, Pizza, Plus, Share2 } from "lucide-react";
+import { Camera, ChevronRight, Flame, Images, Pizza, Plus, Share2 } from "lucide-react";
 import { useState } from "react";
 import { BotaoAcao, Carregando, Vazio } from "../componentes/Base";
 import { Formulario } from "../componentes/Formulario";
@@ -14,6 +14,7 @@ import { FormProduto } from "./FormProduto";
 import { LerCardapio, useLeitura } from "./LerCardapio";
 import { JanelaDestaques, resumoDestaques } from "./Destaques";
 import { JanelaMeio, vendePizza } from "./MeioAMeio";
+import { SemFoto } from "./SemFoto";
 
 export type Mostrar = (r: { titulo: string; corpo?: string; erro?: boolean }) => void;
 
@@ -43,6 +44,7 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
   const [meio, setMeio] = useState(false);
   const [lendo, setLendo] = useState(false);
   const [topo, setTopo] = useState(false);
+  const [prontas, setProntas] = useState(false);
   const leFoto = useLeitura(podeEditar && Boolean(loja));
   /** Muda a cada produto novo, para o formulário recomeçar limpo. */
   const [vez, setVez] = useState(0);
@@ -58,6 +60,7 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
   if (loja === null) return <CriarCatalogo perfil={perfil} aoCriar={setLoja} />;
 
   const secoes = [...new Set(produtos.map((p) => p.categoria))];
+  const semFoto = produtos.filter((p) => !p.foto).length;
 
   async function alternarProduto(p: Produto) {
     const { error } = await supabase.from("produtos").update({ disponivel: !p.disponivel }).eq("id", p.id);
@@ -90,6 +93,13 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
           <button className="linha meio-convite" onClick={() => setLendo(true)}>
             <Camera aria-hidden />
             <div><b>{produtos.length < 5 ? "Já tem um cardápio pronto?" : "Adicionar pela foto do cardápio"}</b><span>Mande a foto e o app monta os itens</span></div>
+            <ChevronRight aria-hidden />
+          </button>
+        )}
+        {podeEditar && semFoto > 0 && (
+          <button className="linha meio-convite" onClick={() => setProntas(true)}>
+            <Images aria-hidden />
+            <div><b>{semFoto === 1 ? "1 item sem foto" : `${semFoto} itens sem foto`}</b><span>Use fotos prontas da galeria</span></div>
             <ChevronRight aria-hidden />
           </button>
         )}
@@ -129,7 +139,14 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
       {lendo && (
         <LerCardapio loja={perfil.id} produtos={produtos} aoFechar={() => setLendo(false)} aoSalvar={(quantos) => {
           setLendo(false);
-          mostrar({ titulo: quantos === 1 ? "1 item adicionado" : `${quantos} itens adicionados`, corpo: "Agora coloque as fotos: item com foto vende mais." });
+          mostrar({ titulo: quantos === 1 ? "1 item adicionado" : `${quantos} itens adicionados` });
+          void recarregar().then(() => setProntas(true));
+        }} />
+      )}
+      {prontas && semFoto > 0 && (
+        <SemFoto produtos={produtos} aoFechar={() => setProntas(false)} aoSalvar={(quantas) => {
+          setProntas(false);
+          mostrar({ titulo: quantas === 1 ? "1 foto colocada" : `${quantas} fotos colocadas` });
           void recarregar();
         }} />
       )}

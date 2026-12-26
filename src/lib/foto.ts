@@ -1,4 +1,5 @@
 import { PAINEL_DEMO } from "./apps";
+import { ehPronta } from "./galeria";
 import { type Balde, type BaldePublico, supabase } from "./supabase";
 
 const LADO = { produtos: 900, pessoas: 400 };
@@ -60,8 +61,8 @@ export async function manterSoEstaCnh(dono: string, caminho: string) {
   if (sobras.length) await pasta.remove(sobras);
 }
 
-/** Melhor esforço: se falhar, sobra um arquivo sem uso, e nada quebra. */
-export const apagarFoto = (caminho: string, balde: Balde = "produtos") => supabase.storage.from(balde).remove([caminho]);
+/** Melhor esforço: se falhar, sobra um arquivo sem uso, e nada quebra. As da galeria são do site e ficam. */
+export const apagarFoto = async (caminho: string, balde: Balde = "produtos") => { if (!ehPronta(caminho)) await supabase.storage.from(balde).remove([caminho]); };
 
 /** Todos os arquivos de uma loja ou de uma pessoa. */
 export async function apagarFotosDe(dono: string, balde: Balde) {

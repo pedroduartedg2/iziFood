@@ -45,7 +45,8 @@ export async function GET(pedido: Request): Promise<Response> {
         titulo = loja.nome;
         descricao = loja.descricao || `Veja o cardápio e peça online. ${loja.categoria} em ${loja.cidade}.`;
         const foto = loja.logo ?? loja.produtos.find((p: { foto: string | null }) => p.foto)?.foto;
-        if (foto) imagem = `${banco}/storage/v1/object/public/produtos/${foto}`;
+        // As da galeria são arquivos do próprio site.
+        if (foto) imagem = foto.startsWith("/") ? origin + foto : `${banco}/storage/v1/object/public/produtos/${foto}`;
       }
     } catch (erro) {
       console.error("prévia", erro); // sem banco, vai a prévia geral

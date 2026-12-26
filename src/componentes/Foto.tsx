@@ -12,7 +12,7 @@ export function EscolherFoto(props: { atual: string | null; arquivo: File | null
   const { arquivo } = props;
   const [previa, setPrevia] = useState("");
   useEffect(() => {
-    if (!arquivo) return;
+    if (!arquivo) return setPrevia("");
     const url = URL.createObjectURL(arquivo);
     setPrevia(url);
     return () => URL.revokeObjectURL(url);
