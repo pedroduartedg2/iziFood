@@ -24,6 +24,7 @@ export function NovoPedido(props: {
   loja: Loja | null;
   produtos: Produto[];
   temFixos: boolean;
+  temBalcao: boolean;
   aoFechar: () => void;
   aoCriar: (chamou: boolean) => void;
 }) {
@@ -118,7 +119,8 @@ export function NovoPedido(props: {
       conferir: () => (aMao || itens.length ? undefined : "Escolha pelo menos um produto."),
       conteudo: (
         <>
-        <div className="campo">
+          {!itens.length && <p>Para quem pediu por telefone, WhatsApp ou outro app. {props.temBalcao && "Vendeu na hora, para levar ou comer aí? Use o Balcão."}</p>}
+          <div className="campo">
             {aMao ? (
               <Campo rotulo="Itens">
                 {(id) => <textarea id={id} name="itens" rows={2} maxLength={2000} placeholder="Ex.: 2x X-Burger, 1x Guaraná" required />}
@@ -218,7 +220,7 @@ export function NovoPedido(props: {
   ];
 
   return (
-    <Janela segura={itens.length > 0} titulo="Novo pedido" aoFechar={props.aoFechar}>
+    <Janela segura={itens.length > 0} titulo="Anotar pedido" aoFechar={props.aoFechar}>
       <Formulario fixo juntas={largo} etapas={etapas} erro={erro} ocupado={ocupado} aoEnviar={enviar}
         final={retirada || lojaLeva ? <button className="botao principal" disabled={ocupado}>Salvar pedido</button> : (
           <>

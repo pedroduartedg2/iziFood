@@ -13,7 +13,7 @@ O cliente pede pelo catálogo da loja, a loja aceita e chama um entregador, e o 
 | `/pedido/...` | cliente: acompanha o pedido, sem precisar de conta |
 | `/painel` | loja e entregador, com login |
 | `/convite/...` | quem foi chamado para a equipe ou para ser entregador fixo |
-| `/admin` | quem opera o iziFood: aprova cadastros e cuida da cobrança |
+| `/admin` | quem opera o iziFood: vê o movimento do dia e os pedidos parados, acha um pedido pelo número, aprova cadastros e cuida da cobrança |
 
 ## Como funciona
 
@@ -50,9 +50,9 @@ Antes de aceitar, o entregador vê só a loja, o bairro (e a cidade, se for outr
 - **Link próprio:** quem chega por `/nome-da-loja` vê só aquela loja, com logo e sem caminho para as concorrentes. A loja baixa o QR Code pronto para imprimir. No WhatsApp e nas redes, o link aparece com nome, descrição e logo (função `api/previa.ts`, só na Vercel).
 - **Unidades:** um login cuida de várias. Cada unidade tem endereço, pedidos, link e fatura próprios, e pode nascer com o cardápio copiado.
 - **Equipe:** opcional. O padrão é só o dono. Atendente cuida dos pedidos, abre a loja e marca produto em falta. Gerente também muda cardápio e preços. Chave Pix, equipe e cobrança são só do dono.
-- **Vendas:** em Histórico, dono e gerente veem hoje, 7 dias e o mês, com o total por dia e os produtos que mais saem. Conta o que foi entregue, no fuso da loja. Atendente vê só o dia.
+- **Vendas:** na aba Vendas, dono e gerente veem hoje, 7 dias e o mês, com o total por dia e os produtos que mais saem. Conta o que foi entregue, no fuso da loja. Atendente vê só o dia.
 - **Cupons:** dono e gerente criam um código com desconto em porcentagem ou em reais, com mínimo, prazo e limite de usos opcionais. O desconto é só nos produtos, e o banco confere tudo de novo na hora do pedido. Pedido cancelado devolve o uso.
-- **Avaliações:** depois da entrega, quem pediu dá de 1 a 5 estrelas na página do pedido, por até 30 dias. A média e os comentários ficam em Histórico, só para a loja.
+- **Avaliações:** depois da entrega, quem pediu dá de 1 a 5 estrelas na página do pedido, por até 30 dias. A média e os comentários ficam na aba Vendas, só para a loja.
 - **Cidades:** nos cadastros, estado e cidade são listas com busca e todos os municípios do Brasil (`src/lib/cidades.json`). Na página inicial aparecem só as cidades com loja ou onde alguma loja entrega, já na de quem acessa: `api/local` usa a cidade que a Vercel descobre pelo IP e, se lá não houver loja, a mais perto em até 100 km. Se a pessoa permitir a localização do aparelho, ela acerta a cidade; a conta é feita no navegador (`src/lib/coordenadas.ts`). Nada é guardado.
 - **Entrega em outras cidades:** em Loja > Entrega e retirada, a loja soma cidades de até 100 km, cada uma com uma taxa só ou com taxa por bairro, como na cidade dela. Quem mora na vizinha acha a loja na página inicial, confirma a cidade ao pedir e paga a taxa de lá, que o banco confere. Quem entrega continua sendo da cidade da loja, onde é a coleta, e vê a cidade do cliente antes de aceitar.
 - **Cor da loja:** cada loja escolhe a cor da página dela e da página do pedido, ou usa a cor que o app acha no logo. O tema inteiro sai dessa cor, sempre com contraste para ler (`src/lib/cores.ts`).
@@ -63,7 +63,8 @@ Antes de aceitar, o entregador vê só a loja, o bairro (e a cidade, se for outr
 - **Celular e computador:** as telas mudam de forma a partir de 960 px. No computador, a sacola fica ao lado do cardápio, os pedidos da loja viram três colunas (novos, em preparo, prontos e a caminho) e o QR Code do Pix já aparece aberto.
 - **Cartão fidelidade:** a cada tantos pedidos entregues com o mesmo celular, o cliente ganha um cupom de uso único, que entra sozinho na próxima sacola.
 - **Balcão:** para quem atende na loja. A pessoa toca nos produtos, escolhe o pagamento e o pedido vai direto para o preparo, com comanda e tudo, mesmo com o catálogo fechado. Dá para deixar para receber na hora de entregar, e o Pix mostra o QR Code com o valor. O aparelho que ficou no Balcão abre direto nele. Entra em Vendas, sem comissão nem cartão fidelidade.
-- **Planilha:** em Histórico, dono e gerente baixam os pedidos entregues de um mês em CSV, sem dados de quem pediu.
+- **Planilha:** na aba Vendas, dono e gerente baixam os pedidos entregues de um mês em CSV, sem dados de quem pediu.
+- **Achar um pedido:** a aba Vendas e a aba Ganhos têm busca nos pedidos encerrados, por nome de quem pediu ou por número.
 - **Entregadores fixos:** entram por convite e a loja escolhe, em cada pedido, se chama os dela ou todos da cidade.
 
 ## Cobrança das lojas
@@ -136,7 +137,7 @@ Entregador só aparece para aprovar depois de completar o cadastro: PDF da CNH d
 
 O botão no canto do topo mostra quem entrou. Ali a pessoa muda nome, foto e senha, sai ou exclui a conta. O nome vale na equipe das lojas e no perfil de entregador. A foto fica no bucket público `pessoas`, com endereço aleatório, e só a própria pessoa troca ou apaga.
 
-Enquanto está com o pedido, a foto do entregador aparece para quem pediu. Em Histórico, ele vê os ganhos de hoje, dos últimos 7 dias e do mês.
+Enquanto está com o pedido, a foto do entregador aparece para quem pediu. Em Ganhos, ele vê os ganhos de hoje, dos últimos 7 dias e do mês. O que ele entregou em dinheiro aparece à parte, até a loja confirmar o acerto.
 
 ## Dinheiro da entrega
 

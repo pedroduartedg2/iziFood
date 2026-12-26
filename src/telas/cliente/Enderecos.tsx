@@ -110,6 +110,8 @@ export function CamposDoEndereco(props: {
   cidades?: readonly (readonly [string, string])[];
 }) {
   const { inicial, cidade, bairro, aoMudarLugar, loja, cidades = [] } = props;
+  // No primeiro, só o que faz o pedido chegar. Apelido e local marcado servem para separar um endereço do outro.
+  const primeiro = !inicial && !props.outros.length;
   const locais = loja?.locais ?? [];
   const atual = locais.find((l) => l.chave === cidade);
   const [tipo, setTipo] = useState(() => (inicial?.apelido
@@ -117,7 +119,7 @@ export function CamposDoEndereco(props: {
     : props.outros.some((e) => e.apelido === "Casa") ? "Outro" : "Casa"));
   return (
     <>
-      <CamposEndereco inicial={inicial?.endereco} dica={locais.length === 1 ? `Entrega em ${locais[0]!.cidade} - ${locais[0]!.uf}.` : undefined}
+      <CamposEndereco cepDepois inicial={inicial?.endereco} dica={locais.length === 1 ? `Entrega em ${locais[0]!.cidade} - ${locais[0]!.uf}.` : undefined}
         aoAchar={(achado) => {
           const chave = chaveCidade(achado.cidade, achado.uf);
           const local = locais.find((l) => l.chave === chave);
@@ -160,16 +162,20 @@ export function CamposDoEndereco(props: {
           {(id) => <input id={id} name="complemento" placeholder="Apto, bloco, referência" defaultValue={inicial?.complemento} maxLength={200} />}
         </Campo>
       </div>
-      <Escolha rotulo="Salvar como" valor={tipo} aoMudar={setTipo} opcoes={[...PRONTOS, "Outro"].map((t) => [t, t] as const)} />
-      {tipo === "Outro" ? (
-        <Campo rotulo="Apelido">
-          {(id) => (
-            <input id={id} name="apelido" autoComplete="off" placeholder="Por exemplo, casa da mãe" maxLength={30} required
-              defaultValue={inicial && !PRONTOS.includes(inicial.apelido) ? inicial.apelido : ""} />
-          )}
-        </Campo>
-      ) : <input type="hidden" name="apelido" value={tipo} />}
-      <EstouAqui ponto={props.ponto} jaTinha={Boolean(inicial?.ponto)} aoMudar={props.aoMarcar} />
+      {!primeiro && (
+        <>
+          <Escolha rotulo="Salvar como" valor={tipo} aoMudar={setTipo} opcoes={[...PRONTOS, "Outro"].map((t) => [t, t] as const)} />
+          {tipo === "Outro" ? (
+            <Campo rotulo="Apelido">
+              {(id) => (
+                <input id={id} name="apelido" autoComplete="off" placeholder="Por exemplo, casa da mãe" maxLength={30} required
+                  defaultValue={inicial && !PRONTOS.includes(inicial.apelido) ? inicial.apelido : ""} />
+              )}
+            </Campo>
+          ) : <input type="hidden" name="apelido" value={tipo} />}
+          <EstouAqui ponto={props.ponto} jaTinha={Boolean(inicial?.ponto)} aoMudar={props.aoMarcar} />
+        </>
+      )}
     </>
   );
 }

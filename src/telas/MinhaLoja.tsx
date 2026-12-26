@@ -1,5 +1,5 @@
 import { ChevronRight, Download, ExternalLink, QrCode as IconeQr } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { encode } from "uqr";
 import { Janela } from "../componentes/Base";
 import { Esqueleto } from "../componentes/Esqueleto";
@@ -83,58 +83,67 @@ export function MinhaLoja(props: {
     </li>
   );
 
+  /** Um ajuste que também mostra como está: horário, entrega, Pix e a cara da loja. */
+  const ajustar = (qual: Ajuste) => {
+    const [, titulo, resumo] = resumoAjustes(loja!).find(([este]) => este === qual)!;
+    return linha(qual, titulo, resumo);
+  };
+  const grupo = (nome: string, linhas: ReactNode[]) => linhas.some(Boolean) && (
+    <section className="grupo">
+      <h2>{nome}</h2>
+      <ul className="linhas">{linhas}</ul>
+    </section>
+  );
+
   return (
     <>
-      <div className={gerente ? "duas ajustes" : "grupo"}>
-        {loja && (
-          <section className="cartao largo link-loja">
-            <div>
-              <h2>Link da sua loja</h2>
-              <p>Coloque no Instagram, no WhatsApp e no Google. Quem abre vê só a sua loja.</p>
-            </div>
-            <b className="endereco-link">{linkDaLoja(loja).replace(/^https?:\/\//, "")}</b>
-            <Compartilhar loja={loja} nome={perfil.nome} mostrar={mostrar} />
-            <div className="lado-a-lado junto">
-              <button className="botao texto" onClick={() => setAberta("qr")}><IconeQr /> QR Code</button>
-              <a className="botao texto" href={linkDaLoja(loja)} target="_blank" rel="noreferrer">Ver loja <ExternalLink /></a>
-            </div>
-          </section>
-        )}
-
-        {gerente && (
-          <section className="grupo">
-            <h2>Ajustes</h2>
-            <ul className="linhas">
-              {loja && resumoAjustes(loja)
-                .filter(([qual]) => dono || qual !== "pix")
-                .flatMap(([qual, titulo, resumo]) => [
-                  linha(qual, titulo, resumo),
-                  qual === "pix" && (temMp || contaMp) && linha("mercado-pago", "Pix automático e cartão",
-                    contaMp ? "Ligado. O pedido é confirmado sozinho" : "Pare de conferir o banco a cada pedido"),
-                ])}
-              {loja && zap && linha("whatsapp", "Avisos no WhatsApp", resumoWhatsApp(zap))}
-              {loja && linha("cupons", "Cupons de desconto", "Crie um código para divulgar")}
-              {loja && linha("fidelidade", "Cartão fidelidade", resumoFidelidade(loja))}
-              {loja && catalogo.produtos.length > 1 && linha("meio", "Pizza meio a meio", resumoMeio(loja))}
-              {linha("perfil", "Nome, telefone e endereço", perfil.endereco ?? "")}
-              {dono && cobra ? linha("plano", "Plano e faturas", faturaAberta
-                ? `${reais(faturaAberta.total_centavos)}. ${situacaoFatura(faturaAberta)}`
-                : plano.gratis_ate ? "No período grátis" : "Tudo em dia") : null}
-            </ul>
-          </section>
-        )}
-
-        <section className="grupo">
-          <h2>Se precisar</h2>
-          <ul className="linhas">
-            {linha("impressao", "Impressão da comanda", props.imprimeSozinha ? "Sai sozinha neste aparelho" : "Você toca na impressora de cada pedido")}
-            {linha("fixos", "Meus entregadores", fixos.length ? fixos.map((f) => f.nome.split(" ")[0]).join(", ") : "Convide quem já entrega para você")}
-            {dono && linha("equipe", "Equipe", "Dê acesso a quem atende com você")}
-            {gerente && loja && linha("bloqueados", "Clientes bloqueados", "Quem não pode mais pedir pelo app")}
-            {dono && linha("unidade", "Outra unidade", "Abra uma filial com o mesmo cardápio")}
-            {!dono && linha("sair", "Sair desta loja", "Você perde o acesso aos pedidos")}
-          </ul>
-        </section>
+      <div className="duas">
+        <div className="grupo assuntos">
+          {loja && (
+            <section className="cartao largo link-loja">
+              <div>
+                <h2>Link da sua loja</h2>
+                <p>Coloque no Instagram, no WhatsApp e no Google. Quem abre vê só a sua loja.</p>
+              </div>
+              <b className="endereco-link">{linkDaLoja(loja).replace(/^https?:\/\//, "")}</b>
+              <Compartilhar loja={loja} nome={perfil.nome} mostrar={mostrar} />
+              <div className="lado-a-lado junto">
+                <button className="botao texto" onClick={() => setAberta("qr")}><IconeQr /> QR Code</button>
+                <a className="botao texto" href={linkDaLoja(loja)} target="_blank" rel="noreferrer">Ver loja <ExternalLink /></a>
+              </div>
+            </section>
+          )}
+          {grupo("Dia a dia", [
+            loja && gerente && ajustar("horario"),
+            loja && gerente && ajustar("entrega"),
+            linha("fixos", "Meus entregadores", fixos.length ? fixos.map((f) => f.nome.split(" ")[0]).join(", ") : "Convide quem já entrega para você"),
+            linha("impressao", "Impressão da comanda", props.imprimeSozinha ? "Sai sozinha neste aparelho" : "Você toca na impressora de cada pedido"),
+          ])}
+          {grupo("Receber e pagar", [
+            loja && dono && ajustar("pix"),
+            loja && dono && (temMp || contaMp) && linha("mercado-pago", "Pix automático e cartão",
+              contaMp ? "Ligado. O pedido é confirmado sozinho" : "Pare de conferir o banco a cada pedido"),
+            dono && cobra && linha("plano", "Plano e faturas", faturaAberta
+              ? `${reais(faturaAberta.total_centavos)}. ${situacaoFatura(faturaAberta)}`
+              : plano.gratis_ate ? "No período grátis" : "Tudo em dia"),
+          ])}
+        </div>
+        <div className="grupo assuntos">
+          {grupo("Vender mais", [
+            loja && gerente && linha("cupons", "Cupons de desconto", "Crie um código para divulgar"),
+            loja && gerente && linha("fidelidade", "Cartão fidelidade", resumoFidelidade(loja)),
+            loja && gerente && zap && linha("whatsapp", "Avisos no WhatsApp", resumoWhatsApp(zap)),
+            loja && gerente && catalogo.produtos.length > 1 && linha("meio", "Pizza meio a meio", resumoMeio(loja)),
+          ])}
+          {grupo("Sua loja", [
+            loja && gerente && ajustar("dados"),
+            gerente && linha("perfil", "Nome, telefone e endereço", perfil.endereco ?? ""),
+            dono && linha("equipe", "Equipe", "Dê acesso a quem atende com você"),
+            gerente && loja && linha("bloqueados", "Clientes bloqueados", "Quem não pode mais pedir pelo app"),
+            dono && linha("unidade", "Outra unidade", "Abra uma filial com o mesmo cardápio"),
+            !dono && linha("sair", "Sair desta loja", "Você perde o acesso aos pedidos"),
+          ])}
+        </div>
       </div>
 
       {loja && aberta && ["entrega", "horario", "pix", "dados"].includes(aberta) && (

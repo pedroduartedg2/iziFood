@@ -25,7 +25,7 @@ function fechaAs({ horarios }: Cardapio) {
 }
 
 /** "R$ 5,00", ou "R$ 5 a R$ 12" quando muda de um lugar para outro. */
-function taxaResumida(loja: Cardapio) {
+export function taxaResumida(loja: Cardapio) {
   const taxas = ondeEntrega(loja).flatMap(taxasDe);
   const [menor, maior] = [Math.min(...taxas), Math.max(...taxas)];
   if (menor === maior) return menor ? reais(menor) : "Grátis";
@@ -70,13 +70,12 @@ function Compartilhar({ loja }: { loja: Cardapio }) {
   );
 }
 
-const Dado = ({ icone, valor, texto, aoAbrir }: { icone: ReactNode; valor: ReactNode; texto: string; aoAbrir: () => void }) => (
-  <button className="tl-dado" onClick={aoAbrir}>{icone}<b>{valor}</b><span>{texto}</span></button>
+const Dado = ({ icone, valor, texto }: { icone: ReactNode; valor: ReactNode; texto: ReactNode }) => (
+  <span className="tl-dado">{icone}<b>{valor}</b>{texto}</span>
 );
 
 export function TopoLoja({ loja, voltar }: { loja: Cardapio; voltar: string | null }) {
   const [aberto, setAberto] = useState(false);
-  const abrir = () => setAberto(true);
   const { avaliacao, tempo, fidelidade } = loja;
   const fotos = [...new Set(loja.produtos.flatMap((p) => p.foto ?? []))].slice(0, 5);
   const fecha = fechaAs(loja);
@@ -93,25 +92,23 @@ export function TopoLoja({ loja, voltar }: { loja: Cardapio; voltar: string | nu
           {loja.logo && <Foto caminho={loja.logo} />}
           <div>
             <h1>{loja.nome}</h1>
-            <p>{loja.categoria}, {loja.cidade}</p>
+            <p className={`tl-situacao ${loja.aberta ? "aberta" : ""}`}>
+              <b>{loja.aberta ? "Aberta" : loja.pausada ? "Em pausa" : "Fechada"}</b> {loja.aberta ? fecha && `até ${fecha}` : loja.abre && `${loja.pausada ? "volta" : "abre"} ${loja.abre}`}
+            </p>
           </div>
         </div>
-        <div className={`tl-situacao ${loja.aberta ? "aberta" : ""}`}>
-          <p><b>{loja.aberta ? "Aberta agora" : loja.pausada ? "Em pausa" : "Fechada"}</b> {loja.aberta ? fecha && `até ${fecha}` : loja.abre && `${loja.pausada ? "volta" : "abre"} ${loja.abre}`}</p>
-          <button className="botao texto" onClick={abrir} aria-label="Ver horários, entrega e avaliações">Ver mais <ChevronRight aria-hidden /></button>
-        </div>
         {loja.descricao && <p className="tl-sobre">{loja.descricao}</p>}
-        <div className="tl-dados">
-          <Dado aoAbrir={abrir} icone={<Star aria-hidden className={avaliacao ? "cheia" : ""} />} valor={avaliacao ? media(avaliacao.media) : "Nova"}
-            texto={avaliacao ? `${avaliacao.total} avaliações` : "ainda sem nota"} />
-          {tempo && <Dado aoAbrir={abrir} icone={<Clock aria-hidden />} valor={`${tempo.de} a ${tempo.ate} min`} texto="costuma chegar" />}
-          <Dado aoAbrir={abrir} icone={<Bike aria-hidden />} valor={taxaResumida(loja)} texto="entrega" />
-          {!tempo && loja.minimo_centavos > 0 && <Dado aoAbrir={abrir} icone={<ShoppingBag aria-hidden />} valor={reais(loja.minimo_centavos)} texto="pedido mínimo" />}
-        </div>
+        <button className="tl-dados" onClick={() => setAberto(true)}>
+          <Dado icone={<Star aria-hidden className={avaliacao ? "cheia" : ""} />} valor={avaliacao ? media(avaliacao.media) : "Nova"}
+            texto={avaliacao && <small>({avaliacao.total})<span className="so-leitor"> avaliações</span></small>} />
+          {tempo && <Dado icone={<Clock aria-hidden />} valor={`${tempo.de} a ${tempo.ate} min`} texto={<span className="so-leitor">para chegar</span>} />}
+          <Dado icone={<Bike aria-hidden />} valor={taxaResumida(loja)} texto={<span className="so-leitor">de entrega</span>} />
+          <span className="tl-mais"><span>Ver mais</span><ChevronRight aria-hidden /></span>
+        </button>
         <div className="tl-selos">
           {loja.tem_cupom && <span className="vale"><Ticket aria-hidden /> Aceita cupom</span>}
           {fidelidade && <span className="vale"><Gift aria-hidden /> {fidelidade.porcento}% de desconto a cada {fidelidade.pedidos} pedidos</span>}
-          {tempo && loja.minimo_centavos > 0 && <span><ShoppingBag aria-hidden /> Mínimo {reais(loja.minimo_centavos)}</span>}
+          {loja.minimo_centavos > 0 && <span><ShoppingBag aria-hidden /> Mínimo {reais(loja.minimo_centavos)}</span>}
           {loja.retirada && <span><Store aria-hidden /> Dá para buscar na loja</span>}
           {loja.agenda && <span><CalendarClock aria-hidden /> Aceita hora marcada</span>}
           {outras > 0 && <span><MapPin aria-hidden /> Entrega em {outras + 1} cidades</span>}

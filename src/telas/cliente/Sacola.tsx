@@ -13,7 +13,7 @@ import { guardarEntrega } from "../../lib/conta";
 import type { PedidoDemo } from "../../lib/estadoDemo";
 import { formatarTelefone, marcado, paraCentavos, reais } from "../../lib/formato";
 import { type Aqui, estaLonge, type Longe, porExtenso, temPrecisao } from "../../lib/longe";
-import { type CupomUsado, descontoDoCupom, descreverItens, ondeEntrega, precoDoItem, taxaDeEntrega } from "../../lib/preco";
+import { type CupomUsado, descontoDoCupom, descreverItens, ondeEntrega, precoDoItem, taxaDeEntrega, taxasDe } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
 import { mesmoNome } from "../../lib/texto";
 import type { Cardapio } from "../../lib/tipos";
@@ -21,6 +21,7 @@ import {
   bairroNaLoja, CamposContato, CamposDoEndereco, EstouAqui, Icone, lerContato, lerEndereco, localDoEndereco, nomeDoLugar, SelectBairro, TrocarEndereco,
 } from "./Enderecos";
 import { podePedir, textoFechada } from "./PaginaLoja";
+import { taxaResumida } from "./TopoLoja";
 
 type Pagar = "pix" | "credito" | "cartao" | "dinheiro";
 /** "Hoje", "Amanhã" ou "Sex, 25/12". */
@@ -342,6 +343,18 @@ export function Sacola(props: {
   );
 }
 
+/** A entrega no endereço que a sacola vai sugerir. null: a pessoa ainda não disse onde, ou a loja cobra por bairro e não atende o dela. */
+function taxaProvavel(loja: Cardapio) {
+  const locais = ondeEntrega(loja);
+  const taxas = locais.flatMap(taxasDe);
+  for (const e of lerCliente().enderecos) {
+    const local = localDoEndereco(e, locais);
+    const centavos = local && taxaDeEntrega(local, bairroNaLoja(local, e.bairro));
+    if (typeof centavos === "number") return { centavos, lugar: nomeDoLugar(e) };
+  }
+  return Math.min(...taxas) === Math.max(...taxas) && locais.length === 1 ? { centavos: taxas[0]!, lugar: "" } : null;
+}
+
 /** O que já foi escolhido. Vai na janela do celular e ao lado do cardápio no computador. */
 export function ItensDaSacola(props: {
   loja: Cardapio;
@@ -355,10 +368,24 @@ export function ItensDaSacola(props: {
   const preco = (i: ItemSacola) => precoDoItem(produtos.get(i.produto_id), i) ?? 0;
   const subtotal = itens.reduce((soma, i) => soma + preco(i) * i.quantidade, 0);
   const falta = loja.minimo_centavos - subtotal;
+  const taxa = taxaProvavel(loja);
   return (
     <>
       <ListaDeItens produtos={loja.produtos} itens={itens} mudarItens={props.mudarItens} />
-      <dl className="contas"><div><dt>Subtotal</dt><dd>{reais(subtotal)}</dd></div></dl>
+      <dl className="contas">
+        {taxa ? (
+          <>
+            <div><dt>Subtotal</dt><dd>{reais(subtotal)}</dd></div>
+            <div><dt>Entrega{taxa.lugar && ` em ${taxa.lugar}`}</dt><dd>{taxa.centavos ? reais(taxa.centavos) : "Grátis"}</dd></div>
+            <div><dt>Total</dt><dd>{reais(subtotal + taxa.centavos)}</dd></div>
+          </>
+        ) : (
+          <>
+            <div><dt>Entrega, conforme o endereço</dt><dd>{taxaResumida(loja)}</dd></div>
+            <div><dt>Subtotal</dt><dd>{reais(subtotal)}</dd></div>
+          </>
+        )}
+      </dl>
       <div className="acoes">
         {falta > 0 && <p className="faixa">Faltam {reais(falta)} para o pedido mínimo.</p>}
         {!loja.aberta && <p className="faixa">{textoFechada(loja)}</p>}

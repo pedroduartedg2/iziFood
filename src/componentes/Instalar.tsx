@@ -1,10 +1,10 @@
 import {
-  Check, Compass, Copy, Download, EllipsisVertical, LogIn, type LucideIcon, MonitorDown, Share, Smartphone, SquarePlus, X,
+  BellOff, BellRing, Check, Compass, Copy, Download, EllipsisVertical, LogIn, type LucideIcon, MonitorDown, RotateCw, Settings, Share, SlidersHorizontal, Smartphone, SquarePlus, X,
 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { gravarAbreNoPainel, gravarFechouInstalar } from "../lib/aparelho";
 import { ESTE_APP, type NomeApp, NOMES, PAINEL_ANTIGO } from "../lib/apps";
-import { caminho, instalarComUmToque, podeConvidar, useInstalacao } from "../lib/instalar";
+import { abertoComoApp, caminho, instalarComUmToque, podeConvidar, useInstalacao } from "../lib/instalar";
 import { Janela } from "./Base";
 import { Ir } from "./Ir";
 
@@ -156,6 +156,53 @@ export function InstalarParaAvisos({ para }: { para: Para }) {
       <span>No iPhone, os avisos chegam com o app instalado.</span>
       <button className="botao secundario pequeno" onClick={instalar}>Ver como instalar</button>
       {janela}
+    </div>
+  );
+}
+
+function passosDosAvisos(): Passo[] {
+  const deNovo: Passo = [RotateCw, "Volte para cá", "A tela se acerta sozinha. Se este recado continuar, feche o app e abra de novo."];
+  const app = abertoComoApp();
+  switch (caminho()) {
+    case "ios": return [
+      [Settings, "Abra os Ajustes do iPhone", "É o ícone de engrenagem, na tela inicial."],
+      [BellRing, `Toque em Notificações e procure ${NOME}`, "Os apps ficam em ordem alfabética."],
+      [Check, "Ligue Permitir Notificações", "Deixe os sons ligados também."],
+      deNovo,
+    ];
+    case "android": return [
+      app
+        ? [Smartphone, "Segure o dedo no ícone do app", "Fica na tela inicial. Depois toque em Informações do app, ou no i."]
+        : [SlidersHorizontal, "Toque no ícone ao lado do endereço", "Fica à esquerda do endereço do site, no alto da tela. Depois toque em Permissões."],
+      [BellRing, "Toque em Notificações", "Deixe em Permitir, com o som ligado."],
+      deNovo,
+    ];
+    default: return [
+      [SlidersHorizontal, "Clique no ícone ao lado do endereço", "Fica à esquerda do endereço do site, no alto da janela. Pode ser um cadeado."],
+      [BellRing, "Ache Notificações", "Troque de Bloquear para Permitir."],
+      deNovo,
+    ];
+  }
+}
+
+/** A pessoa disse não uma vez, e o navegador não deixa perguntar de novo. */
+export function AvisosBloqueados({ para }: { para: Para }) {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <div className="faixa">
+      <BellOff aria-hidden />
+      <span><b>Os avisos estão bloqueados.</b> {para === "loja" ? "Você pode perder pedidos" : "Você pode perder entregas"} com o app fechado.</span>
+      <button className="botao secundario pequeno" onClick={() => setAberto(true)}>Como liberar</button>
+      {aberto && (
+        <Janela espacada titulo="Liberar os avisos" aoFechar={() => setAberto(false)}>
+          <ol className="passos-instalar">
+            {passosDosAvisos().map(([Icone, titulo, texto]) => (
+              <li key={titulo}><span><Icone aria-hidden /></span><div><b>{titulo}</b><small>{texto}</small></div></li>
+            ))}
+          </ol>
+          <button className="botao principal" onClick={() => setAberto(false)}>Entendi</button>
+        </Janela>
+      )}
     </div>
   );
 }

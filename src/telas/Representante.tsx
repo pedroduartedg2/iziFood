@@ -26,6 +26,8 @@ const LINKS = [
   { Icone: UtensilsCrossed, nome: "Loja para testar de verdade", para: "O pedido chega no painel, do começo ao fim", link: `${enderecoDo("cliente")}/izi-burger`, texto: "Veja como fica o cardápio de uma loja no iziFood" },
 ];
 
+/** O último tipo de loja mostrado, neste aparelho. */
+const TIPO = "representante-tipo";
 /** A última cidade escolhida, neste aparelho. */
 const CIDADE = "representante-cidade";
 
@@ -103,6 +105,7 @@ function Dentro({ area, email }: { area: Area; email: string }) {
   const nome = area.nome ?? conta?.nome ?? email;
   const { precos } = usePrecos();
   const [chave, setChave] = useState(() => localStorage.getItem(CIDADE) ?? "");
+  const [tipo, setTipo] = useState(() => TIPOS_DEMO.find((t) => t === localStorage.getItem(TIPO)) ?? TIPOS_DEMO[0]!);
   const cidades = [...area.cidades].sort((a, b) => a.cidade.localeCompare(b.cidade, "pt-BR"));
   const daqui = cidades.find((l) => chaveDe(l) === chave) ?? cidades[0];
   /** Para quem recebe o link, só a escolhida. Para o representante, todas, para trocar lá dentro. */
@@ -123,6 +126,39 @@ function Dentro({ area, email }: { area: Area; email: string }) {
           <p>Coloque o nome, o logo e a cor dela, e apresente como se já estivesse pronta.</p>
           <Link className="botao principal" to="/apresentar"><Play /> Preparar visita</Link>
         </section>
+        <section className="rp-market">
+          <h2>Lojas de demonstração</h2>
+          <p>Escolha o tipo da loja. Peça em <b>Cardápio</b> e veja o pedido chegar em <b>Painel</b>, a tela de quem é dono. Nada é enviado.</p>
+          <div className="rp-tipos" role="group" aria-label="Tipo de loja">
+            {TIPOS_DEMO.map((t) => (
+              <button key={t} aria-pressed={t === tipo} onClick={() => {
+                setTipo(t);
+                localStorage.setItem(TIPO, t);
+              }}><Foto caminho={logoDaDemo(t)} /><span>{DEMOS[t].tipo}</span></button>
+            ))}
+          </div>
+          <div className="rp-abrir">
+            <a className="botao principal" href={linkDaDemo(`/${tipo}/painel`, abrir)} target="_blank" rel="noreferrer" aria-label={`Painel de ${DEMOS[tipo].tipo}`}>Painel</a>
+            <a className="botao secundario" href={linkDaDemo(`/${tipo}`, abrir)} target="_blank" rel="noreferrer" aria-label={`Cardápio de ${DEMOS[tipo].tipo}`}>Cardápio</a>
+            <a className="botao secundario" href={`https://wa.me/?text=${encodeURIComponent(`Veja como fica o seu cardápio no iziFood: ${linkDaDemo(`/${tipo}`, mandar)}`)}`}
+              target="_blank" rel="noreferrer" aria-label={`Enviar ${DEMOS[tipo].tipo} pelo WhatsApp`}><MessageCircle aria-hidden /> Enviar</a>
+          </div>
+        </section>
+        <h2>Documentos</h2>
+        {area.materiais.length
+          ? <ul className="linhas">{area.materiais.map((m) => <Documento key={m.id} material={m} />)}</ul>
+          : <Vazio titulo="Nenhum documento ainda">Quando o iziFood colocar, aparece aqui.</Vazio>}
+        <section className="rp-market">
+          <div className="rp-logos" aria-hidden>{TIPOS_DEMO.map((tipo) => <Foto key={tipo} caminho={logoDaDemo(tipo)} />)}</div>
+          <h2>Marketplace</h2>
+          <p>O iziFood como o cliente vê: todas as lojas de demonstração juntas, com busca por loja e por comida.</p>
+          <div className="rp-botoes">
+            <a className="botao principal" href={linkDaDemo("", abrir)} target="_blank" rel="noreferrer" aria-label="Abrir o marketplace"><LayoutGrid aria-hidden /> Abrir</a>
+            <a className="botao secundario" href={`https://wa.me/?text=${encodeURIComponent(`Veja como o iziFood mostra as lojas para quem vai pedir: ${linkDaDemo("", mandar)}`)}`}
+              target="_blank" rel="noreferrer" aria-label="Enviar o marketplace pelo WhatsApp"><MessageCircle aria-hidden /> Enviar</a>
+          </div>
+          <a className="botao texto" href={enderecoDo("cliente")} target="_blank" rel="noreferrer">Ver as lojas que já estão no iziFood</a>
+        </section>
         {daqui && (
           <section className="cartao largo">
             <h2>Cidade das demonstrações</h2>
@@ -135,35 +171,6 @@ function Dentro({ area, email }: { area: Area; email: string }) {
             ) : <p>As lojas de exemplo aparecem em {nomeDe(daqui)}.</p>}
           </section>
         )}
-        <section className="rp-market">
-          <div className="rp-logos" aria-hidden>{TIPOS_DEMO.map((tipo) => <Foto key={tipo} caminho={logoDaDemo(tipo)} />)}</div>
-          <h2>Marketplace</h2>
-          <p>O iziFood como o cliente vê: todas as lojas de demonstração juntas, com busca por loja e por comida.</p>
-          <div>
-            <a className="botao principal" href={linkDaDemo("", abrir)} target="_blank" rel="noreferrer" aria-label="Abrir o marketplace"><LayoutGrid aria-hidden /> Abrir</a>
-            <a className="botao secundario" href={`https://wa.me/?text=${encodeURIComponent(`Veja como o iziFood mostra as lojas para quem vai pedir: ${linkDaDemo("", mandar)}`)}`}
-              target="_blank" rel="noreferrer" aria-label="Enviar o marketplace pelo WhatsApp"><MessageCircle aria-hidden /> Enviar</a>
-          </div>
-          <a className="botao texto" href={enderecoDo("cliente")} target="_blank" rel="noreferrer">Ver as lojas que já estão no iziFood</a>
-        </section>
-        <h2>Lojas de demonstração</h2>
-        <p>Faça um pedido em <b>Cardápio</b> e veja ele chegar em <b>Painel</b>, a tela de quem é dono. É tudo de exemplo, nada é enviado.</p>
-        <ul className="demos">
-          {TIPOS_DEMO.map((tipo) => (
-            <li key={tipo}>
-              <Foto caminho={logoDaDemo(tipo)} />
-              <b>{DEMOS[tipo].tipo}</b>
-              <a className="botao principal pequeno" href={linkDaDemo(`/${tipo}/painel`, abrir)} target="_blank" rel="noreferrer" aria-label={`Painel de ${DEMOS[tipo].tipo}`}>Painel</a>
-              <a className="botao secundario pequeno" href={linkDaDemo(`/${tipo}`, abrir)} target="_blank" rel="noreferrer" aria-label={`Cardápio de ${DEMOS[tipo].tipo}`}>Cardápio</a>
-              <a className="botao texto pequeno" href={`https://wa.me/?text=${encodeURIComponent(`Veja como fica o seu cardápio no iziFood: ${linkDaDemo(`/${tipo}`, mandar)}`)}`}
-                target="_blank" rel="noreferrer" aria-label={`Enviar ${DEMOS[tipo].tipo} pelo WhatsApp`}><MessageCircle aria-hidden /> Enviar</a>
-            </li>
-          ))}
-        </ul>
-        <h2>Documentos</h2>
-        {area.materiais.length
-          ? <ul className="linhas">{area.materiais.map((m) => <Documento key={m.id} material={m} />)}</ul>
-          : <Vazio titulo="Nenhum documento ainda">Quando o iziFood colocar, aparece aqui.</Vazio>}
         <h2>Links para usar na rua</h2>
         <ul className="linhas">
           {LINKS.map(({ Icone, nome, para, link, texto }) => (

@@ -211,13 +211,10 @@ export function Acompanhar() {
                 <MessageCircle /> Receber avisos no WhatsApp
               </a>
             )}
-            <a className={pedido.zap ? "botao texto" : "botao secundario"} target="_blank" rel="noreferrer"
+            <a className={pedido.zap || novo ? "botao texto" : "botao secundario"} target="_blank" rel="noreferrer"
               href={linkWhatsApp(pedido.loja_telefone, novo && !pedido.zap ? resumoDoPedido(pedido) : `Olá! É sobre o pedido nº ${pedido.numero} do iziFood.`)}>
-              <MessageCircle /> {novo && !pedido.zap ? "Enviar resumo no WhatsApp da loja" : "Falar com a loja"}
+              <MessageCircle /> {novo && !pedido.zap ? "Enviar resumo no WhatsApp" : "Falar com a loja"}
             </a>
-            {podeDesistir && !responder && (
-              <button className="botao texto" onClick={() => setCancelando(true)}>Cancelar pedido</button>
-            )}
             {pedido.loja_slug && <Link className="botao texto" to={`/${pedido.loja_slug}`}>Voltar para a loja</Link>}
           </div>
         </section>
@@ -245,6 +242,9 @@ export function Acompanhar() {
           <p>
             {comoPaga(pedido)}.
           </p>
+          {podeDesistir && !responder && (
+            <button className="botao texto cancelar" onClick={() => setCancelando(true)}>Cancelar pedido</button>
+          )}
           {pedido.tirados && !responder && <p className="observacao">Faltou {pedido.tirados}. {pedido.status !== "cancelado" && oQueVolta(pedido)}</p>}
         </section>
       </main>

@@ -1,4 +1,5 @@
 import { type ReactNode, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { buscarCep, type EnderecoDoCep, mascararCep, separarEndereco } from "../lib/cep";
 import { soDigitos } from "../lib/formato";
 import { Campo } from "./Base";
@@ -14,6 +15,8 @@ export function CamposEndereco(props: {
   comBairro?: boolean;
   /** Endereço de outra pessoa: o navegador não sugere o de quem digita. */
   deOutro?: boolean;
+  /** O CEP só aparece no toque. Em cidade de CEP único ele não ajuda, e é um campo a mais. */
+  cepDepois?: boolean;
   /** Quando devolve um texto, o endereço não serve e a rua não é preenchida. */
   aoAchar?: (achado: EnderecoDoCep) => string | undefined;
   children?: ReactNode;
@@ -21,6 +24,8 @@ export function CamposEndereco(props: {
   const { comBairro, deOutro } = props;
   const [inicio] = useState(() => separarEndereco(props.inicial ?? ""));
   const [cep, setCep] = useState("");
+  const [comCep, setComCep] = useState(!props.cepDepois);
+  const campoCep = useRef<HTMLInputElement>(null);
   const [rua, setRua] = useState(inicio.rua);
   const [numero, setNumero] = useState([inicio.numero, !comBairro && inicio.resto].filter(Boolean).join(", "));
   const [bairro, setBairro] = useState(comBairro ? inicio.resto : "");
@@ -60,15 +65,20 @@ export function CamposEndereco(props: {
 
   return (
     <>
-      <Campo rotulo="CEP (opcional)">
+      {!comCep ? (
+        <button type="button" className="ligacao" onClick={() => {
+          flushSync(() => setComCep(true));
+          campoCep.current?.focus();
+        }}>Preencher pelo CEP</button>
+      ) : <Campo rotulo="CEP (opcional)">
         {(id) => (
           <>
-            <input id={id} inputMode="numeric" autoComplete={deOutro ? "off" : "postal-code"} placeholder="Preenche o endereço para você"
+            <input ref={campoCep} id={id} inputMode="numeric" autoComplete={deOutro ? "off" : "postal-code"} placeholder="Preenche o endereço para você"
               value={cep} aria-describedby={`${id}-recado`} onChange={(e) => void mudarCep(e.target.value, e.target)} />
             <small id={`${id}-recado`} className={recado?.erro ? "erro" : undefined} role="status" hidden={!recado}>{recado?.texto}</small>
           </>
         )}
-      </Campo>
+      </Campo>}
       {props.children}
       <div className="lado-a-lado rua">
         <Campo rotulo="Rua" dica={props.dica}>

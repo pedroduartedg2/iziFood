@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BotaoAcao, Janela } from "../componentes/Base";
 import { Esqueleto } from "../componentes/Esqueleto";
@@ -16,22 +17,31 @@ export function Aceitar({ pedido: p, ultimo, executar }: { pedido: Pedido; ultim
   const sugerido = ultimo && tempos.includes(ultimo) ? ultimo : p.retirada ? 20 : 50;
   const [escolhido, setEscolhido] = useState<number | null>(null);
   const minutos = escolhido ?? sugerido;
+  const [mudando, setMudando] = useState(false);
+  const verbo = p.retirada ? "Pronto em" : "Chega em";
   const noApp = p.pagamento === "pix" || p.pagamento === "credito";
   return (
     <>
-      {!p.agendado_para && (
-        <div className="prometer" role="group" aria-label={p.retirada ? "Em quantos minutos fica pronto" : "Em quantos minutos chega"}>
-          <span>{p.retirada ? "Fica pronto em" : "Chega em"} <b>{minutos} min</b>{noApp && " depois de pago"}</span>
+      {mudando && (
+        <div className="prometer" role="group" aria-label={`${verbo}, em minutos`}>
+          <span>{verbo} quantos minutos{noApp && ", depois de pago"}?</span>
           <div>
             {tempos.map((t) => (
-              <button key={t} aria-pressed={t === minutos} aria-label={`${t} minutos`} onClick={() => setEscolhido(t)}>{t}</button>
+              <button key={t} aria-pressed={t === minutos} aria-label={`${t} minutos`} onClick={() => { setEscolhido(t); setMudando(false); }}>{t}</button>
             ))}
           </div>
         </div>
       )}
-      <BotaoAcao classe="principal" acao={async () => void (await executar("confirmar_pedido", { p_id: p.id, ...(!p.agendado_para && { p_minutos: minutos }) }))}>
-        Aceitar pedido
-      </BotaoAcao>
+      <div className="aceitar">
+        {!p.agendado_para && (
+          <button className="tempo" aria-expanded={mudando} aria-label={`${verbo} ${minutos} minutos. Mudar o tempo`} onClick={() => setMudando(!mudando)}>
+            <span>{verbo}<b>{minutos} min</b></span><ChevronDown aria-hidden />
+          </button>
+        )}
+        <BotaoAcao classe="principal" acao={async () => void (await executar("confirmar_pedido", { p_id: p.id, ...(!p.agendado_para && { p_minutos: minutos }) }))}>
+          Aceitar pedido
+        </BotaoAcao>
+      </div>
     </>
   );
 }

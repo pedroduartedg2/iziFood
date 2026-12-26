@@ -1,6 +1,6 @@
-import { ChevronDown, ChevronRight, Clock, MapPin, MessageCircle, Phone, Printer, Star, Store } from "lucide-react";
+import { ChevronDown, ChevronRight, Clock, MapPin, MessageCircle, Navigation, Phone, Printer, Star, Store } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
-import { duracao, formatarTelefone, linkMapa, linkWhatsApp, marcado, minutosDesde, quando, reais } from "../lib/formato";
+import { duracao, formatarTelefone, linkMapa, linkWaze, linkWhatsApp, marcado, minutosDesde, quando, reais } from "../lib/formato";
 import { Avatar } from "./Avatar";
 import { Media } from "./Estrelas";
 import { type Feito, Selo } from "./Movimento";
@@ -16,6 +16,18 @@ function Contato({ nome, telefone }: { nome: string; telefone: string }) {
         <MessageCircle />
       </a>
     </span>
+  );
+}
+
+/** O próximo passo de quem está saindo. Depois de abrir a rota, quem ganha destaque é o botão de quem chegou. */
+export function Rota({ endereco, principal, aoAbrir }: { endereco: string; principal: boolean; aoAbrir: () => void }) {
+  return (
+    <div className="rota">
+      <a className={`botao ${principal ? "principal" : "secundario"}`} target="_blank" rel="noreferrer" href={linkMapa(endereco)} onClick={aoAbrir}>
+        <Navigation aria-hidden /> Ver rota no Maps
+      </a>
+      <a className="botao secundario" target="_blank" rel="noreferrer" href={linkWaze(endereco)} onClick={aoAbrir} aria-label="Ver rota no Waze">Waze</a>
+    </div>
   );
 }
 
@@ -88,12 +100,15 @@ export function CartaoLoja(props: {
   pedido: Pedido; online: Online | null; semApp: boolean; foto?: string; feito?: Feito; pixAutomatico: boolean; aoImprimir: () => void;
   /** Os botões que só fazem falta de vez em quando. */
   mais: ReactNode;
-  children: ReactNode;
+  /** O botão que encerra a entrega só ganha destaque depois que a pessoa abriu a rota. */
+  children: (naRua: boolean) => ReactNode;
 }) {
   const { pedido: p, online, children } = props;
   const { cliente } = p;
-  // Antes de aceitar, e na hora de levar, a pessoa precisa ver tudo.
-  const inteiro = !p.confirmado_em || (p.status === "coletado" && p.entrega_propria);
+  const novo = !p.confirmado_em;
+  // Na hora de levar, a pessoa precisa ver tudo.
+  const inteiro = p.status === "coletado" && p.entrega_propria;
+  const [naRua, setNaRua] = useState(false);
   const [tocou, setTocou] = useState<boolean>();
   const id = useId();
   if (!cliente) return null;
@@ -104,7 +119,7 @@ export function CartaoLoja(props: {
     : cobranca(p);
   const onde = p.origem === "balcao" ? "Balcão" : p.retirada ? "Vai buscar" : p.destino_bairro;
   return (
-    <article id={`pedido-${p.id}`} data-cartao={p.id} className={p.confirmado_em ? "cartao compacto" : "cartao compacto novo"}>
+    <article id={`pedido-${p.id}`} data-cartao={p.id} className={novo ? "cartao compacto novo" : "cartao compacto"}>
       <header>
         <Espera pedido={p} />
         <div>
@@ -128,7 +143,8 @@ export function CartaoLoja(props: {
             <b>{cliente.nome}</b>{p.origem !== "balcao" && `, ${onde}`}
             <small className={cobrar ? "cobranca cobrar" : "cobranca"}>{texto}</small>
           </span>
-          <ChevronDown aria-label={aberto ? "Fechar detalhes" : "Ver detalhes"} />
+          {novo && <em>{aberto ? "Fechar" : "Ver ou recusar"}</em>}
+          <ChevronDown aria-label={novo ? undefined : aberto ? "Fechar detalhes" : "Ver detalhes"} aria-hidden={novo || undefined} />
         </button>
       )}
       {aberto && (
@@ -164,15 +180,22 @@ export function CartaoLoja(props: {
       {p.status === "buscando" && online !== null && (
         <p className="observacao">{quemFoiChamado(p, online, props.semApp)}</p>
       )}
-      <div className="acoes">{children}{aberto && props.mais}</div>
+      <div className="acoes">
+        {inteiro && <Rota endereco={cliente.endereco ?? p.destino_bairro} principal={!naRua} aoAbrir={() => setNaRua(true)} />}
+        {children(naRua)}
+        {aberto && props.mais}
+      </div>
       <Selo feito={props.feito} />
     </article>
   );
 }
 
 /** O entregador vê o trajeto, mas só os contatos e detalhes da parada em que está. */
-export function CartaoEntregador({ pedido: p, feito, children }: { pedido: Pedido; feito?: Feito; children: ReactNode }) {
+export function CartaoEntregador({ pedido: p, feito, children }: { pedido: Pedido; feito?: Feito; children: (naRua: boolean) => ReactNode }) {
   const { cliente } = p;
+  /** O trecho em que a pessoa já abriu a rota: até a loja ou até o cliente. */
+  const [abriu, setAbriu] = useState("");
+  const naRua = abriu === p.status;
   const naColeta = p.status === "aceito" || p.status === "na_loja";
   const indoAoCliente = p.status === "coletado";
   return (
@@ -218,12 +241,9 @@ export function CartaoEntregador({ pedido: p, feito, children }: { pedido: Pedid
       <Cobranca pedido={p} />
       <div className="acoes">
         {(p.status === "aceito" || indoAoCliente) && (
-          <a className="botao secundario" target="_blank" rel="noreferrer"
-            href={linkMapa(indoAoCliente ? (cliente?.endereco ?? p.destino_bairro) : p.loja_endereco)}>
-            Abrir rota no mapa
-          </a>
+          <Rota endereco={indoAoCliente ? (cliente?.endereco ?? p.destino_bairro) : p.loja_endereco} principal={!naRua} aoAbrir={() => setAbriu(p.status)} />
         )}
-        {children}
+        {children(naRua)}
       </div>
       <Selo feito={feito} />
     </article>

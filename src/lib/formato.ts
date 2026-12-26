@@ -70,6 +70,7 @@ export function marcado(iso: string) {
 
 export const linkMapa = (endereco: string) =>
   `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(endereco)}`;
+export const linkWaze = (endereco: string) => `https://waze.com/ul?q=${encodeURIComponent(endereco)}&navigate=yes`;
 /** Com texto, a conversa abre com ele escrito, e a pessoa só toca em enviar. */
 export const linkWhatsApp = (telefone: string, texto?: string) =>
   `https://wa.me/55${telefone}${texto ? `?text=${encodeURIComponent(texto)}` : ""}`;

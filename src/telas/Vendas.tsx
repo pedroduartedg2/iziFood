@@ -1,4 +1,4 @@
-import { Star } from "lucide-react";
+import { Clock, Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Esqueleto } from "../componentes/Esqueleto";
 import { Estrelas, media } from "../componentes/Estrelas";
@@ -6,6 +6,7 @@ import { Barras } from "../componentes/Barras";
 import { Escolha } from "../componentes/Campos";
 import { dia, quando, reais } from "../lib/formato";
 import { chamar } from "../lib/supabase";
+import type { Pedido } from "../lib/tipos";
 
 type Periodo = "hoje" | "semana" | "mes";
 interface Dia {
@@ -100,8 +101,9 @@ export function Vendas({ empresa, versao }: { empresa: string; versao: string })
 }
 
 /** O que o entregador recebeu de taxa nas entregas concluídas. */
-export function Ganhos({ versao }: { versao: string }) {
+export function Ganhos({ versao, esperando }: { versao: string; /** Em dinheiro, até a loja confirmar o acerto. */ esperando: Pedido[] }) {
   const { periodo, setPeriodo, erro, resumo } = useResumo<Pick<Resumo, "total" | "pedidos" | "dias">>("resumo_ganhos", null, versao);
+  const falta = esperando.reduce((soma, p) => soma + p.taxa_centavos, 0);
   return (
     <section className="vendas" aria-label="Seus ganhos">
       <Escolha rotulo="Seus ganhos" valor={periodo} aoMudar={setPeriodo} opcoes={OPCOES} />
@@ -114,8 +116,14 @@ export function Ganhos({ versao }: { versao: string }) {
               {resumo.pedidos > 1 && `, média de ${reais(resumo.total / resumo.pedidos)}`}
             </small>
           </div>
+          {falta > 0 && (
+            <p className="faixa">
+              <Clock aria-hidden />
+              <span><b>Mais {reais(falta)}</b> de {esperando.length === 1 ? "1 entrega" : `${esperando.length} entregas`} em dinheiro. Entra na conta quando a loja confirmar o acerto.</span>
+            </p>
+          )}
           {resumo.total > 0 && resumo.dias.length > 1 && <PorDia key={periodo} dias={resumo.dias} item="entrega" />}
-          <small>Soma das taxas de entrega. Quem paga é a loja, direto para você. Entrega em dinheiro entra quando a loja confirma o acerto.</small>
+          <small>Soma das taxas de entrega. Quem paga é a loja, direto para você.</small>
         </>
       )}
       <MinhaNota versao={versao} />

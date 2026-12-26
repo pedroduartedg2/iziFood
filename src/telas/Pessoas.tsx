@@ -181,7 +181,7 @@ export function JanelaBloqueados({ perfil, aoFechar }: { perfil: Perfil; aoFecha
   useEffect(() => void carregar(), [carregar]);
   return (
     <Janela espacada titulo="Clientes bloqueados" aoFechar={aoFechar}>
-      <p>Para bloquear alguém, abra o pedido da pessoa em Histórico. Ela não consegue mais pedir na sua loja pelo app.</p>
+      <p>Para bloquear alguém, abra o pedido da pessoa em Vendas. Ela não consegue mais pedir na sua loja pelo app.</p>
       {erro && <p className="erro" role="alert">{erro}</p>}
       {!lista && !erro && <Esqueleto />}
       {lista?.length === 0 && <Vazio titulo="Ninguém bloqueado" />}

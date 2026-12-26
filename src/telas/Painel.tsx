@@ -1,4 +1,4 @@
-import { Bell, BellRing, Check, VolumeX, ChevronRight, ClipboardList, HandCoins, History, Pause, Plus, Store, UserRound, Utensils } from "lucide-react";
+import { Bell, BellRing, Check, VolumeX, ChevronRight, ClipboardList, ChartNoAxesColumn, HandCoins, Pause, Plus, Store, UserRound, Utensils, Wallet } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useFotosDeQuemPediu } from "../componentes/Avatar";
@@ -7,14 +7,14 @@ import { Esqueleto } from "../componentes/Esqueleto";
 import { Acertos } from "../componentes/Acertos";
 import { Comanda, marcarImpressos, useImpressao, useImpressaoAutomatica } from "../componentes/Comanda";
 import { CartaoEntregador, CartaoLoja, cobranca, esperaDesde, LinhaHistorico, type Online, trocoALevar } from "../componentes/CartaoPedido";
-import { AppMudou, CartaoInstalar, ConviteInstalar, InstalarParaAvisos } from "../componentes/Instalar";
+import { AppMudou, AvisosBloqueados, CartaoInstalar, ConviteInstalar, InstalarParaAvisos } from "../componentes/Instalar";
 import { Ir } from "../componentes/Ir";
 import { type Feito, Movimento } from "../componentes/Movimento";
 import { SeletorUnidade } from "../componentes/SeletorUnidade";
 import { PAINEL_DEMO } from "../lib/apps";
 import { gravarImpressao, gravarNoBalcao, lerImpressao, lerNoBalcao } from "../lib/aparelho";
 import { mostrarNaTela } from "../lib/destino";
-import { ehHoje, linkMapa, minutosDesde, quando, reais } from "../lib/formato";
+import { ehHoje, minutosDesde, quando, reais } from "../lib/formato";
 import { registrarAparelho, situacaoNotificacao, tocar, useSom } from "../lib/notificacoes";
 import type { ContaMp } from "../lib/mercadoPago";
 import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
@@ -25,6 +25,7 @@ import { useDados } from "../lib/useDados";
 import { Balcao, type Cobranca, CobrarPix, Receber } from "./Balcao";
 import { BotaoConta } from "./Conta";
 import { FormDocumentos, useDocumentos } from "./Documentos";
+import { Encerrados } from "./Encerrados";
 import { Entregar } from "./Entregar";
 import { FormPerfil } from "./FormPerfil";
 import { Compartilhar, MeuCatalogo } from "./MeuCatalogo";
@@ -250,6 +251,23 @@ export function Painel(props: {
     mostrarNaTela(alvo);
   });
 
+  // Quem foi liberar os avisos nas configurações volta e encontra a tela certa.
+  useEffect(() => {
+    if (notificacao !== "bloqueada") return;
+    const conferir = () => {
+      const agora = situacaoNotificacao();
+      if (document.visibilityState !== "visible" || agora === "bloqueada") return;
+      setNotificacao(agora);
+      if (agora === "ativa") void registrarAparelho().catch((e) => console.error("push", e));
+    };
+    document.addEventListener("visibilitychange", conferir);
+    window.addEventListener("focus", conferir);
+    return () => {
+      document.removeEventListener("visibilitychange", conferir);
+      window.removeEventListener("focus", conferir);
+    };
+  }, [notificacao]);
+
   async function ativarNotificacoes() {
     await Notification.requestPermission();
     setNotificacao(situacaoNotificacao());
@@ -327,11 +345,11 @@ export function Painel(props: {
   const acerto = <Acertos pedidos={acertos} feitos={feitos} tipo={perfil.tipo} executar={executar} confirmar={setConfirmacao} />;
 
   /** Na porta do cliente, quem leva é o entregador ou a própria loja. */
-  function encerramento(p: Pedido, semEntrega: string, encerrar: (entregue: boolean) => Promise<unknown>, aoEntregar?: () => void) {
+  function encerramento(p: Pedido, naRua: boolean, semEntrega: string, encerrar: (entregue: boolean) => Promise<unknown>, aoEntregar?: () => void) {
     const { texto, cobrar } = cobranca(p);
     return (
       <>
-        <button className="botao principal" onClick={aoEntregar ?? (() =>
+        <button className={`botao ${naRua ? "principal" : "secundario"}`} onClick={aoEntregar ?? (() =>
           setConfirmacao({
             titulo: `Entregou para ${p.cliente?.nome ?? "o cliente"}?`,
             texto: cobrar ? `${texto}. Só confirme depois de receber.` : "O pedido já está pago.",
@@ -384,7 +402,7 @@ export function Painel(props: {
   }
 
   /** agora: o próximo passo, sempre à vista. mais: o que só faz falta de vez em quando, e abre com os detalhes. */
-  function acoesLoja(p: Pedido): { agora: ReactNode; mais?: ReactNode } {
+  function acoesLoja(p: Pedido, naRua: boolean): { agora: ReactNode; mais?: ReactNode } {
     const id = { p_id: p.id };
     const valor = reais(p.cliente?.valor_centavos ?? 0);
     // Quem pediu pelo app lê o motivo na tela dele. No balcão e no pedido lançado à mão, basta confirmar.
@@ -403,26 +421,19 @@ export function Painel(props: {
     );
     if (!p.confirmado_em) {
       return {
-        agora: (
-          <>
-            <Aceitar pedido={p} ultimo={ultimoTempo(p.retirada)} executar={executar} />
-            <div className="lado-a-lado junto">
-              {faltou}
-              {cancelar("Recusar pedido", `Recusar o pedido nº ${p.numero}?`, "O cliente é avisado na hora.")}
-            </div>
-          </>
+        agora: <Aceitar pedido={p} ultimo={ultimoTempo(p.retirada)} executar={executar} />,
+        mais: (
+          <div className="lado-a-lado junto">
+            {faltou}
+            {cancelar("Recusar pedido", `Recusar o pedido nº ${p.numero}?`, "O cliente é avisado na hora.")}
+          </div>
         ),
       };
     }
     if (p.status === "coletado") {
       if (!p.entrega_propria) return minutosDesde(p.atualizado_em) >= 40 ? { agora: fecharPorQuemSumiu(p), mais: atrasar } : { agora: null, mais: <>{atrasar}{fecharPorQuemSumiu(p)}</> };
       return {
-        agora: (
-          <>
-            <a className="botao secundario" target="_blank" rel="noreferrer" href={linkMapa(p.cliente?.endereco ?? p.destino_bairro)}>Abrir rota no mapa</a>
-            {encerramento(p, "O cliente é avisado na hora.", (entregue) => executar("encerrar_entrega", { ...id, p_entregue: entregue }))}
-          </>
-        ),
+        agora: encerramento(p, naRua, "O cliente é avisado na hora.", (entregue) => executar("encerrar_entrega", { ...id, p_entregue: entregue })),
         mais: atrasar,
       };
     }
@@ -536,11 +547,11 @@ export function Painel(props: {
   const ultimoTempo = (retirada: boolean) => (pedidos ?? []).filter((p) => p.previsao_minutos && p.retirada === retirada)
     .reduce<Pedido | null>((m, p) => (!m || p.confirmado_em! > m.confirmado_em! ? p : m), null)?.previsao_minutos ?? null;
 
-  function acoesEntregador(p: Pedido) {
+  function acoesEntregador(p: Pedido, naRua: boolean) {
     const id = { p_id: p.id };
     const avancar = (p_status: string) => () => executar("avancar_entrega", { ...id, p_status });
     const desistir = (
-      <button className="botao texto" onClick={() =>
+      <button className="botao texto desistir" onClick={() =>
         setConfirmacao({
           titulo: "Desistir desta entrega?",
           texto: "A loja será avisada e outro entregador será chamado.",
@@ -555,7 +566,7 @@ export function Painel(props: {
       case "buscando":
         return <BotaoAcao classe="principal" acao={() => executar("aceitar_pedido", id)}>Aceitar entrega</BotaoAcao>;
       case "aceito":
-        return <><BotaoAcao classe="principal" acao={avancar("na_loja")}>Cheguei na loja</BotaoAcao>{desistir}</>;
+        return <><BotaoAcao classe={naRua ? "principal" : "secundario"} acao={avancar("na_loja")}>Cheguei na loja</BotaoAcao>{desistir}</>;
       case "na_loja": {
         const troco = trocoALevar(p);
         if (!troco) return <><BotaoAcao classe="principal" acao={avancar("coletado")}>Peguei o pedido</BotaoAcao>{desistir}</>;
@@ -570,7 +581,7 @@ export function Painel(props: {
         );
       }
       default:
-        return encerramento(p, "A loja será avisada para combinar a devolução.", (entregue) => executar("avancar_entrega", { ...id, p_status: entregue ? "entregue" : "nao_entregue" }),
+        return encerramento(p, naRua, "A loja será avisada para combinar a devolução.", (entregue) => executar("avancar_entrega", { ...id, p_status: entregue ? "entregue" : "nao_entregue" }),
           // Só quem pediu pelo app tem código.
           p.origem === "catalogo" ? () => setEntregando(p) : undefined);
     }
@@ -611,11 +622,10 @@ export function Painel(props: {
   const cartoes = (itens: Pedido[]) => (
     <div className="cartoes">
       {itens.map((p) => {
-        if (!empresa) return <CartaoEntregador key={p.id} pedido={p} feito={feitos[p.id]}>{acoesEntregador(p)}</CartaoEntregador>;
-        const { agora, mais } = acoesLoja(p);
+        if (!empresa) return <CartaoEntregador key={p.id} pedido={p} feito={feitos[p.id]}>{(naRua) => acoesEntregador(p, naRua)}</CartaoEntregador>;
         return (
           <CartaoLoja key={p.id} pedido={p} online={online} semApp={Boolean(catalogo.loja?.entrega_propria)} foto={fotos[p.id]} feito={feitos[p.id]}
-            pixAutomatico={Boolean(contaMp)} aoImprimir={() => imprimir(p)} mais={mais}>{agora}</CartaoLoja>
+            pixAutomatico={Boolean(contaMp)} aoImprimir={() => imprimir(p)} mais={acoesLoja(p, false).mais}>{(naRua) => acoesLoja(p, naRua).agora}</CartaoLoja>
         );
       })}
     </div>
@@ -675,7 +685,7 @@ export function Painel(props: {
                         : plano?.em_atraso ? "Volta assim que a fatura for paga"
                         : pausadaAte ? `Volta às ${quando(pausadaAte)}. Toque para voltar agora`
                         : agora && !agora.aberta ? (agora.abre ? `Abre sozinha ${agora.abre}` : (papel === "dono" ? "Confira o horário em Loja" : "Fale com quem é dono da loja"))
-                        : loja.horarios ? "Fecha sozinha no fim do horário" : "Recebendo pedidos pelo catálogo"}
+                        : loja.horarios ? "Fecha sozinha" : "Recebendo pedidos"}
                     </small>
                   </span>
                   <i />
@@ -687,7 +697,7 @@ export function Painel(props: {
             )}
             <div className="titulo-acao">
               <h1>Pedidos</h1>
-              <button className="botao secundario pequeno" onClick={() => setCriando(true)}><Plus /> Novo pedido</button>
+              <button className="botao secundario pequeno" onClick={() => setCriando(true)}><Plus /> Anotar pedido</button>
             </div>
           </div>
           {acerto}
@@ -748,7 +758,7 @@ export function Painel(props: {
         {/* Com entrega na mão, o próximo passo vem primeiro. */}
         {cartoes(minhas)}
         {acerto}
-        {conta && !conta.foto && (
+        {conta && !conta.foto && !minhas.length && (
           <div className="faixa">
             <span>Coloque sua foto. Quem pediu vê quem está levando e fica mais tranquilo.</span>
             <button className="botao secundario pequeno" onClick={() => setContaAberta(true)}>Colocar foto</button>
@@ -772,7 +782,7 @@ export function Painel(props: {
     if (!pedidos) return <Esqueleto />;
     const hoje = historico.filter((p) => p.status === "entregue" && ehHoje(p.atualizado_em));
     const total = hoje.reduce((soma, p) => soma + (p.cliente?.valor_centavos ?? 0), 0);
-    if (!historico.length) return <Vazio titulo="Nada por aqui ainda">Os pedidos encerrados aparecem nesta tela.</Vazio>;
+    if (!historico.length) return <Vazio titulo="Nada por aqui ainda">{empresa ? "Suas vendas e os pedidos encerrados aparecem" : "Seus ganhos e as entregas feitas aparecem"} nesta tela.</Vazio>;
     const ultimo = historico.reduce((m, p) => (p.atualizado_em > m ? p.atualizado_em : m), "");
     const gere = papel === "dono" || papel === "gerente";
     return (
@@ -784,16 +794,16 @@ export function Painel(props: {
             <Avaliacoes empresa={perfil.id} versao={ultimo} />
             <Planilha empresa={perfil.id} />
           </div>
-        ) : !empresa ? <Ganhos versao={`${ultimo} ${acertos.length}`} /> : <div className="resumo">
+        ) : !empresa ? <Ganhos versao={`${ultimo} ${acertos.length}`} esperando={acertos.filter((p) => p.status === "entregue")} /> : <div className="resumo">
           <span>Vendas de hoje</span>
           <b>{reais(total)}</b>
           <small>{hoje.length === 1 ? "1 pedido entregue" : `${hoje.length} pedidos entregues`}, já com a taxa de entrega</small>
         </div>}
         <section className="grupo">
           <h2>{empresa ? "Pedidos encerrados" : "Entregas encerradas"}</h2>
-          <ul className="linhas">
-            {historico.map((p) => <LinhaHistorico key={p.id} pedido={p} papel={perfil.tipo} aoAbrir={empresa ? () => setRevendo(p) : undefined} />)}
-          </ul>
+          {empresa
+            ? <Encerrados pedidos={historico} empresa={perfil.id} aoAbrir={setRevendo} />
+            : <ul className="linhas">{historico.map((p) => <LinhaHistorico key={p.id} pedido={p} papel={perfil.tipo} />)}</ul>}
         </section>
       </div>
     );
@@ -809,7 +819,7 @@ export function Painel(props: {
             ["pedidos", empresa ? "Pedidos" : "Entregas", ClipboardList],
             ...(temBalcao ? ([["balcao", "Balcão", HandCoins]] as const) : []),
             ...(empresa ? ([["catalogo", "Catálogo", Utensils]] as const) : []),
-            ["historico", "Histórico", History],
+            ["historico", empresa ? "Vendas" : "Ganhos", empresa ? ChartNoAxesColumn : Wallet],
             ["perfil", empresa ? "Loja" : "Perfil", empresa ? Store : UserRound],
           ] as const).map(([valor, nome, Icone]) => (
             <button key={valor} className={valor === "historico" && Object.values(feitos).some((f) => f.encerrou && f.saindo) ? "recebeu" : undefined} aria-current={atual === valor ? "page" : undefined} onClick={() => {
@@ -879,7 +889,7 @@ export function Painel(props: {
           </div>
         )}
         {notificacao === "bloqueada" && (
-          <p className="faixa">Os avisos estão bloqueados. Libere as notificações deste site nas configurações do navegador.</p>
+          <AvisosBloqueados para={empresa ? "loja" : "entregador"} />
         )}
         {notificacao === "instalar" && (
           <InstalarParaAvisos para={empresa ? "loja" : "entregador"} />
@@ -954,6 +964,7 @@ export function Painel(props: {
           empresa={perfil.id}
           local={perfil}
           temFixos={fixos.length > 0}
+          temBalcao={temBalcao}
           loja={catalogo.loja ?? null}
           produtos={catalogo.produtos}
           aoFechar={() => setCriando(false)}

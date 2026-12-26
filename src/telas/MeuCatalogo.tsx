@@ -1,4 +1,4 @@
-import { Camera, ChevronRight, Flame, Images, Pizza, Plus, Share2 } from "lucide-react";
+import { Camera, ChevronRight, Flame, Images, Pizza, Plus, Search, Share2 } from "lucide-react";
 import { useState } from "react";
 import { BotaoAcao, Vazio } from "../componentes/Base";
 import { Esqueleto } from "../componentes/Esqueleto";
@@ -7,6 +7,7 @@ import { Foto } from "../componentes/Foto";
 import { reais } from "../lib/formato";
 import { daParaMontar } from "../lib/preco";
 import { mensagemDeErro, supabase } from "../lib/supabase";
+import { simples } from "../lib/texto";
 import type { Acesso, Loja, Perfil, Produto } from "../lib/tipos";
 import { criarLoja } from "../lib/unidades";
 import { type Catalogo, linkDaLoja } from "../lib/useCatalogo";
@@ -46,6 +47,7 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
   const [lendo, setLendo] = useState(false);
   const [topo, setTopo] = useState(false);
   const [prontas, setProntas] = useState(false);
+  const [busca, setBusca] = useState("");
   const leFoto = useLeitura(podeEditar && Boolean(loja));
   /** Muda a cada produto novo, para o formulário recomeçar limpo. */
   const [vez, setVez] = useState(0);
@@ -61,6 +63,8 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
   if (loja === null) return <CriarCatalogo perfil={perfil} aoCriar={setLoja} />;
 
   const secoes = [...new Set(produtos.map((p) => p.categoria))];
+  const procurado = simples(busca.trim());
+  const visiveis = procurado ? produtos.filter((p) => simples(`${p.nome} ${p.categoria}`).includes(procurado)) : produtos;
   const semFoto = produtos.filter((p) => !p.foto).length;
 
   async function alternarProduto(p: Produto) {
@@ -83,40 +87,51 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
             </div>
           )}
         </div>
-        {podeEditar && !loja.meio_secoes.length && vendePizza(loja, produtos) && (
-          <button className="linha meio-convite" onClick={() => setMeio(true)}>
-            <Pizza aria-hidden />
-            <div><b>Vende pizza meio a meio?</b><span>Deixe o cliente juntar dois sabores no pedido</span></div>
-            <ChevronRight aria-hidden />
-          </button>
+        {produtos.length > 8 && (
+          <label className="procurar">
+            <Search aria-hidden />
+            <input type="search" enterKeyHint="search" autoComplete="off" aria-label="Buscar no catálogo" placeholder="Buscar no catálogo" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          </label>
         )}
-        {leFoto && (
-          <button className="linha meio-convite" onClick={() => setLendo(true)}>
-            <Camera aria-hidden />
-            <div><b>{produtos.length < 5 ? "Já tem um cardápio pronto?" : "Adicionar pela foto do cardápio"}</b><span>Mande a foto e o app monta os itens</span></div>
-            <ChevronRight aria-hidden />
-          </button>
+        {!procurado && (
+          <>
+            {podeEditar && !loja.meio_secoes.length && vendePizza(loja, produtos) && (
+              <button className="linha meio-convite" onClick={() => setMeio(true)}>
+                <Pizza aria-hidden />
+                <div><b>Vende pizza meio a meio?</b><span>Deixe o cliente juntar dois sabores no pedido</span></div>
+                <ChevronRight aria-hidden />
+              </button>
+            )}
+            {leFoto && (
+              <button className="linha meio-convite" onClick={() => setLendo(true)}>
+                <Camera aria-hidden />
+                <div><b>{produtos.length < 5 ? "Já tem um cardápio pronto?" : "Adicionar pela foto do cardápio"}</b><span>Mande a foto e o app monta os itens</span></div>
+                <ChevronRight aria-hidden />
+              </button>
+            )}
+            {podeEditar && semFoto > 0 && (
+              <button className="linha meio-convite" onClick={() => setProntas(true)}>
+                <Images aria-hidden />
+                <div><b>{semFoto === 1 ? "1 item sem foto" : `${semFoto} itens sem foto`}</b><span>Use fotos prontas da galeria</span></div>
+                <ChevronRight aria-hidden />
+              </button>
+            )}
+            {podeEditar && produtos.length > 2 && (
+              <button className="linha meio-convite" onClick={() => setTopo(true)}>
+                <Flame aria-hidden />
+                <div><b>Topo do cardápio</b><span>{resumoDestaques(loja)}</span></div>
+                <ChevronRight aria-hidden />
+              </button>
+            )}
+          </>
         )}
-        {podeEditar && semFoto > 0 && (
-          <button className="linha meio-convite" onClick={() => setProntas(true)}>
-            <Images aria-hidden />
-            <div><b>{semFoto === 1 ? "1 item sem foto" : `${semFoto} itens sem foto`}</b><span>Use fotos prontas da galeria</span></div>
-            <ChevronRight aria-hidden />
-          </button>
-        )}
-        {podeEditar && produtos.length > 2 && (
-          <button className="linha meio-convite" onClick={() => setTopo(true)}>
-            <Flame aria-hidden />
-            <div><b>Topo do cardápio</b><span>{resumoDestaques(loja)}</span></div>
-            <ChevronRight aria-hidden />
-          </button>
-        )}
+        {procurado && !visiveis.length && <p role="status">Nenhum item com esse nome.</p>}
         {!produtos.length && <Vazio titulo="Nenhum produto ainda">Comece pelo que você mais vende.</Vazio>}
-        {secoes.map((secao) => (
+        {secoes.filter((secao) => visiveis.some((p) => p.categoria === secao)).map((secao) => (
           <div key={secao} className="grupo">
             {secoes.length > 1 && <h3>{secao}</h3>}
             <ul className="linhas grade">
-              {produtos.filter((p) => p.categoria === secao).map((p) => (
+              {visiveis.filter((p) => p.categoria === secao).map((p) => (
                 <li key={p.id} className="linha produto-gestao">
                   <button disabled={!podeEditar} onClick={() => setEditando(p)} aria-label={`Editar ${p.nome}`}>
                     <Foto caminho={p.foto} />

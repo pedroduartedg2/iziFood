@@ -13,6 +13,7 @@ import { simples } from "../lib/texto";
 import { type Aviso, type Perfil, type Precos, ROTULO_VEICULO } from "../lib/tipos";
 import { Cobranca, JanelaPreco } from "./AdminCobranca";
 import { Representantes } from "./AdminRepresentantes";
+import { Hoje } from "./AdminHoje";
 import { BotaoConta } from "./Conta";
 import { JanelaDocumentos } from "./Documentos";
 import { JanelaLinkSenha } from "./LinkSenha";
@@ -198,13 +199,14 @@ export function Admin({ usuario }: { usuario: string }) {
       </header>
       <main>
         {erro && <p className="faixa" role="status">{erro}</p>}
-        {lista && entrada === "senha" && (
+        {lista && entrada === "senha" && aba === "empresa" && (
           <div className="faixa">
             <ShieldCheck aria-hidden />
             <span><b>Proteja a administração.</b> Peça também um código do seu celular na entrada.</span>
             <button className="botao secundario pequeno" onClick={() => setSegundoPasso(true)}>Ligar</button>
           </div>
         )}
+        {lista && lojas && <Hoje />}
         {lista && aba === "cobranca" ? <Cobranca /> : lista && aba === "vendas" ? <Representantes /> : !lista ? !erro && <Esqueleto como="cartoes" /> : (
           <>
             <h1>Para aprovar</h1>
