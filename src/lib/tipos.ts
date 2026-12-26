@@ -349,8 +349,22 @@ export interface ParteCombo {
 }
 export interface ParteAberta {
   nome: string;
-  /** Só o que está à venda. separado: o preço do produto fora do combo. */
-  opcoes: { nome: string; foto: string | null; preco_centavos: number; separado: number }[];
+  /** Só o que está à venda. */
+  opcoes: OpcaoAberta[];
+  /** Pizzas do mesmo tamanho: dá para levar dois sabores. O valor diz como fica o que cada um soma no combo. */
+  meio?: Loja["meio_preco"];
+}
+export interface OpcaoAberta {
+  /** O sabor com o tamanho. */
+  nome: string;
+  sabor: string;
+  tamanho: string | null;
+  foto: string | null;
+  preco_centavos: number;
+  /** O preço do produto fora do combo. */
+  separado: number;
+  /** A seção dele aceita meio a meio. */
+  divide: boolean;
 }
 
 /** Loja como aparece na lista pública. */

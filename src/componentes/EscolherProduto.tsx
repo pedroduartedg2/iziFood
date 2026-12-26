@@ -1,11 +1,12 @@
 import { useState } from "react";
 import type { ItemSacola } from "../lib/aparelho";
 import { reais } from "../lib/formato";
-import { precoDoItem, precoNoTamanho } from "../lib/preco";
+import { escolhaDaParte, precoDoItem, precoNoTamanho } from "../lib/preco";
 import type { Produto } from "../lib/tipos";
 import { Janela } from "./Base";
 import { Escolha } from "./Campos";
 import { Foto } from "./Foto";
+import { ParteDoCombo } from "./ParteDoCombo";
 import { Quantidade } from "./Quantidade";
 
 export function EscolherProduto(props: {
@@ -36,7 +37,7 @@ export function EscolherProduto(props: {
   const preco = precoDoItem(produto, { tamanho, adicionais, escolhas, metade });
   const falta = partes.find((_, i) => !escolhas[i]);
   const fixos = partes.filter((p) => p.opcoes.length === 1).map((p) => p.opcoes[0]!.nome);
-  const separado = partes.reduce((soma, p, i) => soma + (p.opcoes.find((o) => o.nome === escolhas[i])?.separado ?? 0), 0);
+  const separado = partes.reduce((soma, p, i) => soma + (escolhaDaParte(p, escolhas[i])?.separado ?? 0), 0);
   const extras = produto.adicionais.reduce((soma, a) => soma + (adicionais.includes(a.nome) ? a.preco_centavos : 0), 0);
   const economia = !falta && preco !== null ? separado + extras - preco : 0;
 
@@ -83,16 +84,7 @@ export function EscolherProduto(props: {
         )}
         {fixos.length > 0 && <p><b>Vem com:</b> {fixos.join(", ")}</p>}
         {partes.map((parte, i) => parte.opcoes.length > 1 && (
-          <fieldset key={i} className="opcoes">
-            <legend>Escolha um: {parte.nome}</legend>
-            {parte.opcoes.map((o) => (
-              <label key={o.nome}>
-                <input type="radio" name={`parte-${i}`} checked={escolhas[i] === o.nome}
-                  onChange={() => setEscolhas(escolhas.map((x, n) => (n === i ? o.nome : x)))} />
-                <span>{o.nome}</span>{o.preco_centavos > 0 && <b>+ {reais(o.preco_centavos)}</b>}
-              </label>
-            ))}
-          </fieldset>
+          <ParteDoCombo key={i} parte={parte} escolhida={escolhas[i]!} aoEscolher={(nome) => setEscolhas((antes) => antes.map((x, n) => (n === i ? nome : x)))} />
         ))}
         {economia > 0 && <p className="economia">Você economiza {reais(economia)} levando o combo.</p>}
         {produto.adicionais.length > 0 && (

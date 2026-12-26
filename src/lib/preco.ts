@@ -1,6 +1,6 @@
 import type { ItemSacola } from "./aparelho";
 import { chaveCidade } from "./cidades";
-import type { Cardapio, Cupom, Loja, Opcao, Produto, Sabor } from "./tipos";
+import type { Cardapio, Cupom, Loja, Opcao, OpcaoAberta, ParteAberta, Produto, Sabor } from "./tipos";
 
 type NoCardapio = Omit<Produto, "disponivel"> & { disponivel?: boolean };
 
@@ -12,6 +12,26 @@ export const precoNoTamanho = (p: Pick<Produto, "preco_centavos" | "tamanhos">, 
 const combinam = (a: Sabor, b: Sabor) =>
   a.id !== b.id && (a.tamanhos.length ? a.tamanhos : [{ nome: null }]).some((t) => precoNoTamanho(b, t.nome) !== null);
 
+/** Duas opções da mesma parte do combo que cabem numa pizza só. */
+export const dividem = (a: OpcaoAberta, b: OpcaoAberta) => a.divide && b.divide && a.sabor !== b.sabor && a.tamanho === b.tamanho;
+
+/** O preço de dois sabores juntos. Meio centavo sobe, como no banco. */
+const juntar = (regra: Loja["meio_preco"], a: number, b: number) => (regra === "maior" ? Math.max(a, b) : Math.ceil((a + b) / 2));
+
+/** O nome que vai para o pedido. O banco procura exatamente este. */
+export const nomeDoMeio = (a: OpcaoAberta, b: OpcaoAberta) => ["Meio a meio: " + a.sabor + " + " + b.sabor, a.tamanho].filter(Boolean).join(" ");
+
+/** O que foi escolhido numa parte do combo: uma opção, ou dois sabores juntos. */
+export function escolhaDaParte(parte: ParteAberta, nome: string | undefined): Pick<OpcaoAberta, "preco_centavos" | "separado"> | undefined {
+  const uma = parte.opcoes.find((o) => o.nome === nome);
+  if (uma || !parte.meio || !nome) return uma;
+  for (const a of parte.opcoes) {
+    const b = parte.opcoes.find((o) => dividem(a, o) && nomeDoMeio(a, o) === nome);
+    if (b) return { preco_centavos: juntar(parte.meio, a.preco_centavos, b.preco_centavos), separado: juntar(parte.meio, a.separado, b.separado) };
+  }
+  return undefined;
+}
+
 /** Junta a cada combo os produtos dele, e a cada sabor os que fazem meio a meio com ele. Só o que está à venda. */
 export function comPartes<P extends NoCardapio>(produtos: P[], loja?: Pick<Loja, "meio_secoes" | "meio_preco"> | null): P[] {
   const porId = new Map(produtos.map((p) => [p.id, p]));
@@ -22,15 +42,19 @@ export function comPartes<P extends NoCardapio>(produtos: P[], loja?: Pick<Loja,
     metades: secoes.includes(p.categoria) ? { preco: loja!.meio_preco, sabores: sabores.filter((s) => combinam(p, s)) } : undefined,
   } : {
     ...p,
-    partes: p.combo.map((parte) => ({
-      nome: parte.nome,
-      opcoes: parte.opcoes.flatMap((o) => {
+    partes: p.combo.map((parte) => {
+      const opcoes = parte.opcoes.flatMap((o): OpcaoAberta[] => {
         const x = porId.get(o.produto_id);
         const separado = o.tamanho ? x?.tamanhos.find((t) => t.nome === o.tamanho)?.preco_centavos : x?.preco_centavos;
         if (!x || x.disponivel === false || x.combo.length || separado === undefined || (!o.tamanho && x.tamanhos.length)) return [];
-        return [{ nome: [x.nome, o.tamanho].filter(Boolean).join(" "), foto: x.foto, preco_centavos: o.preco_centavos, separado }];
-      }),
-    })),
+        return [{
+          nome: [x.nome, o.tamanho].filter(Boolean).join(" "), sabor: x.nome, tamanho: o.tamanho, foto: x.foto,
+          preco_centavos: o.preco_centavos, separado, divide: secoes.includes(x.categoria),
+        }];
+      });
+      const meio = opcoes.some((a) => opcoes.some((b) => dividem(a, b)));
+      return { nome: parte.nome, opcoes, ...(meio && { meio: loja!.meio_preco }) };
+    }),
   }));
 }
 
@@ -58,7 +82,7 @@ export function precoDoItem(
     const outro = produto.metades?.sabores.find((s) => s.id === item.metade);
     const preco = outro ? precoNoTamanho(outro, item.tamanho) : null;
     if (preco === null) return null;
-    total = produto.metades!.preco === "maior" ? Math.max(total, preco) : Math.ceil((total + preco) / 2);
+    total = juntar(produto.metades!.preco, total, preco);
   }
   for (const nome of item.adicionais) {
     const adicional = produto.adicionais.find((a) => a.nome === nome);
@@ -68,7 +92,7 @@ export function precoDoItem(
   const partes = produto.partes ?? [];
   if (partes.length !== (item.escolhas?.length ?? 0)) return null;
   for (const [i, parte] of partes.entries()) {
-    const opcao = parte.opcoes.find((o) => o.nome === item.escolhas![i]);
+    const opcao = escolhaDaParte(parte, item.escolhas![i]);
     if (!opcao) return null;
     total += opcao.preco_centavos;
   }

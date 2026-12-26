@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(61);
+select plan(62);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'dono@d.dev'), ('00000000-0000-0000-0000-0000000000a2', 'atende@d.dev'), ('00000000-0000-0000-0000-0000000000a3', 'outra@d.dev');
@@ -174,8 +174,10 @@ select is(public.pedir_cobranca(pg_temp.tk('codigo')) - 'id', '{"criar": false, 
 -- Pagou no último segundo, com o valor antigo.
 select public.mp_resultado((pg_temp.cob('codigo')).id, 'paga', 'MP-1');
 select is((pg_temp.o('codigo')).mudanca_aceita, true, 'quem paga está de acordo');
-select is(public.mp_reservar_parte((pg_temp.cob('codigo')).id), '{"ate": 4500, "centavos": 1400}'::jsonb, 'a diferença volta');
-select is(public.mp_reservar_parte((pg_temp.cob('codigo')).id), '{"ate": 4500, "centavos": 1400}'::jsonb, 'perguntar de novo não soma');
+select is(public.mp_reservar_parte((pg_temp.cob('codigo')).id), '{"ate": 4500, "tentar": true, "centavos": 1400}'::jsonb, 'a diferença volta');
+select is(public.mp_reservar_parte((pg_temp.cob('codigo')).id), '{"ate": 4500, "tentar": false, "centavos": 1400}'::jsonb, 'perguntar logo em seguida não soma nem pede outra devolução');
+update privado.cobrancas_pix set devolvendo_desde = now() - interval '4 minutes' where id = (pg_temp.cob('codigo')).id;
+select is(public.mp_reservar_parte((pg_temp.cob('codigo')).id) -> 'tentar', 'true'::jsonb, 'minutos depois, pode tentar de novo');
 select public.mp_parte_feita((pg_temp.cob('codigo')).id, 4500, true);
 select public.mp_parte_feita((pg_temp.cob('codigo')).id, 4500, true);
 select is((pg_temp.cob('codigo')).devolvido_centavos || ' ' || (pg_temp.o('codigo')).devolucao_centavos || ' ' || (pg_temp.o('codigo')).devolucao_pela_loja, '1400 1400 false', 'anotado uma vez só');
@@ -184,7 +186,7 @@ select is(public.mp_reservar_parte((pg_temp.cob('codigo')).id), null, 'e não fa
 select pg_temp.sou('a1');
 select public.tirar_itens(pg_temp.ped('codigo'), pg_temp.fica('codigo', '[["Lanche", 1]]'));
 select pg_temp.sou(null);
-select is(public.mp_reservar_parte((pg_temp.cob('codigo')).id), '{"ate": 2500, "centavos": 2000}'::jsonb, 'segunda falta: só a parte nova');
+select is(public.mp_reservar_parte((pg_temp.cob('codigo')).id), '{"ate": 2500, "tentar": true, "centavos": 2000}'::jsonb, 'segunda falta: só a parte nova');
 select public.mp_parte_feita((pg_temp.cob('codigo')).id, 2500, false);
 select is((pg_temp.o('codigo')).devolucao_centavos || ' ' || (pg_temp.o('codigo')).devolucao_pela_loja, '3400 true', 'recusado: a loja devolve');
 select is((select count(*)::int from public.avisos where pedido_id = pg_temp.ped('codigo') and titulo like 'Devolva R$ 20,00%'), 1, 'e o dono recebe um aviso');

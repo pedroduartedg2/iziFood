@@ -26,7 +26,9 @@ export function JanelaMeio(props: { loja: Loja; produtos: Produto[]; aoFechar: (
   const [ocupado, setOcupado] = useState(false);
 
   // O que o cliente vai ver com o que está marcado agora.
-  const sabores = comPartes(produtos, { meio_secoes: marcadas, meio_preco: preco }).filter((p) => p.metades && p.disponivel);
+  const cardapio = comPartes(produtos, { meio_secoes: marcadas, meio_preco: preco }).filter((p) => p.disponivel);
+  const sabores = cardapio.filter((p) => p.metades);
+  const combos = cardapio.filter((p) => p.partes?.some((parte) => parte.meio));
   const sozinhos = sabores.filter((p) => !p.metades!.sabores.length);
   const exemplo = sabores.flatMap((p) => p.metades!.sabores.flatMap((outro) =>
     (p.tamanhos.length ? p.tamanhos.map((t) => t.nome) : [null]).flatMap((tamanho) => {
@@ -67,6 +69,7 @@ export function JanelaMeio(props: { loja: Loja; produtos: Produto[]; aoFechar: (
             O cliente paga <b>{reais(exemplo.junto)}</b>.</span></p>
         )}
         {marcadas.length > 0 && !exemplo && <p className="erro">Nenhum sabor destas seções combina com outro. Confira se os tamanhos têm o mesmo nome.</p>}
+        {combos.length > 0 && <small>Vale também em: {combos.map((p) => p.nome).join(", ")}.</small>}
         {exemplo && sozinhos.length > 0 && <small>Sem outro sabor do mesmo tamanho, só sai inteira: {sozinhos.map((p) => p.nome).join(", ")}.</small>}
       </Formulario>
     </Janela>

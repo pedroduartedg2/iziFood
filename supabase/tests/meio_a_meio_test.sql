@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(23);
+select plan(33);
 
 create function entrar(id text) returns void language sql as $$
   select set_config('request.jwt.claims',
@@ -68,6 +68,31 @@ select is(pizza('c1', 'c4'), '5995 1x Meio a meio: Chocolate + Portuguesa - Gran
 select is((select m.linhas -> 0 -> 'produto_id' from privado.montar_itens(i('a1'), jsonb_build_array(jsonb_build_object('produto_id', i('c1'), 'quantidade', 1, 'tamanho', 'Grande', 'metade', i('c2')))) m),
   'null'::jsonb, 'meio a meio é uma linha própria nas vendas');
 select is(has_function_privilege('anon', 'privado.preco_no_tamanho(public.produtos, text)', 'execute'), false, 'conta interna fica fechada');
+
+-- dentro do combo
+reset role;
+update lojas set meio_secoes = '{Pizzas}', meio_preco = 'media' where id = i('a1');
+insert into produtos (id, loja_id, nome, categoria, preco_centavos, combo) values (i('d2'), i('a1'), 'Combo da família', 'Combos', 6000, jsonb_build_array(
+  jsonb_build_object('nome', 'Pizza', 'opcoes', jsonb_build_array(
+    jsonb_build_object('produto_id', i('c1'), 'tamanho', 'Grande', 'preco_centavos', 501), jsonb_build_object('produto_id', i('c2'), 'tamanho', 'Grande', 'preco_centavos', 0),
+    jsonb_build_object('produto_id', i('c1'), 'tamanho', 'Média', 'preco_centavos', 0), jsonb_build_object('produto_id', i('c3'), 'tamanho', 'Grande', 'preco_centavos', 0),
+    jsonb_build_object('produto_id', i('c4'), 'tamanho', 'Grande', 'preco_centavos', 0))),
+  jsonb_build_object('nome', 'Extra', 'opcoes', jsonb_build_array(jsonb_build_object('produto_id', i('c6'), 'tamanho', null, 'preco_centavos', 0)))));
+create function leva(pizza text) returns text language sql security definer as $$
+  select coalesce(m.subtotal || ' ' || m.resumo, 'recusado') from privado.montar_itens(i('a1'), jsonb_build_array(
+    jsonb_build_object('produto_id', i('d2'), 'quantidade', 1, 'tamanho', null, 'adicionais', '[]'::jsonb, 'escolhas', array[pizza, 'Brotinho A']))) m $$;
+select is(leva('Portuguesa Grande'), '6501 1x Combo da família - Portuguesa Grande, Brotinho A', 'um sabor só segue igual');
+select is(leva('Meio a meio: Calabresa + Portuguesa Grande'), '6251 1x Combo da família - Meio a meio: Calabresa + Portuguesa Grande, Brotinho A', 'dois sabores: metade do que cada um soma');
+select is(leva('Meio a meio: Portuguesa + Calabresa Grande'), '6251 1x Combo da família - Meio a meio: Portuguesa + Calabresa Grande, Brotinho A', 'em qualquer ordem');
+select is(leva('Meio a meio: Calabresa + Calabresa Grande'), 'recusado', 'o mesmo sabor duas vezes');
+select is(leva('Meio a meio: Calabresa + Portuguesa Média'), 'recusado', 'tamanhos diferentes');
+select is(leva('Meio a meio: Calabresa + Em falta Grande'), 'recusado', 'sabor em falta');
+select is(leva('Meio a meio: Calabresa + Chocolate Grande'), 'recusado', 'seção que não divide');
+select is(leva('Meio a meio: Brotinho A + Brotinho B'), 'recusado', 'sabor que não está no combo');
+update lojas set meio_preco = 'maior' where id = i('a1');
+select is(leva('Meio a meio: Calabresa + Portuguesa Grande'), '6501 1x Combo da família - Meio a meio: Calabresa + Portuguesa Grande, Brotinho A', 'ou o que mais soma');
+update lojas set meio_secoes = '{}' where id = i('a1');
+select is(leva('Meio a meio: Calabresa + Portuguesa Grande'), 'recusado', 'desligado, não junta');
 
 select * from finish();
 rollback;

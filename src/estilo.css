@@ -687,6 +687,7 @@ button.linha > div, a.linha > div { flex: 1; }
 .opcoes label { display: flex; align-items: center; gap: 12px; min-height: 50px; border-bottom: 1px solid var(--linha); cursor: pointer; }
 .opcoes label span { flex: 1; font-size: 1rem !important; font-weight: 500 !important; }
 .opcoes label b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.opcoes label.apagada { opacity: .45; }
 .meio { display: grid; gap: 8px; }
 .escolher .meio legend { font-size: 1rem; font-weight: 700; }
 .meio .opcoes > button:not(.ligacao) { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 6px 0; border-bottom: 1px solid var(--linha); text-align: left; }

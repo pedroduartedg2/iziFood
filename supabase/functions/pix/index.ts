@@ -70,8 +70,8 @@ interface Cartao {
   /** Identifica o navegador para a análise de fraude deles. */
   aparelho?: string;
 }
-/** ate: com quanto a cobrança fica. null: não há diferença para devolver. */
-type Parte = { ate: number; centavos: number } | null;
+/** ate: com quanto a cobrança fica. tentar: falso logo depois de uma tentativa. null: não há diferença para devolver. */
+type Parte = { ate: number; centavos: number; tentar: boolean } | null;
 interface Ordem {
   id: string;
   status: string;
@@ -175,7 +175,7 @@ async function registrar(c: Cobranca, o: Ordem) {
     const { payments, refunds } = o.transactions ?? {};
     console.log("devolução", c.id, o.status, o.status_detail, payments?.[0]?.refunded_amount, JSON.stringify(refunds?.map((r) => [r.amount, r.status])));
   }
-  // Voltou só a parte do item que faltou: o resto continua pago. No Pix, o Mercado Pago diz "refunded" também neste caso.
+  // Voltou só a parte do item que faltou: o resto continua pago.
   if (c.situacao === "paga" && (voltou ? voltou < c.centavos : c.devolvido && !c.devolver)) return "paga";
   const pagamento = o.transactions?.payments?.[0];
   if (c.credito) {
@@ -362,6 +362,7 @@ async function acertar(id: string) {
     if (!parte) break;
     // O Mercado Pago pode dizer "tente mais tarde" e devolver mesmo assim. O que já consta lá não é pedido de novo.
     let ok = voltou >= c.centavos - parte.ate;
+    if (!ok && !parte.tentar) return; // a rotina de 5 em 5 minutos confere de novo
     try {
       if (pagamento && !ok) {
         const transactions = [{ id: pagamento, amount: (parte.centavos / 100).toFixed(2) }];
