@@ -2,7 +2,7 @@ import { Check, Clock, Gift, MapPin, MessageCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Avatar } from "../../componentes/Avatar";
-import { BotaoAcao, Carregando, Marca, Rodape, Vazio } from "../../componentes/Base";
+import { BotaoAcao, Carregando, Janela, Marca, Rodape, Vazio } from "../../componentes/Base";
 import { Esqueleto } from "../../componentes/Esqueleto";
 import { Media } from "../../componentes/Estrelas";
 import { ConviteInstalar } from "../../componentes/Instalar";
@@ -29,6 +29,7 @@ export function Acompanhar() {
     /^[0-9a-f-]{36}$/i.test(token) ? undefined : null, // link cortado ao copiar
   );
   const [erro, setErro] = useState("");
+  const [cancelando, setCancelando] = useState(false);
 
   const atualizar = useCallback(async () => {
     try {
@@ -215,7 +216,7 @@ export function Acompanhar() {
               <MessageCircle /> {novo && !pedido.zap ? "Enviar resumo no WhatsApp da loja" : "Falar com a loja"}
             </a>
             {podeDesistir && !responder && (
-              <BotaoAcao classe="texto" acao={() => agir("cancelar_meu_pedido")}>Cancelar pedido</BotaoAcao>
+              <button className="botao texto" onClick={() => setCancelando(true)}>Cancelar pedido</button>
             )}
             {pedido.loja_slug && <Link className="botao texto" to={`/${pedido.loja_slug}`}>Voltar para a loja</Link>}
           </div>
@@ -247,6 +248,15 @@ export function Acompanhar() {
           {pedido.tirados && !responder && <p className="observacao">Faltou {pedido.tirados}. {pedido.status !== "cancelado" && oQueVolta(pedido)}</p>}
         </section>
       </main>
+      {cancelando && podeDesistir && (
+        <Janela espacada titulo="Cancelar este pedido?" aoFechar={() => setCancelando(false)}>
+          <p>{pedido.loja_nome} é avisada na hora. Para pedir de novo, você começa outro pedido.</p>
+          <div className="acoes">
+            <button className="botao principal" onClick={() => setCancelando(false)}>Continuar com o pedido</button>
+            <BotaoAcao classe="texto" acao={() => agir("cancelar_meu_pedido").then(() => setCancelando(false))}>Cancelar pedido</BotaoAcao>
+          </div>
+        </Janela>
+      )}
       <Rodape />
       <BarraSacola />
       {/* Na hora de pagar, nada fica por cima do botão. */}

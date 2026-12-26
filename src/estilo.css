@@ -502,7 +502,7 @@ a.linha { text-decoration: none; align-items: center; }
 .tl-selos { display: flex; gap: 8px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
 .tl-selos span { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--linha); font-size: .82rem; font-weight: 500; }
 .tl-selos svg { width: 16px; height: 16px; color: var(--marca); }
-.tl-selos .destaque { border-color: transparent; background: var(--lilas); font-weight: 600; }
+.tl-selos .vale { border-color: transparent; background: var(--lilas); font-weight: 600; }
 .tl-tudo { display: grid; gap: 22px; }
 .tl-tudo section { display: grid; gap: 8px; }
 .tl-cidade { display: grid; gap: 4px; }

@@ -109,8 +109,8 @@ export function TopoLoja({ loja, voltar }: { loja: Cardapio; voltar: string | nu
           {!tempo && loja.minimo_centavos > 0 && <Dado aoAbrir={abrir} icone={<ShoppingBag aria-hidden />} valor={reais(loja.minimo_centavos)} texto="pedido mínimo" />}
         </div>
         <div className="tl-selos">
-          {loja.tem_cupom && <span className="destaque"><Ticket aria-hidden /> Aceita cupom</span>}
-          {fidelidade && <span className="destaque"><Gift aria-hidden /> {fidelidade.porcento}% de desconto a cada {fidelidade.pedidos} pedidos</span>}
+          {loja.tem_cupom && <span className="vale"><Ticket aria-hidden /> Aceita cupom</span>}
+          {fidelidade && <span className="vale"><Gift aria-hidden /> {fidelidade.porcento}% de desconto a cada {fidelidade.pedidos} pedidos</span>}
           {tempo && loja.minimo_centavos > 0 && <span><ShoppingBag aria-hidden /> Mínimo {reais(loja.minimo_centavos)}</span>}
           {loja.retirada && <span><Store aria-hidden /> Dá para buscar na loja</span>}
           {loja.agenda && <span><CalendarClock aria-hidden /> Aceita hora marcada</span>}
