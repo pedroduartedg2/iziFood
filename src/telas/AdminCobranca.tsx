@@ -1,5 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { BotaoAcao, Campo, Carregando, Janela, Vazio } from "../componentes/Base";
+import { BotaoAcao, Campo, Janela, Vazio } from "../componentes/Base";
+import { Esqueleto } from "../componentes/Esqueleto";
 import { CampoDinheiro, Escolha } from "../componentes/Campos";
 import { linkWhatsApp, nomeDoMes, paraCentavos, reais } from "../lib/formato";
 import { chamarPix } from "../lib/mercadoPago";
@@ -65,7 +66,7 @@ export function Cobranca() {
     await carregar();
   };
 
-  if (!dados) return erro ? <Vazio titulo={erro} /> : <Carregando />;
+  if (!dados) return erro ? <Vazio titulo={erro} /> : <Esqueleto />;
   const abertas = dados.faturas.filter((f) => !f.paga_em);
   const pagas = dados.faturas.filter((f) => f.paga_em);
   const cobra = Boolean(dados.comissao_bps || dados.mensalidade_centavos);

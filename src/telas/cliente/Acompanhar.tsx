@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Avatar } from "../../componentes/Avatar";
 import { BotaoAcao, Carregando, Marca, Rodape, Vazio } from "../../componentes/Base";
+import { Esqueleto } from "../../componentes/Esqueleto";
 import { Media } from "../../componentes/Estrelas";
 import { ConviteInstalar } from "../../componentes/Instalar";
 import { comoPaga, etapas, faltaPagar, mensagem, oQueVolta, previsao, resumoDoPedido } from "../../lib/acompanhamento";
@@ -79,7 +80,12 @@ export function Acompanhar() {
     };
   }, [atualizar, encerrado]);
 
-  if (pedido === undefined) return <Carregando texto={erro || undefined} />;
+  if (pedido === undefined) return erro ? <Carregando texto={erro} /> : (
+    <div className="painel">
+      <header className="topo"><Link className="logo" to="/"><Marca /></Link><NavCliente /></header>
+      <Esqueleto como="pedido" />
+    </div>
+  );
   if (pedido === null) {
     return (
       <Vazio titulo="Pedido não encontrado">

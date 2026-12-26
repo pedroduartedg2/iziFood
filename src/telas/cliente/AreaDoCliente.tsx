@@ -3,6 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useOutletContext } from "react-router";
 import { Avatar } from "../../componentes/Avatar";
 import { Carregando, Janela, Marca, Rodape } from "../../componentes/Base";
+import { Esqueleto } from "../../componentes/Esqueleto";
 import { BotaoLocalizacao } from "../../componentes/BotaoLocalizacao";
 import { ConviteInstalar } from "../../componentes/Instalar";
 import { sincronizarConta, useSessao } from "../../lib/conta";
@@ -77,14 +78,14 @@ export function AreaDoCliente() {
           )}
         </div>
       </header>
-      <Suspense fallback={<Carregando />}><Outlet context={contexto} /></Suspense>
+      <Suspense fallback={<main className="inicio"><Esqueleto /></main>}><Outlet context={contexto} /></Suspense>
       <Rodape />
       <BarraSacola />
       {pathname !== "/perfil" && <ConviteInstalar para="cliente" />}
 
       {entrando && (
         <Janela titulo="Sua conta iziFood" aoFechar={() => setEntrando(null)}>
-          <Suspense fallback={<Carregando />}>
+          <Suspense fallback={<Esqueleto como="campos" />}>
             <div className="entrar-cliente">
               <p>Entre para ver seus pedidos e seus endereços em qualquer celular. É opcional: dá para pedir sem conta.</p>
               <FormEntrar key={entrando} inicial={entrando} volta="/perfil" />

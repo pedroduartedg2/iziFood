@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { BotaoAcao, Carregando, Janela } from "../componentes/Base";
+import { BotaoAcao, Janela } from "../componentes/Base";
+import { Esqueleto } from "../componentes/Esqueleto";
 import { Quantidade } from "../componentes/Quantidade";
 import { quando, reais } from "../lib/formato";
 import { mensagemDeErro, supabase } from "../lib/supabase";
@@ -117,7 +118,7 @@ export function TirarItens({ pedido: p, executar, aoFechar }: { pedido: Pedido; 
     void supabase.from("pedido_itens").select("id, nome, opcoes, observacao, quantidade, preco_centavos").eq("pedido_id", p.id).order("id")
       .then(({ data, error }) => (error ? setErro(mensagemDeErro(error)) : setItens(data as Item[])));
   }, [p.id]);
-  if (!itens) return <Janela titulo="O que faltou?" aoFechar={aoFechar}>{erro ? <p className="erro" role="alert">{erro}</p> : <Carregando />}</Janela>;
+  if (!itens) return <Janela titulo="O que faltou?" aoFechar={aoFechar}>{erro ? <p className="erro" role="alert">{erro}</p> : <Esqueleto />}</Janela>;
 
   const quantos = (i: Item) => fica[i.id] ?? i.quantidade;
   const mudou = itens.filter((i) => quantos(i) < i.quantidade);

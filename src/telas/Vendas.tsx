@@ -1,8 +1,8 @@
 import { Star } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Esqueleto } from "../componentes/Esqueleto";
 import { Estrelas, media } from "../componentes/Estrelas";
 import { Barras } from "../componentes/Barras";
-import { Carregando } from "../componentes/Base";
 import { Escolha } from "../componentes/Campos";
 import { dia, quando, reais } from "../lib/formato";
 import { chamar } from "../lib/supabase";
@@ -63,7 +63,7 @@ export function Vendas({ empresa, versao }: { empresa: string; versao: string })
     <section className="vendas" aria-label="Resumo de vendas">
       <Escolha rotulo="Vendas" valor={periodo} aoMudar={setPeriodo}
         opcoes={OPCOES} />
-      {erro ? <p className="erro" role="alert">{erro}</p> : !resumo ? <Carregando /> : (
+      {erro ? <p className="erro" role="alert">{erro}</p> : !resumo ? <Esqueleto como="resumo" /> : (
         <>
           <div className="resumo" role="status">
             <b>{reais(resumo.total)}</b>
@@ -105,7 +105,7 @@ export function Ganhos({ versao }: { versao: string }) {
   return (
     <section className="vendas" aria-label="Seus ganhos">
       <Escolha rotulo="Seus ganhos" valor={periodo} aoMudar={setPeriodo} opcoes={OPCOES} />
-      {erro ? <p className="erro" role="alert">{erro}</p> : !resumo ? <Carregando /> : (
+      {erro ? <p className="erro" role="alert">{erro}</p> : !resumo ? <Esqueleto como="resumo" /> : (
         <>
           <div className="resumo" role="status">
             <b>{reais(resumo.total)}</b>

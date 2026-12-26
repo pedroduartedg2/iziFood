@@ -1,7 +1,8 @@
 import { Gift, Pizza, Search, ShoppingBag, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
-import { Carregando, Rodape, TelaMarca, Vazio } from "../../componentes/Base";
+import { Rodape, TelaMarca, Vazio } from "../../componentes/Base";
+import { Esqueleto } from "../../componentes/Esqueleto";
 import { EscolherProduto } from "../../componentes/EscolherProduto";
 import { Foto } from "../../componentes/Foto";
 import { ConviteInstalar } from "../../componentes/Instalar";
@@ -149,7 +150,7 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
   if (loja === undefined) {
     return erro
       ? <TelaMarca><Vazio titulo={erro}><button className="botao secundario" onClick={carregar}>Tentar de novo</button></Vazio></TelaMarca>
-      : <Carregando />;
+      : <Esqueleto como="loja" />;
   }
   if (loja === null) {
     return (

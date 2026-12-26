@@ -2,13 +2,14 @@ import type { Session } from "@supabase/supabase-js";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { Carregando, TelaMarca } from "./componentes/Base";
+import { Esqueleto } from "./componentes/Esqueleto";
 import { Ir } from "./componentes/Ir";
 import { gravarAbreNoPainel, gravarAcesso, gravarConvite, lerAcesso, lerConvite } from "./lib/aparelho";
 import { enderecoDo, ESTE_APP, NOMES, PAINEL_ANTIGO } from "./lib/apps";
 import { appDoConvite, type Convite, querCriar, textoDoConvite } from "./lib/convite";
 import { acharAviso, doAdmin } from "./lib/destino";
 import { completarConta } from "./lib/entrada";
-import { chamar, supabase } from "./lib/supabase";
+import { chamar, supabase, temSessao } from "./lib/supabase";
 import type { Acesso, Aviso, Papel, Perfil } from "./lib/tipos";
 import { criarLoja } from "./lib/unidades";
 import { AbrirApp } from "./telas/AbrirApp";
@@ -133,12 +134,12 @@ export default function App({ admin = false }: { admin?: boolean }) {
     });
   }, [tocado, usuario, navegar, irPara]);
 
-  if (sessao === undefined || convite === undefined || outroApp) return <Carregando />;
+  if (sessao === undefined || convite === undefined || outroApp) return temSessao() ? <Esqueleto como="painel" /> : <Carregando />;
   if (recuperando && sessao) return <NovaSenha aoTerminar={() => setRecuperando(false)} />;
   if (!sessao && !token && !admin && PAINEL_ANTIGO) return <AbrirApp criar={querCriar()} />;
   if (!sessao) return <Entrar aviso={convite ? textoDoConvite(convite) : undefined} />;
   if (admin) return <Admin usuario={sessao.user.id} />;
-  if (!acessos) return <Carregando texto={falhou ? "Sem conexão. Tentando de novo..." : undefined} />;
+  if (!acessos) return falhou ? <Carregando texto="Sem conexão. Tentando de novo..." /> : <Esqueleto como="painel" />;
 
   const soltarConvite = async (id: string | null) => {
     gravarConvite("");

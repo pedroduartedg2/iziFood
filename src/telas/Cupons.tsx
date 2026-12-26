@@ -1,6 +1,7 @@
 import { Check, Copy, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { BotaoAcao, Campo, Carregando, Janela } from "../componentes/Base";
+import { BotaoAcao, Campo, Janela } from "../componentes/Base";
+import { Esqueleto } from "../componentes/Esqueleto";
 import { Formulario } from "../componentes/Formulario";
 import { CampoDinheiro, Escolha } from "../componentes/Campos";
 import { dia, paraCentavos, reais } from "../lib/formato";
@@ -73,7 +74,7 @@ export function JanelaCupons({ loja, mostrar, aoFechar }: { loja: Loja; mostrar:
   return (
     <Janela espacada titulo="Cupons de desconto" aoFechar={aoFechar}>
       {erro && <p className="erro" role="alert">{erro}</p>}
-      {!cupons ? !erro && <Carregando /> : (
+      {!cupons ? !erro && <Esqueleto /> : (
         <>
           <ul className="linhas">
             {cupons.map((c) => (

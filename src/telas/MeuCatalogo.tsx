@@ -1,6 +1,7 @@
 import { Camera, ChevronRight, Flame, Images, Pizza, Plus, Share2 } from "lucide-react";
 import { useState } from "react";
-import { BotaoAcao, Carregando, Vazio } from "../componentes/Base";
+import { BotaoAcao, Vazio } from "../componentes/Base";
+import { Esqueleto } from "../componentes/Esqueleto";
 import { Formulario } from "../componentes/Formulario";
 import { Foto } from "../componentes/Foto";
 import { reais } from "../lib/formato";
@@ -54,7 +55,7 @@ export function MeuCatalogo(props: { acesso: Acesso; catalogo: Catalogo; mostrar
       <Vazio titulo="Não deu para abrir o catálogo">
         <button className="botao secundario" onClick={recarregar}>Tentar de novo</button>
       </Vazio>
-    ) : <Carregando />;
+    ) : <Esqueleto como="produtos" />;
   }
   if (loja === null && papel !== "dono") return <Vazio titulo="Catálogo em preparo">O dono da loja ainda vai criar.</Vazio>;
   if (loja === null) return <CriarCatalogo perfil={perfil} aoCriar={setLoja} />;

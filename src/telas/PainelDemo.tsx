@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Navigate } from "react-router";
-import { BotaoAcao, Carregando } from "../componentes/Base";
+import { BotaoAcao } from "../componentes/Base";
+import { Esqueleto } from "../componentes/Esqueleto";
 import { PAINEL_DEMO } from "../lib/apps";
 import { cidadeDaDemo } from "../lib/cidadeDemo";
 import { DEMOS, linkDaDemo, type TipoDemo } from "../lib/demonstracao";
@@ -37,7 +38,7 @@ export function PainelDemo() {
   }, [tipo, carregar]);
 
   if (!tipo) return <Navigate to="/" replace />;
-  if (!acessos) return <Carregando />;
+  if (!acessos) return <Esqueleto como="painel" />;
   const atual = acessos.find((a) => a.perfil.id === escolhido) ?? acessos[0]!;
   const fazer = (funcao: string) => async () => {
     setErro("");

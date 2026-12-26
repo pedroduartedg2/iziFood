@@ -1,6 +1,7 @@
 import { MessageCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { BotaoAcao, Carregando, Janela, Vazio } from "../componentes/Base";
+import { BotaoAcao, Janela, Vazio } from "../componentes/Base";
+import { Esqueleto } from "../componentes/Esqueleto";
 import { Escolha } from "../componentes/Campos";
 import { Avatar, useRostos } from "../componentes/Avatar";
 import { type Convite, convidar, textoDoConvite } from "../lib/convite";
@@ -132,7 +133,7 @@ export function JanelaEquipe({ perfil, usuario, aoFechar }: { perfil: Perfil; us
   return (
     <Janela espacada titulo="Equipe" aoFechar={aoFechar}>
       <p>Só precisa disso se mais alguém for atender com você. Cada pessoa entra com a conta dela, sem usar a sua senha.</p>
-      {!equipe && !erro && <Carregando />}
+      {!equipe && !erro && <Esqueleto />}
       {outros.length > 0 && (
         <ul className="linhas">
           {outros.map((m) => (
@@ -182,7 +183,7 @@ export function JanelaBloqueados({ perfil, aoFechar }: { perfil: Perfil; aoFecha
     <Janela espacada titulo="Clientes bloqueados" aoFechar={aoFechar}>
       <p>Para bloquear alguém, abra o pedido da pessoa em Histórico. Ela não consegue mais pedir na sua loja pelo app.</p>
       {erro && <p className="erro" role="alert">{erro}</p>}
-      {!lista && !erro && <Carregando />}
+      {!lista && !erro && <Esqueleto />}
       {lista?.length === 0 && <Vazio titulo="Ninguém bloqueado" />}
       {lista && lista.length > 0 && (
         <ul className="linhas">

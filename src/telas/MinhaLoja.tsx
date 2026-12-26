@@ -1,7 +1,8 @@
 import { ChevronRight, Download, ExternalLink, QrCode as IconeQr } from "lucide-react";
 import { useEffect, useState } from "react";
 import { encode } from "uqr";
-import { Carregando, Janela } from "../componentes/Base";
+import { Janela } from "../componentes/Base";
+import { Esqueleto } from "../componentes/Esqueleto";
 import { tema } from "../lib/cores";
 import { reais } from "../lib/formato";
 import { chamarPix, type ContaMp } from "../lib/mercadoPago";
@@ -68,7 +69,7 @@ export function MinhaLoja(props: {
     if (dono) void recarregarZap();
   }, [dono, perfil.id]);
   const gerente = dono || papel === "gerente";
-  if (loja === undefined && !catalogo.falhou) return <Carregando />;
+  if (loja === undefined && !catalogo.falhou) return <Esqueleto />;
 
   const faturaAberta = plano?.faturas.find((f) => !f.paga_em);
   const cobra = plano && (plano.comissao_bps || plano.mensalidade_centavos || plano.faturas.length);

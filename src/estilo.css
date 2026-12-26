@@ -93,6 +93,30 @@ input::placeholder { color: color-mix(in srgb, var(--cinza) 80%, #fff); }
 .carregando { display: grid; place-content: center; justify-items: center; gap: 16px; min-height: 50dvh; color: var(--cinza); }
 .giro { width: 38px; height: 38px; border: 4px solid var(--linha); border-top-color: var(--marca); border-radius: 50%; animation: girar 1s linear infinite; }
 @keyframes girar { to { rotate: 1turn; } }
+/* A forma da tela que vem, com um brilho só passando por tudo. */
+.esqueleto { position: relative; overflow: hidden; animation: aparecer .25s .1s backwards; }
+.esqueleto > div { display: grid; gap: 14px; }
+.esqueleto > div > * { animation: none; }
+.esqueleto > div > main { width: 100%; }
+.esqueleto .painel { min-height: 100dvh; }
+.esqueleto .topo { min-height: calc(61px + env(safe-area-inset-top)); }
+.esqueleto::after { content: ""; position: absolute; inset: 0; z-index: 3; background: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / .65) 50%, transparent 65%); animation: brilhar 1.5s ease-in-out infinite; pointer-events: none; }
+@keyframes brilhar { from { translate: -100% 0; } to { translate: 100% 0; } }
+.osso { display: block; flex: none; max-width: 100%; border-radius: 7px; }
+/* Sem a cor da capa: a da loja só chega com ela. */
+.esqueleto .osso { background: color-mix(in srgb, var(--linha) 65%, #fff); }
+.osso.redondo { border-radius: 50%; }
+.esqueleto .osso.foto { box-shadow: none; }
+.osso.tl-capa { border-radius: 0; }
+.osso.tl-capa::after { content: none; }
+.osso-lado { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.osso-lado.comeca { justify-content: start; }
+.osso-lado > div, .osso-campo { display: grid; gap: 8px; }
+.esqueleto .linha { gap: 14px; }
+.esqueleto .linha > div, .esqueleto .tl-nome > div { flex: 1; gap: 8px; align-content: center; display: grid; }
+.esqueleto .produto { justify-content: space-between; }
+.esqueleto .tl-dado { gap: 6px; }
+.osso-secoes { align-items: center; gap: 22px; min-height: 44px; padding-left: 18px; }
 
 .tela-marca {
   min-height: 100dvh; padding: 48px 16px; background: var(--lilas);
@@ -892,8 +916,6 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
 .procurar input { min-height: 54px; padding: 12px 52px 12px 46px; border-radius: 999px; }
 .procurar input::-webkit-search-cancel-button { display: none; }
 .procurar .icone { position: absolute; right: 5px; top: 5px; }
-.vazio-pulsa { height: 132px; border-radius: var(--raio); background: var(--lilas); animation: pulsar 1.2s ease-in-out infinite alternate; }
-@keyframes pulsar { to { opacity: .5; } }
 /* Rola de lado e encosta nas bordas da tela. */
 .faixa-rola { display: flex; gap: 12px; margin: 0 -16px; padding: 2px 16px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 16px; scrollbar-width: none; }
 .faixa-rola::-webkit-scrollbar { display: none; }
@@ -1086,6 +1108,7 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
   .comanda footer { font-size: 11pt; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .esqueleto::after { display: none; }
   *, ::before, ::after, ::backdrop, ::details-content { animation-duration: .01ms !important; animation-delay: 0s !important; transition: none !important; }
   .giro { animation-duration: 3s !important; }
 }

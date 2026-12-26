@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Avatar } from "../componentes/Avatar";
 import { BotaoAcao, Carregando, Janela, Marca, TelaMarca, Vazio } from "../componentes/Base";
+import { Esqueleto } from "../componentes/Esqueleto";
 import { Escolha } from "../componentes/Campos";
 import { Foto } from "../componentes/Foto";
 import { CartaoInstalar } from "../componentes/Instalar";
@@ -12,7 +13,7 @@ import { DEMOS, linkDaDemo, logoDaDemo, TIPOS_DEMO } from "../lib/demonstracao";
 import { chaveDe, nomeDe } from "../lib/cidadeDemo";
 import { completarConta } from "../lib/entrada";
 import { type Area, baixarMaterial, linkDoMaterial, type Material } from "../lib/material";
-import { chamar, supabase } from "../lib/supabase";
+import { chamar, supabase, temSessao } from "../lib/supabase";
 import type { Conta } from "../lib/tipos";
 import { usePrecos } from "../lib/usePrecos";
 import { FormEntrar, NovaSenha } from "./Entrar";
@@ -72,7 +73,7 @@ export function Representante() {
     return () => { vivo = false; };
   }, [usuario]);
 
-  if (sessao === undefined) return <Carregando />;
+  if (sessao === undefined) return temSessao() ? <Esqueleto como="painel" /> : <Carregando />;
   if (recuperando && sessao) return <NovaSenha aoTerminar={() => setRecuperando(false)} />;
   if (!sessao) {
     return (
@@ -81,7 +82,7 @@ export function Representante() {
       </TelaMarca>
     );
   }
-  if (area === undefined) return <Carregando texto={falhou ? "Sem conexão. Tentando de novo..." : undefined} />;
+  if (area === undefined) return falhou ? <Carregando texto="Sem conexão. Tentando de novo..." /> : <Esqueleto como="painel" />;
   if (!area) {
     return (
       <TelaMarca>

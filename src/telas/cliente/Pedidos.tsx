@@ -1,5 +1,6 @@
 import { Link } from "react-router";
-import { Carregando, Vazio } from "../../componentes/Base";
+import { Vazio } from "../../componentes/Base";
+import { Esqueleto } from "../../componentes/Esqueleto";
 import { finalizado } from "../../lib/tipos";
 import { useArea } from "./AreaDoCliente";
 import { CartaoFeito, EmAndamento, useRepetir } from "./PedidosFeitos";
@@ -18,7 +19,7 @@ export function Pedidos() {
           <button className="botao secundario pequeno" onClick={() => entrar("entrar")}>Entrar</button>
         </div>
       )}
-      {!pedidos ? <Carregando /> : !pedidos.length ? (
+      {!pedidos ? <Esqueleto como="feitos" /> : !pedidos.length ? (
         <Vazio titulo="Nenhum pedido ainda"><Link className="botao principal" to="/">Ver lojas</Link></Vazio>
       ) : (
         <>

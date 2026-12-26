@@ -1,6 +1,7 @@
 import { FileText, MessageCircle, Pencil, Trash2, Upload } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { Campo, Carregando, Janela } from "../componentes/Base";
+import { Campo, Janela } from "../componentes/Base";
+import { Esqueleto } from "../componentes/Esqueleto";
 import { EscolherCidades } from "../componentes/EscolherCidades";
 import { AREA_DE_VENDAS } from "../lib/apps";
 import { type Local, nomeDe } from "../lib/cidadeDemo";
@@ -54,7 +55,7 @@ export function Representantes() {
     setEnviando("");
   }
 
-  if (!pessoas || !area) return erro ? <p className="erro" role="alert">{erro}</p> : <Carregando />;
+  if (!pessoas || !area) return erro ? <p className="erro" role="alert">{erro}</p> : <Esqueleto />;
   return (
     <>
       <div className="titulo-acao">

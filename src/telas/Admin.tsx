@@ -2,7 +2,8 @@ import { Bike, Briefcase, ChevronRight, KeyRound, Receipt, ShieldCheck, Store } 
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { AcertosPendentes } from "../componentes/Acertos";
-import { BotaoAcao, Carregando, Janela, Marca, Vazio } from "../componentes/Base";
+import { BotaoAcao, Janela, Marca, Vazio } from "../componentes/Base";
+import { Esqueleto } from "../componentes/Esqueleto";
 import { Media } from "../componentes/Estrelas";
 import { Ir } from "../componentes/Ir";
 import { mostrarNaTela } from "../lib/destino";
@@ -204,7 +205,7 @@ export function Admin({ usuario }: { usuario: string }) {
             <button className="botao secundario pequeno" onClick={() => setSegundoPasso(true)}>Ligar</button>
           </div>
         )}
-        {lista && aba === "cobranca" ? <Cobranca /> : lista && aba === "vendas" ? <Representantes /> : !lista ? !erro && <Carregando /> : (
+        {lista && aba === "cobranca" ? <Cobranca /> : lista && aba === "vendas" ? <Representantes /> : !lista ? !erro && <Esqueleto como="cartoes" /> : (
           <>
             <h1>Para aprovar</h1>
             {pendentes.length

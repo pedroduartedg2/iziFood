@@ -1,6 +1,7 @@
 import { FileText } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Campo, Carregando, Janela } from "../componentes/Base";
+import { Campo, Janela } from "../componentes/Base";
+import { Esqueleto } from "../componentes/Esqueleto";
 import { CampoTelefone } from "../componentes/Campos";
 import { type Etapa, Formulario } from "../componentes/Formulario";
 import { dataCompleta, formatarTelefone, telefoneValido } from "../lib/formato";
@@ -196,7 +197,7 @@ export function JanelaDocumentos({ id, nome, aoFechar }: { id: string; nome: str
   ] : [];
   return (
     <Janela espacada titulo={nome} aoFechar={aoFechar}>
-      {!situacao && !erro && <Carregando />}
+      {!situacao && !erro && <Esqueleto />}
       {erro && <p className="erro" role="alert">{erro}</p>}
       {situacao?.pendencia && <p className="observacao">{situacao.pendencia}</p>}
       {d && (

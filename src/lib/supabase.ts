@@ -17,6 +17,9 @@ export const supabase = createClient(
   } : undefined,
 );
 
+/** Há um login guardado neste aparelho. Ainda pode ter vencido: serve só para escolher o que mostrar enquanto confere. */
+export const temSessao = () => PAINEL_DEMO !== null || Object.keys(localStorage).some((k) => /^sb-.*-auth-token$/.test(k));
+
 /** Troca o comprovante do Google pela conta. Roda antes da primeira tela, para ela já abrir com a pessoa dentro. */
 export async function concluirEntrada() {
   if (!CHEGADA) return;

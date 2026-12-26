@@ -1,7 +1,8 @@
 import { ChevronRight, Search, X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { Carregando, Vazio } from "../../componentes/Base";
+import { Vazio } from "../../componentes/Base";
+import { Esqueleto } from "../../componentes/Esqueleto";
 import { Media } from "../../componentes/Estrelas";
 import { Foto } from "../../componentes/Foto";
 import { chaveCidade } from "../../lib/cidades";
@@ -97,7 +98,7 @@ export function Inicio() {
           <SeusPedidos />
           <section className="grupo">
             <h2>{cidade || base ? `Lojas em ${nomeCidade}` : "Lojas"}</h2>
-            {falha || (!lojas ? <Carregando /> : daCidade.length ? lista(daCidade) : (
+            {falha || (!lojas ? <Esqueleto como="lojas" /> : daCidade.length ? lista(daCidade) : (
               <Vazio titulo="Nenhuma loja aqui ainda">As primeiras aparecem em breve.</Vazio>
             ))}
           </section>
@@ -118,7 +119,7 @@ export function Inicio() {
 function SeusPedidos() {
   const { pedidos } = useArea();
   const repetir = useRepetir();
-  if (!pedidos) return <div className="vazio-pulsa" role="status"><span className="so-leitor">Carregando seus pedidos</span></div>;
+  if (!pedidos) return <Esqueleto como="faixa" />;
   const andando = pedidos.filter((p) => !finalizado(p.status));
   const feitos = paraRepetir(pedidos);
   // Vêm do mais novo para o mais antigo: vale a primeira vez que cada loja aparece.
@@ -176,7 +177,7 @@ function Achados({ texto, cidade, lojas, lista }: { texto: string; cidade: strin
   }, [texto, cidade, vez, buscarItens]);
 
   if (erro) return <Vazio titulo={erro}><button className="botao secundario" onClick={() => setVez(vez + 1)}>Tentar de novo</button></Vazio>;
-  if (!itens) return <Carregando />;
+  if (!itens) return <Esqueleto como="produtos" />;
   if (!itens.length && !lojas.length) {
     return (
       <Vazio titulo={`Nada encontrado para "${texto}"`}>

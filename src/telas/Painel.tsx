@@ -2,7 +2,8 @@ import { Bell, BellRing, Check, VolumeX, ChevronRight, ClipboardList, HandCoins,
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useFotosDeQuemPediu } from "../componentes/Avatar";
-import { BotaoAcao, Carregando, Janela, Marca, Vazio, LinksLegais } from "../componentes/Base";
+import { BotaoAcao, Janela, Marca, Vazio, LinksLegais } from "../componentes/Base";
+import { Esqueleto } from "../componentes/Esqueleto";
 import { Acertos } from "../componentes/Acertos";
 import { Comanda, marcarImpressos, useImpressao, useImpressaoAutomatica } from "../componentes/Comanda";
 import { CartaoEntregador, CartaoLoja, cobranca, esperaDesde, LinhaHistorico, type Online, trocoALevar } from "../componentes/CartaoPedido";
@@ -655,10 +656,10 @@ export function Painel(props: {
     if (perfil.situacao === "bloqueado" && !ativos.length) {
       return <>{acerto}<Vazio titulo="Cadastro suspenso">Fale com o iziFood para entender o motivo.</Vazio></>;
     }
-    if (!pedidos) return <Carregando />;
+    if (!pedidos) return <Esqueleto como="pedidos" />;
     if (empresa) {
       const { loja, produtos, agora } = catalogo;
-      if (loja === undefined && !catalogo.falhou) return <Carregando />;
+      if (loja === undefined && !catalogo.falhou) return <Esqueleto como="pedidos" />;
       const montada = loja && produtos.length > 0 && perfil.situacao === "aprovado";
       if (!ativos.length && !acertos.length && (!montada || (!loja.aberta && !historico.length))) return primeirosPassos();
       return (
@@ -711,7 +712,7 @@ export function Painel(props: {
     }
     const minhas = ativos.filter((p) => p.entregador_id === perfil.id);
     const abertas = ativos.filter((p) => p.status === "buscando");
-    if (!documentos) return <>{cartoes(minhas)}{acerto}<Carregando /></>;
+    if (!documentos) return <>{cartoes(minhas)}{acerto}<Esqueleto como="cartoes" /></>;
     if (documentos.pendencia) {
       return (
         <>
@@ -768,7 +769,7 @@ export function Painel(props: {
   }
 
   function telaHistorico() {
-    if (!pedidos) return <Carregando />;
+    if (!pedidos) return <Esqueleto />;
     const hoje = historico.filter((p) => p.status === "entregue" && ehHoje(p.atualizado_em));
     const total = hoje.reduce((soma, p) => soma + (p.cliente?.valor_centavos ?? 0), 0);
     if (!historico.length) return <Vazio titulo="Nada por aqui ainda">Os pedidos encerrados aparecem nesta tela.</Vazio>;

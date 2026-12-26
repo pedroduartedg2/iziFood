@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { BotaoAcao, Campo, Carregando, Janela } from "../componentes/Base";
+import { BotaoAcao, Campo, Janela } from "../componentes/Base";
+import { Esqueleto } from "../componentes/Esqueleto";
 import { esquecerCliente, esquecerPedidos, gravarAbreNoPainel, gravarAcesso, lerPedidos } from "../lib/aparelho";
 import { apagarFotosDe } from "../lib/foto";
 import { desligarAparelho } from "../lib/notificacoes";
@@ -78,7 +79,7 @@ function JanelaExcluir({ usuario, aoFechar }: { usuario: string; aoFechar: () =>
   }
   return (
     <Janela espacada titulo="Excluir conta" aoFechar={aoFechar}>
-      {!resumo ? !erro && <Carregando /> : resumo.impede ? (
+      {!resumo ? !erro && <Esqueleto como="texto" /> : resumo.impede ? (
         <>
           <p>{resumo.impede}</p>
           <button className="botao secundario" onClick={aoFechar}>Entendi</button>

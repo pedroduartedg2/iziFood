@@ -4,6 +4,8 @@ import { lazy, StrictMode, Suspense, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { Carregando } from "./componentes/Base";
+import { Esqueleto } from "./componentes/Esqueleto";
+import { fecharAbertura } from "./lib/abertura";
 import "./estilo.css";
 import { abreNoPainel } from "./lib/aparelho";
 import { AREA_DE_VENDAS, enderecoDo, ESTE_APP, PAINEL_DEMO, SEPARADOS } from "./lib/apps";
@@ -12,7 +14,7 @@ import { CHEGADA } from "./lib/google";
 import "./lib/nativo";
 import "./lib/instalar"; // cedo, para não perder o aviso do navegador de que dá para instalar
 import { acompanharLogin } from "./lib/entrada";
-import { concluirEntrada } from "./lib/supabase";
+import { concluirEntrada, temSessao } from "./lib/supabase";
 import "./lib/teclado";
 import { Acompanhar } from "./telas/cliente/Acompanhar";
 import { AreaDoCliente } from "./telas/cliente/AreaDoCliente";
@@ -64,6 +66,12 @@ function NoAppDeVendas() {
 function Recarregar() {
   useEffect(() => window.location.reload(), []);
   return <Carregando />;
+}
+
+/** Enquanto a parte do app que falta baixa. */
+function Chegando() {
+  if (!/^\/(painel|admin|inicio|representante|demo\/[^/]+\/painel)\/?$/.test(window.location.pathname)) return <main className="estreito"><Esqueleto como="texto" /></main>;
+  return temSessao() ? <Esqueleto como="painel" /> : <Carregando />;
 }
 
 const doCliente = (
@@ -125,20 +133,23 @@ const daDemonstracao = (
 const raiz = createRoot(document.getElementById("root")!);
 if (CHEGADA) raiz.render(<Carregando />);
 acompanharLogin();
-void lerCidadeDoLink().catch(() => {}).then(concluirEntrada).finally(() => raiz.render(
-  <StrictMode>
-    <BrowserRouter>
-      <Suspense fallback={<Carregando />}>
-        <Routes>
-          {PAINEL_DEMO ? daDemonstracao : (
-            <>
-              {ESTE_APP === "vendas" ? deVendas : daqui}
-              <Route path="/termos" element={<Termos />} />
-              <Route path="/privacidade" element={<Privacidade />} />
-            </>
-          )}
-        </Routes>
-      </Suspense>
-    </BrowserRouter>
-  </StrictMode>,
-));
+void lerCidadeDoLink().catch(() => {}).then(concluirEntrada).finally(() => {
+  raiz.render(
+    <StrictMode>
+      <BrowserRouter>
+        <Suspense fallback={<Chegando />}>
+          <Routes>
+            {PAINEL_DEMO ? daDemonstracao : (
+              <>
+                {ESTE_APP === "vendas" ? deVendas : daqui}
+                <Route path="/termos" element={<Termos />} />
+                <Route path="/privacidade" element={<Privacidade />} />
+              </>
+            )}
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
+    </StrictMode>,
+  );
+  fecharAbertura();
+});
