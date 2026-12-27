@@ -185,7 +185,7 @@ export function CartaoLoja(props: {
               {aberto && p.entregador_nota && <> <Media nota={p.entregador_nota} /></>}
             </span>
           </div>
-          <Contato nome={p.entregador_nome} telefone={p.entregador_telefone!} />
+          {p.entregador_telefone && <Contato nome={p.entregador_nome} telefone={p.entregador_telefone} />}
         </div>
       )}
       {p.status === "buscando" && online !== null && (

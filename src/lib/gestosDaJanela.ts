@@ -113,7 +113,7 @@ export function gestosDaJanela(janela: HTMLDialogElement, sair: () => void) {
     const [dedo] = e.touches;
     const alvo = e.target as Element;
     inicio = null;
-    if (e.touches.length > 1 || !dedo || !daqui(janela, alvo)) return;
+    if (e.touches.length > 1 || !dedo || !daqui(janela, alvo) || alvo.closest("[data-gesto]")) return; // o mapa cuida dos próprios gestos
     inicio = { x: dedo.clientX, y: dedo.clientY };
     rolando = false;
     // Só onde a janela sobe da borda de baixo. No computador ela fica no meio, e ali basta clicar fora.

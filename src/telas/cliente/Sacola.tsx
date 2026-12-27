@@ -4,15 +4,16 @@ import { useNavigate } from "react-router";
 import { BotaoAcao, Campo, Janela } from "../../componentes/Base";
 import { CampoDinheiro, Escolha } from "../../componentes/Campos";
 import { Formulario } from "../../componentes/Formulario";
+import { adiantarMapa } from "../../componentes/MapaDoPino";
 import { ListaDeItens } from "../../componentes/ListaDeItens";
 import {
-  type Endereco, gravarCliente, gravarPremio, type ItemSacola, lembrarEndereco, lembrarPedido, lerCidade, lerCliente, lerPremio,
+  dispensarPino, type Endereco, faltaPino, gravarCliente, gravarPremio, type ItemSacola, lembrarEndereco, lembrarPedido, lerCidade, lerCliente, lerPremio, mesmaRua,
 } from "../../lib/aparelho";
-import { chaveCidade, permissaoDeLocalizacao, type Ponto, posicaoDoAparelho } from "../../lib/cidades";
+import { chaveCidade, permissaoDeLocalizacao, posicaoDoAparelho } from "../../lib/cidades";
 import { guardarEntrega } from "../../lib/conta";
 import type { PedidoDemo } from "../../lib/estadoDemo";
 import { formatarTelefone, marcado, paraCentavos, reais } from "../../lib/formato";
-import { type Aqui, estaLonge, type Longe, temPrecisao } from "../../lib/longe";
+import { type Aqui, estaLonge, type Longe } from "../../lib/longe";
 import { anotarPedido } from "../../lib/origem";
 import { type CupomUsado, descontoDoCupom, descreverItens, ondeEntrega, precoDoItem, taxaDeEntrega, taxasDe } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
@@ -20,7 +21,7 @@ import { mesmoNome } from "../../lib/texto";
 import type { Cardapio } from "../../lib/tipos";
 import { ConferirPedido } from "./ConferirPedido";
 import {
-  bairroNaLoja, CamposContato, CamposDoEndereco, EstouAqui, Icone, lerContato, lerEndereco, localDoEndereco, nomeDoLugar, SelectBairro, TrocarEndereco,
+  bairroNaLoja, CamposContato, CamposDoEndereco, Icone, lerContato, lerEndereco, localDoEndereco, nomeDoLugar, PinoDoEndereco, SelectBairro, TrocarEndereco,
 } from "./Enderecos";
 import { podePedir, textoFechada } from "./PaginaLoja";
 import { taxaResumida } from "./TopoLoja";
@@ -76,7 +77,9 @@ export function Sacola(props: {
   // De antes de guardarmos a cidade: aparece preenchido, mas a pessoa confere.
   const [incompleto] = useState(() => (escolhido ? undefined : cliente.enderecos.find((e) => !e.cidade)));
   const [idNovo] = useState(() => incompleto?.id ?? crypto.randomUUID());
-  const [ponto, setPonto] = useState<Ponto>();
+  /** O que a pessoa marcou no mapa, enquanto o endereço não é guardado. */
+  const [pino, setPino] = useState<Endereco>();
+  const [marcando, setMarcando] = useState<Revisao | null>(null);
   const [trocando, setTrocando] = useState(false);
   // Quem já pediu só confere os dados.
   const [mudandoContato, setMudandoContato] = useState(false);
@@ -90,6 +93,8 @@ export function Sacola(props: {
     void permissaoDeLocalizacao().then(async (p) => p === "granted" && setAqui(await posicaoDoAparelho(true))).catch(() => {});
   }, []);
   const [revisao, setRevisao] = useState<Revisao | null>(null);
+  const vaiMarcar = finalizando && !retirada && (!escolhido || faltaPino(escolhido));
+  useEffect(() => void (vaiMarcar && adiantarMapa()), [vaiMarcar]);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   // Um token por sacola: reenviar depois de uma queda de internet não cria outro pedido.
@@ -129,7 +134,7 @@ export function Sacola(props: {
     setEscolhido(e);
     setCidade(local?.chave ?? "");
     setBairro(bairroNaLoja(local, e.bairro));
-    setPonto(undefined);
+    setPino(undefined);
     setTrocando(false);
     setRevisao(null);
   }
@@ -144,9 +149,17 @@ export function Sacola(props: {
     setErro("");
     const contato = pedeContato ? lerContato(dados) : { nome: cliente.nome!, telefone: cliente.telefone! };
     // Quem vai buscar não digita endereço, e o que já estava guardado continua.
-    const destino = retirada ? null
-      : !escolhido ? lerEndereco(dados, { id: idNovo, cidade, bairro, ponto })
-        : { ...escolhido, cidade, bairro: mesmoNome(escolhido.bairro, bairro) ? escolhido.bairro : bairro, ponto: escolhido.ponto ?? ponto, leva: escolhido.leva || Boolean(!escolhido.ponto && ponto) };
+    const escrito = retirada ? null
+      : !escolhido ? lerEndereco(dados, { id: idNovo, cidade, bairro })
+        : { ...escolhido, cidade, bairro: mesmoNome(escolhido.bairro, bairro) ? escolhido.bairro : bairro };
+    const destino = escrito && pino && mesmaRua(pino, escrito) ? { ...escrito, ponto: pino.ponto, leva: true } : escrito;
+    // Uma vez por endereço, a pessoa mostra no mapa onde fica.
+    if (destino && faltaPino(destino)) return setMarcando({ contato, destino, troco, longe: null });
+    await conferir({ contato, destino, troco, longe: null });
+  }
+
+  async function conferir({ contato, destino, troco }: Revisao) {
+    setMarcando(null);
     const longe = destino && aqui && !marcar && !loja.demonstracao
       ? await estaLonge(aqui, destino, cliente.enderecos.filter((e) => localDoEndereco(e, cidades))).catch(() => null) : null;
     setRevisao({ contato, destino, troco, longe });
@@ -225,8 +238,6 @@ export function Sacola(props: {
     </div>
   );
   const daqui = { nome: loja.nome, locais: cidades };
-  // Um toque para marcar o local, só para quem já deixou usar a localização.
-  const podeMarcar = escolhido && !escolhido.ponto && aqui && temPrecisao(aqui);
 
   const receber = (
     <>
@@ -254,13 +265,12 @@ export function Sacola(props: {
             <button type="button" className="botao secundario pequeno" onClick={() => setTrocando(true)}>Trocar</button>
           </div>
           {atual && !bairroNaLoja(atual, escolhido.bairro) && <SelectBairro bairros={atual.bairros} valor={bairro} aoMudar={setBairro} />}
-          {podeMarcar && <EstouAqui ponto={ponto} aoMudar={setPonto} />}
         </>
       ) : (
         <>
           {cliente.enderecos.some((e) => e.cidade) && <p className="faixa">{loja.nome} não entrega nos endereços que você já salvou. Coloque outro.</p>}
           <CamposDoEndereco inicial={incompleto} outros={cliente.enderecos.filter((e) => e.id !== idNovo)} loja={daqui}
-            cidade={cidade} bairro={bairro} aoMudarLugar={(c, b) => { setCidade(c); setBairro(b); }} ponto={ponto} aoMarcar={setPonto} />
+            cidade={cidade} bairro={bairro} aoMudarLugar={(c, b) => { setCidade(c); setBairro(b); }} />
         </>
       )}
       {contato}
@@ -341,6 +351,11 @@ export function Sacola(props: {
         {!porEtapas && <>{receber}{pagar}</>}
       </Formulario>
       {trocando && <TrocarEndereco loja={daqui} atual={escolhido?.id} aoEscolher={escolher} aoFechar={() => setTrocando(false)} />}
+      {marcando?.destino && (
+        <PinoDoEndereco endereco={marcando.destino} aoFechar={() => setMarcando(null)}
+          aoMarcar={async (e) => { setPino(e); await conferir({ ...marcando, destino: e }); }}
+          aoPular={revisao ? undefined : () => { dispensarPino(marcando.destino!); void conferir(marcando); }} />
+      )}
       {revisao && (
         <ConferirPedido {...revisao} loja={loja} itens={itens} preco={preco} cidade={atual?.cidade} contas={contas} total={total}
           marcado={marcar ? marcado(`${dia}T${hora}`) : null}
@@ -349,6 +364,7 @@ export function Sacola(props: {
           erro={erro} ocupado={ocupado} bloqueado={naoPode} pagaAgora={pagaAgora && !loja.demonstracao}
           aoTrocarPara={escolher}
           aoTrocar={() => { setRevisao(null); if (escolhido) setTrocando(true); }}
+          aoMarcar={() => setMarcando(revisao)}
           aoConfirmar={() => void enviar(revisao)}
           aoFechar={() => { setRevisao(null); setErro(""); }} />
       )}

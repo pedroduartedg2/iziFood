@@ -78,13 +78,13 @@ export function Campo(props: {
 }
 
 /** Botão que trava enquanto a ação roda, para um toque duplo não enviar duas vezes. */
-export function BotaoAcao(props: { acao: () => Promise<unknown>; classe?: string; children: ReactNode }) {
+export function BotaoAcao(props: { acao: () => Promise<unknown>; classe?: string; desligado?: boolean; children: ReactNode }) {
   const [ocupado, setOcupado] = useState(false);
   return (
     <button
       type="button"
       className={`botao ${props.classe ?? ""}`}
-      disabled={ocupado}
+      disabled={ocupado || props.desligado}
       aria-busy={ocupado}
       onClick={async () => {
         setOcupado(true);

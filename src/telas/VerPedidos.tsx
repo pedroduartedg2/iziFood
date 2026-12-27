@@ -2,14 +2,16 @@ import { ArrowDown, ArrowUp, Bike, Check, ChevronDown, Columns3, List, MapPinned
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { BotaoAcao, Janela } from "../componentes/Base";
 import { Espera, esperaDesde, lugarDoCliente, trocoALevar } from "../componentes/CartaoPedido";
+import { MapaDoPino } from "../componentes/MapaDoPino";
 import { type Feito, Selo } from "../componentes/Movimento";
 import type { Vista } from "../lib/aparelho";
 import { enderecoDo, PAINEL_DEMO } from "../lib/apps";
-import { type Ponto, posicaoDoAparelho } from "../lib/cidades";
+import { separarEndereco } from "../lib/cep";
+import { chaveCidade, type Ponto, posicaoDoAparelho } from "../lib/cidades";
 import { duracao, linkParaMandar, minutosDesde, quando, reais } from "../lib/formato";
 import { temPrecisao } from "../lib/longe";
 import { linksDaRota, ordenar, type Parada as Lugar, sugerir } from "../lib/rota";
-import { chamar } from "../lib/supabase";
+import { chamar, supabase } from "../lib/supabase";
 import { simples } from "../lib/texto";
 import { faltaPagar, paraDepois, type Pedido, rotuloParaLoja } from "../lib/tipos";
 import { comoPagou, daParaBaixar, quantos, somar, valor } from "./BaixaEmVarios";
@@ -231,14 +233,22 @@ export function Saidas(props: {
 /** Uma vez só, com alguém dentro da loja. */
 function MarcarLoja({ empresa, aoMarcar }: { empresa: string; aoMarcar: () => void }) {
   const [erro, setErro] = useState("");
+  const [loja, setLoja] = useState<{ endereco: string | null; cidade: string; uf: string } | null>(null);
+  const { rua, numero, resto } = separarEndereco(loja?.endereco ?? "");
   return (
     <div className="viagem sugestao">
       <div>
         <h3>Onde fica a loja?</h3>
-        <small>Com isso o app sugere a ordem das entregas e quais levar juntas. Toque quando estiver nela, pelo celular.</small>
+        <small>Com isso o app sugere a ordem das entregas e quais levar juntas. É só uma vez.</small>
       </div>
       {erro && <p className="erro" role="alert">{erro}</p>}
       <BotaoAcao classe="secundario" acao={async () => {
+        setErro("");
+        const { data } = await supabase.from("perfis").select("endereco, cidade, uf").eq("id", empresa).single();
+        if (data) setLoja(data);
+        else setErro("Sem internet para abrir o mapa. Tente de novo.");
+      }}><MapPinned aria-hidden /> Marcar no mapa</BotaoAcao>
+      <BotaoAcao classe="texto" acao={async () => {
         setErro("");
         try {
           const aqui = await posicaoDoAparelho(true);
@@ -248,7 +258,20 @@ function MarcarLoja({ empresa, aoMarcar }: { empresa: string; aoMarcar: () => vo
         } catch (e) {
           setErro(e instanceof Error ? e.message : "Não conseguimos achar sua localização. Confira se ela está liberada para este site.");
         }
-      }}><MapPinned aria-hidden /> Estou na loja agora</BotaoAcao>
+      }}>Estou na loja agora</BotaoAcao>
+      {loja && (
+        <MapaDoPino titulo="Onde fica a loja?" explica="Serve para sugerir a ordem das entregas." confirmar="Confirmar local da loja"
+          lugar={{ rua, numero, bairro: resto, cidade: chaveCidade(loja.cidade, loja.uf) }} aoFechar={() => setLoja(null)}
+          aoMarcar={async (p_ponto) => {
+            setLoja(null);
+            try {
+              await chamar("marcar_loja", { p_empresa_id: empresa, p_ponto });
+              aoMarcar();
+            } catch (e) {
+              setErro((e as Error).message);
+            }
+          }} />
+      )}
     </div>
   );
 }

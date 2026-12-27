@@ -48,6 +48,8 @@ export function ConferirPedido(props: {
   pagaAgora: boolean;
   aoTrocarPara: (e: Endereco) => void;
   aoTrocar: () => void;
+  /** Abre o mapa, para marcar ou acertar o local. */
+  aoMarcar: () => void;
   aoConfirmar: () => void;
   aoFechar: () => void;
 }) {
@@ -86,6 +88,7 @@ export function ConferirPedido(props: {
           <Linha icone={<MapPin />} rotulo="Entregar em" titulo={nomeDoLugar(destino)} ocupado={ocupado} aoTrocar={props.aoTrocar}>
             {destino.apelido && <span>{destino.endereco}</span>}
             <span>{[destino.complemento, destino.bairro, props.cidade].filter(Boolean).join(", ")}</span>
+            <button type="button" className="ligacao" disabled={ocupado} onClick={props.aoMarcar}>{destino.ponto && destino.leva ? "Local marcado. Ver no mapa" : "Marcar no mapa"}</button>
           </Linha>
         ) : (
           <Linha icone={<Store />} rotulo="Buscar na loja" titulo={loja.endereco ?? loja.nome} ocupado={ocupado} aoTrocar={props.aoFechar}>

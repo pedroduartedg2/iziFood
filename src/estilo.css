@@ -973,8 +973,6 @@ input[type="checkbox"], input[type="radio"] { width: 22px; min-height: 0; height
 .endereco > svg { flex: none; color: var(--marca); }
 .endereco > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .endereco > .botao { flex: none; }
-.estou-aqui { display: grid; }
-.estou-aqui small { padding-left: 32px; }
 button.linha:disabled { opacity: .55; }
 button.linha:disabled:hover { background: none; }
 .atalhos { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1402,3 +1400,18 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
   padding: 14px 18px; border-radius: 16px; background: var(--capa); color: var(--sobre-capa);
 }
 .sem-mapa a { color: inherit; font-weight: 700; }
+
+/* ---------- mapa para marcar o local ---------- */
+.mapa-endereco { display: grid; gap: 2px; }
+.mapa-endereco span { font-size: .9rem; color: var(--cinza); }
+.mapa { position: relative; height: clamp(170px, 100dvh - 400px, 440px); border-radius: 18px; background: var(--lilas); overflow: hidden; }
+.mapa .mapa-quadro { position: absolute; inset: 0; transition: opacity .3s; font: inherit; }
+.mapa.abrindo .mapa-quadro { opacity: 0; }
+.mapa > p { position: absolute; inset: 0; display: grid; place-items: center; color: var(--cinza); }
+/* A ponta do pino fica no meio exato do mapa. */
+.pino { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; translate: -50% -92%; fill: var(--marca); stroke: #fff; stroke-width: 1.4; filter: drop-shadow(0 3px 4px rgb(31 10 51 / .35)); pointer-events: none; }
+.mapa > .botao { position: absolute; right: 10px; bottom: 10px; z-index: 2; width: auto; min-height: 44px; padding: 0 14px; font-size: .9rem; box-shadow: 0 2px 8px rgb(31 10 51 / .18); }
+.mapa .maplibregl-ctrl-attrib { max-width: calc(100vw - 150px); font-size: .7rem; }
+.mapa .maplibregl-ctrl-group { border-radius: 12px; overflow: hidden; }
+.mapa .maplibregl-ctrl-group button { width: 44px; height: 44px; min-height: 0; }
+.conferir .ligacao { min-height: 36px; padding: 4px 0; margin-bottom: -6px; font-size: .88rem; }

@@ -25,7 +25,7 @@ export interface Endereco {
   /** Chave da cidade. Falta em quem pediu antes de as lojas atenderem mais de uma. */
   cidade?: string;
   complemento: string;
-  /** Onde fica, quando a pessoa disse que estava lá. Serve para avisar de um pedido para longe. */
+  /** Onde fica, como a pessoa marcou no mapa. Serve para quem entrega e para avisar de um pedido para longe. */
   ponto?: Ponto;
   /** Marcou já sabendo que o local vai com o pedido, para quem entrega. Quem marcou antes disso não sabia. */
   leva?: boolean;
@@ -142,6 +142,12 @@ export function lembrarEndereco(novo: Endereco, contato: Pick<Cliente, "nome" | 
   const { enderecos } = lerCliente();
   gravarCliente({ ...contato, enderecos: [{ ...novo, naConta: false }, ...enderecos.filter((e) => e.id !== novo.id)] });
 }
+
+/** Os endereços em que a pessoa preferiu não marcar o mapa. Vale para aquela rua: se ela mudar, pergunta de novo. */
+const semPino = (e: Endereco) => `${e.id} ${e.endereco}`;
+/** Falta marcar no mapa, ou marcou antes de o local ir com o pedido. */
+export const faltaPino = (e: Endereco) => !(e.ponto && e.leva) && !ler<string[]>("sem-pino", []).includes(semPino(e));
+export const dispensarPino = (e: Endereco) => gravar("sem-pino", [semPino(e), ...ler<string[]>("sem-pino", [])].slice(0, 30));
 
 /** Prêmio do cartão fidelidade, que entra sozinho na próxima sacola desta loja. */
 export const lerPremio = (slug: string) => ler(`premio:${slug}`, "");

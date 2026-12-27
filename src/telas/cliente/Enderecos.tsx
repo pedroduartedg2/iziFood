@@ -4,12 +4,13 @@ import { BotaoAcao, Campo, Janela } from "../../componentes/Base";
 import { CamposEndereco } from "../../componentes/CamposEndereco";
 import { CampoTelefone, Escolha } from "../../componentes/Campos";
 import { Formulario } from "../../componentes/Formulario";
+import { adiantarMapa, MapaDoPino } from "../../componentes/MapaDoPino";
 import { Pesquisavel } from "../../componentes/Pesquisavel";
-import { type Cliente, type Endereco, gravarCliente, lembrarEndereco, lerCliente, mesmaRua } from "../../lib/aparelho";
-import { chaveCidade, permissaoDeLocalizacao, type Ponto, posicaoDoAparelho, temLocalizacao } from "../../lib/cidades";
+import { type Cliente, dispensarPino, type Endereco, faltaPino, gravarCliente, lembrarEndereco, lerCliente, mesmaRua } from "../../lib/aparelho";
+import { separarEndereco } from "../../lib/cep";
+import { chaveCidade } from "../../lib/cidades";
 import { guardarEntrega } from "../../lib/conta";
 import { formatarTelefone, reais, telefoneValido } from "../../lib/formato";
-import { temPrecisao } from "../../lib/longe";
 import type { LocalDeEntrega } from "../../lib/preco";
 import { mesmoNome } from "../../lib/texto";
 
@@ -59,42 +60,20 @@ export function SelectBairro(props: { bairros: LocalDeEntrega["bairros"]; valor:
   );
 }
 
-/** Marca onde fica o endereço, com a pessoa nele. */
-export function EstouAqui(props: { ponto?: Ponto; jaTinha?: boolean; aoMudar: (ponto?: Ponto) => void }) {
-  const [buscando, setBuscando] = useState(false);
-  const [erro, setErro] = useState("");
-  if (!temLocalizacao()) return null;
-  async function marcar(sim: boolean) {
-    setErro("");
-    if (!sim) return props.aoMudar(undefined);
-    setBuscando(true);
-    try {
-      const aqui = await posicaoDoAparelho(true);
-      if (temPrecisao(aqui)) props.aoMudar(aqui.ponto);
-      else setErro("O celular só deu um local aproximado. Ligue a localização precisa ou siga sem isso.");
-    } catch {
-      setErro((await permissaoDeLocalizacao()) === "denied"
-        ? "A localização está bloqueada para este site. Dá para seguir sem isso."
-        : "Não conseguimos achar sua localização. Dá para seguir sem isso.");
-    }
-    setBuscando(false);
-  }
+/** O mapa para marcar onde fica um endereço que a pessoa acabou de escrever ou escolher. */
+export function PinoDoEndereco(props: { endereco: Endereco; aoMarcar: (e: Endereco) => void | Promise<void>; aoPular?: () => void; aoFechar: () => void }) {
+  const { endereco: e } = props;
+  const { rua, numero } = separarEndereco(e.endereco);
   return (
-    <div className="estou-aqui">
-      <label className="marcar">
-        <input type="checkbox" checked={Boolean(props.ponto)} disabled={buscando} onChange={(e) => void marcar(e.target.checked)} />
-        {props.jaTinha && props.ponto ? "Local marcado" : "Estou neste endereço agora"}
-      </label>
-      <small role="status" className={erro ? "erro" : undefined}>
-        {erro || (buscando ? "Achando sua localização..." : "Opcional. O local vai com o pedido, para quem entrega achar mais rápido. Também avisamos se um dia você pedir para cá estando longe.")}
-      </small>
-    </div>
+    <MapaDoPino titulo="Onde fica no mapa?" explica="O local vai com o pedido, para quem entrega achar a porta." ponto={e.ponto}
+      lugar={{ rua, numero, bairro: e.bairro, cidade: e.cidade ?? "" }}
+      aoMarcar={(ponto) => props.aoMarcar({ ...e, ponto, leva: true })} aoPular={props.aoPular} aoFechar={props.aoFechar} />
   );
 }
 
 const PRONTOS = ["Casa", "Trabalho"];
 
-/** Tudo de um endereço, menos cidade, bairro e local, que quem usa guarda: a taxa depende deles. */
+/** Tudo de um endereço, menos cidade e bairro, que quem usa guarda: a taxa depende deles. */
 export function CamposDoEndereco(props: {
   inicial?: Endereco;
   /** Os outros endereços guardados. */
@@ -102,15 +81,13 @@ export function CamposDoEndereco(props: {
   cidade: string;
   bairro: string;
   aoMudarLugar: (cidade: string, bairro: string) => void;
-  ponto?: Ponto;
-  aoMarcar: (ponto?: Ponto) => void;
   /** Na sacola, só vale onde a loja entrega. */
   loja?: { nome: string; locais: LocalDeEntrega[] };
   /** Fora dela, todas as cidades com loja. */
   cidades?: readonly (readonly [string, string])[];
 }) {
   const { inicial, cidade, bairro, aoMudarLugar, loja, cidades = [] } = props;
-  // No primeiro, só o que faz o pedido chegar. Apelido e local marcado servem para separar um endereço do outro.
+  // No primeiro, só o que faz o pedido chegar. O apelido serve para separar um endereço do outro.
   const primeiro = !inicial && !props.outros.length;
   const locais = loja?.locais ?? [];
   const atual = locais.find((l) => l.chave === cidade);
@@ -173,7 +150,6 @@ export function CamposDoEndereco(props: {
               )}
             </Campo>
           ) : <input type="hidden" name="apelido" value={tipo} />}
-          <EstouAqui ponto={props.ponto} jaTinha={Boolean(inicial?.ponto)} aoMudar={props.aoMarcar} />
         </>
       )}
     </>
@@ -181,16 +157,14 @@ export function CamposDoEndereco(props: {
 }
 
 /** O que foi preenchido em CamposDoEndereco. */
-export function lerEndereco(form: FormData, resto: Pick<Endereco, "id" | "bairro" | "ponto"> & { cidade: string }, inicial?: Endereco): Endereco {
+export function lerEndereco(form: FormData, resto: Pick<Endereco, "id" | "bairro"> & { cidade: string }, inicial?: Endereco): Endereco {
   const texto = (nome: string) => String(form.get(nome) ?? "").trim();
   const novo: Endereco = {
     ...resto, bairro: resto.bairro.trim(), cidade: resto.cidade || undefined,
     apelido: texto("apelido"), endereco: texto("endereco"), complemento: texto("complemento"),
   };
   // Mudou de rua: o local marcado era o da antiga.
-  if (inicial?.ponto && novo.ponto === inicial.ponto && !mesmaRua(novo, inicial)) delete novo.ponto;
-  if (novo.ponto && (novo.ponto !== inicial?.ponto || inicial.leva)) novo.leva = true;
-  return novo;
+  return inicial?.ponto && mesmaRua(novo, inicial) ? { ...novo, ponto: inicial.ponto, leva: inicial.leva } : novo;
 }
 
 /** Numa janela que já estava aberta, começa do alto. */
@@ -215,18 +189,29 @@ function FormEndereco(props: {
   const { cliente, inicial } = props;
   const [id] = useState(() => inicial?.id ?? crypto.randomUUID());
   const [lugar, setLugar] = useState({ cidade: props.cidade, bairro: inicial?.bairro ?? "" });
-  const [ponto, setPonto] = useState(inicial?.ponto);
+  const [noMapa, setNoMapa] = useState<{ endereco: Endereco; contato: Pick<Cliente, "nome" | "telefone"> } | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const semContato = !(cliente.nome && cliente.telefone);
+  useEffect(() => adiantarMapa(), []);
+  async function salvar(endereco: Endereco, contato: Pick<Cliente, "nome" | "telefone">) {
+    setNoMapa(null);
+    setOcupado(true);
+    await props.aoSalvar(endereco, contato);
+  }
   return (
     <DoAlto>
-      <Formulario ocupado={ocupado} erro={erro} aoVoltar={props.aoVoltar} aoEnviar={async (form) => {
-        setOcupado(true);
-        await props.aoSalvar(lerEndereco(form, { id, ...lugar, ponto }, inicial), semContato ? lerContato(form) : cliente);
+      <Formulario ocupado={ocupado} erro={erro} aoVoltar={props.aoVoltar} aoEnviar={async (form, botao) => {
+        const endereco = lerEndereco(form, { id, ...lugar }, inicial);
+        const contato = semContato ? lerContato(form) : cliente;
+        if (botao === "mapa" || faltaPino(endereco)) return setNoMapa({ endereco, contato });
+        await salvar(endereco, contato);
       }} final={(
         <>
           <button className="botao principal" disabled={ocupado}>{ocupado ? "Salvando..." : "Salvar"}</button>
+          {inicial && (
+            <button className="botao secundario" value="mapa" disabled={ocupado}><MapPin aria-hidden /> {inicial.ponto ? "Mudar o local no mapa" : "Marcar no mapa"}</button>
+          )}
           {props.aoExcluir && (
             <BotaoAcao classe="texto" acao={async () => setErro(await props.aoExcluir!())}>Excluir endereço</BotaoAcao>
           )}
@@ -235,8 +220,13 @@ function FormEndereco(props: {
         {props.apoio && <p>{props.apoio}</p>}
         {semContato && <CamposContato cliente={cliente} />}
         <CamposDoEndereco inicial={inicial} outros={cliente.enderecos.filter((e) => e.id !== id)} loja={props.loja} cidades={props.cidades}
-          {...lugar} aoMudarLugar={(cidade, bairro) => setLugar({ cidade, bairro })} ponto={ponto} aoMarcar={setPonto} />
+          {...lugar} aoMudarLugar={(cidade, bairro) => setLugar({ cidade, bairro })} />
       </Formulario>
+      {noMapa && (
+        <PinoDoEndereco endereco={noMapa.endereco} aoFechar={() => setNoMapa(null)}
+          aoMarcar={(e) => salvar(e, noMapa.contato)}
+          aoPular={() => { dispensarPino(noMapa.endereco); void salvar(noMapa.endereco, noMapa.contato); }} />
+      )}
     </DoAlto>
   );
 }
