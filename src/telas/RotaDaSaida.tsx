@@ -4,7 +4,7 @@ import { useParams } from "react-router";
 import { BotaoAcao, Carregando, Marca, Vazio } from "../componentes/Base";
 import { Cobranca, Contato, lugarDoCliente, Rota, trocoALevar } from "../componentes/CartaoPedido";
 import { type Ponto, posicaoDoAparelho, temLocalizacao } from "../lib/cidades";
-import { quando, reais } from "../lib/formato";
+import { porVolta, quando, reais } from "../lib/formato";
 import { temPrecisao } from "../lib/longe";
 import { linksDaRota } from "../lib/rota";
 import { chamar } from "../lib/supabase";
@@ -103,7 +103,7 @@ export function RotaDaSaida() {
             return (
               <li key={p.id} className={agora ? "cartao agora" : "cartao"}>
                 <span className="numero">{i + 1}</span>
-                <span><b>{cliente?.nome}</b><small>nº {p.numero}</small></span>
+                <span><b>{cliente?.nome}</b><small>nº {p.numero}</small>{porVolta(p.chega_em) && <small className="sair">{porVolta(p.chega_em)}</small>}</span>
                 {cliente?.telefone && <Contato nome={cliente.nome} telefone={cliente.telefone} />}
                 <p className="copiavel">{cliente?.endereco}{cliente?.complemento && ` (${cliente.complemento})`}</p>
                 {cliente?.observacao && <p className="observacao copiavel">{cliente.observacao}</p>}

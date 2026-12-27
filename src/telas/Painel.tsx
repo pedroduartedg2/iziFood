@@ -40,7 +40,7 @@ import { Planilha } from "./Planilha";
 import { JanelaPlano } from "./Plano";
 import { Relatorio } from "./Relatorio";
 import { Avaliacoes, Ganhos, Vendas } from "./Vendas";
-import { Lista, MinhaRota, Saidas, TrocarVista } from "./VerPedidos";
+import { LevarJuntas, Lista, MinhaRota, Saidas, TrocarVista, useJuntas } from "./VerPedidos";
 
 type Etapa = "novos" | "preparo" | "prontos";
 type Aba = "pedidos" | "balcao" | "catalogo" | "historico" | "perfil";
@@ -81,6 +81,7 @@ function oQueFoiFeito(funcao: string, parametros: Record<string, unknown>, p?: P
     case "recebi_dinheiro": return { titulo: "Dinheiro recebido", texto: "Acerto fechado" };
     case "nao_recebi_dinheiro": return { titulo: "Anotado", texto: "Confirme aqui quando receber", neutro: true };
     case "devolvi_dinheiro": return { titulo: "Devolução avisada", texto: "Falta a loja confirmar" };
+    case "aceitar_juntos": return { titulo: "As entregas são suas", texto: "Vá até a loja" };
     case "aceitar_pedido": return { titulo: "A entrega é sua", texto: "Vá até a loja" };
     case "desistir_entrega": return { titulo: "Você desistiu da entrega", neutro: true };
     case "avancar_entrega": return parametros.p_status === "na_loja" ? { titulo: "A loja sabe que você chegou" }
@@ -339,6 +340,8 @@ export function Painel(props: {
     const alarme = setInterval(tocar, 8000);
     return () => clearInterval(alarme);
   }, [novos]);
+
+  const juntas = useJuntas(empresa ? [] : ativos.filter((p) => p.status === "buscando"), empresa ? [] : ativos.filter((p) => p.entregador_id === perfil.id));
 
   const pausadaAte = empresa && catalogo.loja?.aberta && catalogo.loja.pausada_ate && Date.parse(catalogo.loja.pausada_ate) > Date.now() ? catalogo.loja.pausada_ate : null;
   useRelogio(ativos.length > 0 || Boolean(pausadaAte));
@@ -804,10 +807,12 @@ export function Painel(props: {
         </>
       );
     }
-    const minhas = ativos.filter((p) => p.entregador_id === perfil.id);
+    const minhas = ativos.filter((p) => p.entregador_id === perfil.id).sort((a, b) => (a.parada ?? 99) - (b.parada ?? 99));
     const comigo = minhas.filter((p) => p.status === "coletado");
-    const rota = comigo.length > 1 && <MinhaRota pedidos={comigo} />;
+    const rota = comigo.length > 1 && <MinhaRota pedidos={comigo} aoSeguir={atualizar} />;
     const abertas = ativos.filter((p) => p.status === "buscando");
+    const pares = juntas.filter((j) => !j.com);
+    const combina = new Map(juntas.flatMap((j) => (j.com ? [[j.ids[0]!, minhas.find((p) => p.id === j.com)] as const] : [])));
     if (!documentos) return <>{rota}{cartoes(minhas)}{acerto}<Esqueleto como="cartoes" /></>;
     if (documentos.pendencia) {
       return (
@@ -857,7 +862,19 @@ export function Painel(props: {
           </span>
           <i />
         </button>
-        {perfil.online && (abertas.length ? <><h2>Disponíveis agora</h2>{cartoes(abertas)}</> : !minhas.length && (
+        {perfil.online && (abertas.length ? <>
+          <h2>Disponíveis agora</h2>
+          {pares.map((j) => (
+            <LevarJuntas key={j.ids.join()} pedidos={j.ids.map((id) => abertas.find((p) => p.id === id)!)} minutos={j.minutos}>
+              <BotaoAcao classe="principal" acao={() => executar("aceitar_juntos", { p_ids: j.ids })}>Aceitar as duas</BotaoAcao>
+            </LevarJuntas>
+          ))}
+          <div className="cartoes">
+            {abertas.toSorted((a, b) => Number(combina.has(b.id)) - Number(combina.has(a.id))).map((p) => (
+              <CartaoEntregador key={p.id} pedido={p} feito={feitos[p.id]} combina={combina.get(p.id)}>{(naRua) => acoesEntregador(p, naRua)}</CartaoEntregador>
+            ))}
+          </div>
+        </> : !minhas.length && (
           <Vazio titulo="Nenhuma entrega agora">Deixe o app aberto. Quando uma loja chamar, ele toca.</Vazio>
         ))}
       </>

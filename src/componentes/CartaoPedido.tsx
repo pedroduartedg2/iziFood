@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, Clock, MapPin, MessageCircle, Navigation, Phone, Printer, Star, Store } from "lucide-react";
+import { ChevronDown, ChevronRight, Clock, MapPin, MessageCircle, Navigation, Phone, Printer, Route, Star, Store } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { duracao, formatarTelefone, linkWaze, linkWhatsApp, marcado, minutosDesde, quando, reais } from "../lib/formato";
 import type { Ponto } from "../lib/cidades";
@@ -203,7 +203,8 @@ export function CartaoLoja(props: {
 }
 
 /** O entregador vê o trajeto, mas só os contatos e detalhes da parada em que está. */
-export function CartaoEntregador({ pedido: p, feito, children }: { pedido: Pedido; feito?: Feito; children: (naRua: boolean) => ReactNode }) {
+/** combina: a entrega que a pessoa já aceitou nesta loja, no mesmo caminho desta. */
+export function CartaoEntregador({ pedido: p, feito, combina, children }: { pedido: Pedido; feito?: Feito; combina?: Pedido; children: (naRua: boolean) => ReactNode }) {
   const { cliente } = p;
   /** O trecho em que a pessoa já abriu a rota: até a loja ou até o cliente. */
   const [abriu, setAbriu] = useState("");
@@ -221,6 +222,7 @@ export function CartaoEntregador({ pedido: p, feito, children }: { pedido: Pedid
       {p.status === "buscando" && minutosDesde(p.atualizado_em) > 0 && (
         <p className="marcado"><Clock aria-hidden /> Pronto há {duracao(minutosDesde(p.atualizado_em))}, esperando alguém levar</p>
       )}
+      {combina && <p className="marcado"><Route aria-hidden /> No mesmo caminho da sua entrega para {combina.destino_bairro}</p>}
       {p.previsto_para && p.status !== "buscando" && <p className="marcado"><Clock aria-hidden /> A loja prometeu para {quando(p.previsto_para)}</p>}
       <ol className="trajeto">
         <li className={naColeta ? "atual" : indoAoCliente ? "feita" : ""}>

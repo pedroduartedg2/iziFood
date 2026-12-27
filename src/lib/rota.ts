@@ -8,6 +8,8 @@ export interface Parada {
   /** Minutos que a pessoa já esperou. */
   espera: number;
   ponto?: Ponto;
+  /** A hora que a loja prometeu, em milissegundos. */
+  prometido?: number;
 }
 
 /** A rua dá voltas: uns 35% a mais que a linha reta, a 20 km/h no meio da cidade. */
@@ -30,6 +32,20 @@ function chegadas(loja: Ponto, rota: Parada[]) {
     aqui = p.ponto!;
     return minutos;
   });
+}
+
+/** Em quantos minutos quem sai agora chega a cada porta. Para na primeira que não sabemos onde fica. */
+export function previsoes(loja: Ponto | null, rota: Parada[]) {
+  const falta = loja ? rota.findIndex((p) => !temLocal(loja)(p)) : 0;
+  return loja ? chegadas(loja, falta < 0 ? rota : rota.slice(0, falta)).map((minutos) => minutos - NA_PORTA) : [];
+}
+
+/** A última hora de sair sem passar do que a loja prometeu, em milissegundos. null: nada prometido, ou não sabemos onde fica. */
+export function sairAte(loja: Ponto | null, rota: Parada[]): number | null {
+  const chega = previsoes(loja, rota);
+  if (chega.length < rota.length) return null;
+  const horas = rota.flatMap((p, i) => (p.prometido ? [p.prometido - chega[i]! * 60_000] : []));
+  return horas.length ? Math.min(...horas) : null;
 }
 
 /** Da loja até voltar para ela. */
@@ -71,6 +87,9 @@ export function ordenar(loja: Ponto | null, paradas: Parada[]): { ordem: Parada[
   return { ordem, semLocal: faltam.map((p) => p.id) };
 }
 
+const atrasados = (loja: Ponto, rota: Parada[]) =>
+  previsoes(loja, rota).filter((minutos, i) => (rota[i]!.prometido ?? Infinity) < Date.now() + minutos * 60_000).length;
+
 /** Quem dá para levar junto com o pedido que espera há mais tempo, sem atrasar ninguém à toa. null: melhor ir sozinho, ou não sabemos onde ficam. */
 export function sugerir(loja: Ponto | null, paradas: Parada[]): { ids: string[]; minutos: number } | null {
   const [primeiro, ...outros] = [...paradas].sort((a, b) => b.espera - a.espera);
@@ -79,11 +98,14 @@ export function sugerir(loja: Ponto | null, paradas: Parada[]): { ids: string[];
   let livres = outros.filter(temLocal(loja));
   while (rota.length < CABEM && livres.length) {
     const agora = minutosDaRota(loja, rota);
-    const [mais, nova, p] = livres.map((livre) => {
+    const jaAtrasados = atrasados(loja, rota);
+    const cabem = livres.map((livre) => {
       const com = melhorOrdem(loja, [...rota, livre]);
       return [minutosDaRota(loja, com) - agora, com, livre] as const;
-    }).reduce((a, b) => (b[0] < a[0] ? b : a));
-    if (mais > DESVIO) break;
+      // Quem chegaria na hora continua chegando na hora.
+    }).filter(([mais, com, livre]) => mais <= DESVIO && atrasados(loja, com) <= jaAtrasados + atrasados(loja, [livre]));
+    if (!cabem.length) break;
+    const [, nova, p] = cabem.reduce((a, b) => (b[0] < a[0] ? b : a));
     rota = nova;
     livres = livres.filter((l) => l !== p);
   }

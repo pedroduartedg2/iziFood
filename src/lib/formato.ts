@@ -57,6 +57,9 @@ export function quando(iso: string) {
   return ehHoje(iso) ? hora : `${data.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}, ${hora}`;
 }
 
+/** Pelo caminho, sem precisão de minuto. "" quando não sabemos, ou quando a hora já passou. */
+export const porVolta = (iso?: string | null) => (iso && Date.parse(iso) > Date.now() ? `Chega por volta de ${quando(iso)}` : "");
+
 /** "hoje, 19:00", "amanhã, 19:00" ou "sex, 25/12, 19:00". */
 export function marcado(iso: string) {
   const data = new Date(iso);

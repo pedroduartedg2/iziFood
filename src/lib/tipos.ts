@@ -161,6 +161,8 @@ export interface Pedido {
   /** Os que saíram juntos têm a mesma. É também a chave do link de quem leva. */
   saida?: string | null;
   parada?: number | null;
+  /** Quando chega na porta, pelo caminho. null: ainda não saiu, ou não sabemos onde fica. */
+  chega_em?: string | null;
   /** Quem leva marcou na porta. A loja ainda dá baixa na volta. */
   chegou_em?: string | null;
   empresa_id: string;
@@ -450,6 +452,8 @@ export interface Acompanhamento extends Pick<Pedido, "previsao_minutos" | "previ
   entregador_veiculo: Veiculo | null;
   /** Em saída com mais de uma entrega. */
   parada?: number | null;
+  /** Uns minutos a mais ou a menos, pelo caminho. Só vem depois que saiu. */
+  chega_em?: string | null;
   /** Quantas entregas faltam antes desta. Só vem quando quem leva está marcando. */
   antes?: number | null;
   /** Quem leva marcou que entregou, e a loja ainda não encerrou. */

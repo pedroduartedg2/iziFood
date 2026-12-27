@@ -1,4 +1,4 @@
-import { marcado, quando, reais } from "./formato";
+import { marcado, porVolta, quando, reais } from "./formato";
 import { type Acompanhamento, MOTIVOS } from "./tipos";
 
 /** Pix ou cartão no app: é hora de pagar, ao fechar o pedido ou depois que a loja aceita. */
@@ -26,6 +26,9 @@ export const resumoDoPedido = (p: Acompanhamento) => [
 
 /** Quando chega, ou quando dá para buscar. null: a loja não prometeu, ou não faz mais falta saber. */
 export function previsao(p: Acompanhamento): { texto: string; passou: boolean } | null {
+  // Já na rua, vale a conta do caminho, e não a promessa feita no aceite.
+  const caminho = p.status === "coletado" && !p.chegou && porVolta(p.chega_em);
+  if (caminho) return { texto: caminho, passou: false };
   if (!p.previsto_para || p.chegou || (p.retirada && p.pronto) || ["entregue", "nao_entregue", "cancelado"].includes(p.status)) return null;
   const hora = quando(p.previsto_para);
   if (Date.parse(p.previsto_para) > Date.now()) return { texto: p.retirada ? `Fica pronto até ${hora}` : `Chega até ${hora}`, passou: false };

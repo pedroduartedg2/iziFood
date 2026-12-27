@@ -546,6 +546,10 @@ section.cartao.largo { max-width: none; }
 .viagem li b, .viagem li small { display: block; }
 .viagem li .espera { min-width: 0; padding: 2px 7px; border-radius: 8px; font-size: .82rem; }
 .viagem .chamando { padding: 4px 12px 0; color: var(--marca); font-weight: 600; }
+.sair { color: var(--cinza); font-weight: 600; }
+.viagem li > .sair { display: block; padding: 4px 12px 0; }
+.sair.passou { color: #8a5a00; }
+.juntas { border: 2px solid var(--marca); }
 .sugestao { border-color: var(--marca); }
 .sugestao > div { display: grid; gap: 4px; }
 .numero { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--marca-escura); color: #fff; font-style: normal; font-size: .9rem; font-weight: 700; font-variant-numeric: tabular-nums; }

@@ -2,8 +2,10 @@ import type { ItemSacola } from "./aparelho";
 import { PAINEL_DEMO } from "./apps";
 import { cardapioDaDemo, ehBebida, maisPedidosDaDemo } from "./demonstracao";
 import { type EstadoDemo, gravarEstado, lerEstado, type Linha, mudouOEstado, novoEstado, pegarPedidos } from "./estadoDemo";
+import type { Ponto } from "./cidades";
 import { reais } from "./formato";
 import { comPartes, daParaMontar, descreverItens, nomeDoItem, precoDoItem } from "./preco";
+import { previsoes } from "./rota";
 import { simples } from "./texto";
 import type { CampanhaInteira, ResumoCampanhas } from "../telas/Campanhas";
 import type { ItemLido } from "../telas/LerCardapio";
@@ -591,11 +593,13 @@ const FUNCOES: Record<string, (e: EstadoDemo, p: Parametros) => unknown> = {
   }),
   sair_em_grupo: (e, p) => {
     const saida = crypto.randomUUID();
+    const { loja, paradas } = FUNCOES.pontos_da_rota!(e, p) as { loja: Ponto; paradas: Record<string, { ponto: Ponto }> };
+    const chega = previsoes(loja, (p.p_ids as string[]).map((id) => ({ id, bairro: "", espera: 0, ponto: paradas[id]!.ponto })));
     let parada = 0;
     for (const id of p.p_ids as string[]) {
       const x = achar(e, { p_id: id });
       e.passos = e.passos.filter((passo) => passo.pedido !== x.id);
-      Object.assign(x, { status: "coletado", pronto: true, entrega_propria: true, levado_por: String(p.p_quem ?? "").trim() || null, saida, parada: ++parada, atualizado_em: agora() });
+      Object.assign(x, { status: "coletado", pronto: true, entrega_propria: true, levado_por: String(p.p_quem ?? "").trim() || null, saida, chega_em: new Date(Math.ceil((Date.now() + chega[parada]! * 60_000) / 300_000) * 300_000).toISOString(), parada: ++parada, atualizado_em: agora() });
     }
     return [];
   },
