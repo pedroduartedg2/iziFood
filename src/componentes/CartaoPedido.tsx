@@ -1,6 +1,8 @@
 import { ChevronDown, ChevronRight, Clock, MapPin, MessageCircle, Navigation, Phone, Printer, Star, Store } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
-import { duracao, formatarTelefone, linkMapa, linkWaze, linkWhatsApp, marcado, minutosDesde, quando, reais } from "../lib/formato";
+import { duracao, formatarTelefone, linkWaze, linkWhatsApp, marcado, minutosDesde, quando, reais } from "../lib/formato";
+import type { Ponto } from "../lib/cidades";
+import { linkMapa, noMapa } from "../lib/rota";
 import { Avatar } from "./Avatar";
 import { Media } from "./Estrelas";
 import { type Feito, Selo } from "./Movimento";
@@ -19,14 +21,19 @@ export function Contato({ nome, telefone }: { nome: string; telefone: string }) 
   );
 }
 
+/** O ponto exato, quando a loja já sabe. O texto é a segunda opção: o mapa às vezes acha outro lugar com nome parecido. */
+export const lugarDoCliente = (p: Pedido) => p.cliente?.ponto ?? p.cliente?.endereco ?? p.destino_bairro;
+
 /** O próximo passo de quem está saindo. Depois de abrir a rota, quem ganha destaque é o botão de quem chegou. */
-export function Rota({ endereco, principal, aoAbrir }: { endereco: string; principal: boolean; aoAbrir: () => void }) {
+export function Rota({ endereco, principal, aoAbrir }: { endereco: string | Ponto; principal: boolean; aoAbrir: () => void }) {
+  const falta = typeof endereco === "string" && noMapa(endereco).falta;
   return (
     <div className="rota">
       <a className={`botao ${principal ? "principal" : "secundario"}`} target="_blank" rel="noreferrer" href={linkMapa(endereco)} onClick={aoAbrir}>
         <Navigation aria-hidden /> Ver rota no Maps
       </a>
-      <a className="botao secundario" target="_blank" rel="noreferrer" href={linkWaze(endereco)} onClick={aoAbrir} aria-label="Ver rota no Waze">Waze</a>
+      <a className="botao secundario" target="_blank" rel="noreferrer" href={linkWaze(String(endereco))} onClick={aoAbrir} aria-label="Ver rota no Waze">Waze</a>
+      {falta && <small>O Maps vai até a rua. Lá, procure o número {falta}.</small>}
     </div>
   );
 }
@@ -185,7 +192,7 @@ export function CartaoLoja(props: {
         <p className="observacao">{quemFoiChamado(p, online, props.semApp)}</p>
       )}
       <div className="acoes">
-        {inteiro && <Rota endereco={cliente.endereco ?? p.destino_bairro} principal={!naRua} aoAbrir={() => setNaRua(true)} />}
+        {inteiro && <Rota endereco={lugarDoCliente(p)} principal={!naRua} aoAbrir={() => setNaRua(true)} />}
         {children(naRua)}
         {aberto && props.mais}
         {inteiro && aoRecolher && <button className="botao texto" onClick={aoRecolher}>Fechar</button>}
@@ -246,7 +253,7 @@ export function CartaoEntregador({ pedido: p, feito, children }: { pedido: Pedid
       <Cobranca pedido={p} />
       <div className="acoes">
         {(p.status === "aceito" || indoAoCliente) && (
-          <Rota endereco={indoAoCliente ? (cliente?.endereco ?? p.destino_bairro) : p.loja_endereco} principal={!naRua} aoAbrir={() => setAbriu(p.status)} />
+          <Rota endereco={indoAoCliente ? lugarDoCliente(p) : p.loja_endereco} principal={!naRua} aoAbrir={() => setAbriu(p.status)} />
         )}
         {children(naRua)}
       </div>

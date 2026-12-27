@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, Bike, Check, ChevronDown, Columns3, List, MapPinned, MessageCircle, Route, Store } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { BotaoAcao, Janela } from "../componentes/Base";
-import { Espera, esperaDesde, trocoALevar } from "../componentes/CartaoPedido";
+import { Espera, esperaDesde, lugarDoCliente, trocoALevar } from "../componentes/CartaoPedido";
 import { type Feito, Selo } from "../componentes/Movimento";
 import type { Vista } from "../lib/aparelho";
 import { enderecoDo, PAINEL_DEMO } from "../lib/apps";
@@ -288,7 +288,7 @@ function NaRua({ lista: soltos, darBaixa }: { lista: Pedido[]; darBaixa: (ids: s
               <MessageCircle aria-hidden /> Mandar a rota {quem ? `para ${quem}` : "no WhatsApp"}
             </a>
           )}
-          {linksDaRota(faltam.map((p) => p.cliente?.ponto ?? p.cliente?.endereco ?? p.destino_bairro)).map((mapa, i, todos) => (
+          {linksDaRota(faltam.map(lugarDoCliente)).map((mapa, i, todos) => (
             <a key={mapa} className="botao texto" target="_blank" rel="noreferrer" href={mapa}><MapPinned aria-hidden /> Abrir no Maps{todos.length > 1 ? `, parte ${i + 1}` : ""}</a>
           ))}
         </div>
@@ -385,7 +385,7 @@ export function MinhaRota({ pedidos }: { pedidos: Pedido[] }) {
       <b>Suas {pedidos.length} entregas, nesta ordem</b>
       <ol>{paradas.map((p, i) => <li key={p.id}><i className="numero">{i + 1}</i><span><b>{p.cliente?.nome ?? p.destino_bairro}</b><small>{p.cliente?.endereco ?? p.destino_bairro}</small></span></li>)}</ol>
       <div className="acoes">
-        {linksDaRota(paradas.map((p) => p.cliente?.ponto ?? p.cliente?.endereco ?? p.destino_bairro)).map((mapa, i, todos) => (
+        {linksDaRota(paradas.map(lugarDoCliente)).map((mapa, i, todos) => (
           <a key={mapa} className="botao secundario" target="_blank" rel="noreferrer" href={mapa}><MapPinned aria-hidden /> Abrir a rota no Maps{todos.length > 1 ? `, parte ${i + 1}` : ""}</a>
         ))}
       </div>

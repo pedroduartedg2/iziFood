@@ -1,3 +1,4 @@
+import { separarEndereco } from "./cep";
 import { distancia, type Ponto } from "./cidades";
 import { mesmoNome } from "./texto";
 
@@ -89,11 +90,25 @@ export function sugerir(loja: Ponto | null, paradas: Parada[]): { ids: string[];
   return rota.length > 1 ? { ids: rota.map((p) => p.id), minutos: Math.round(minutosDaRota(loja, rota)) } : null;
 }
 
+/**
+ * Fora do Centro, o Google quase nunca conhece os números de cidade pequena. Com o número no texto ele não acha a rua
+ * e escolhe um comércio do bairro. Então o mapa leva até a rua, e a tela mostra o número que falta procurar.
+ */
+export function noMapa(endereco: string): { texto: string; falta?: string } {
+  const { rua, numero, resto } = separarEndereco(endereco);
+  const [bairro = "", ...cidade] = resto.split(",").map((p) => p.trim()).filter(Boolean);
+  if (!numero || !cidade.length || mesmoNome(bairro, "Centro")) return { texto: endereco };
+  return { texto: [rua, bairro, ...cidade].join(", "), falta: /\d/.test(numero) ? numero : undefined };
+}
+
 /** No navegador do celular o Google Maps aceita três lugares no meio do caminho. Passou disso, abre em partes. */
 const POR_LINK = 4;
 export function linksDaRota(lugares: (string | Ponto)[]) {
-  const partes = Array.from({ length: Math.ceil(lugares.length / POR_LINK) }, (_, i) => lugares.slice(i * POR_LINK, (i + 1) * POR_LINK).map(String));
+  // Duas entregas seguidas na mesma rua são uma parada só para o mapa.
+  const paradas = lugares.map((l) => (typeof l === "string" ? noMapa(l).texto : String(l))).filter((l, i, todas) => l !== todas[i - 1]);
+  const partes = Array.from({ length: Math.ceil(paradas.length / POR_LINK) }, (_, i) => paradas.slice(i * POR_LINK, (i + 1) * POR_LINK));
   return partes.map((parte) => `https://www.google.com/maps/dir/?${new URLSearchParams({
     api: "1", destination: parte.at(-1)!, ...(parte.length > 1 ? { waypoints: parte.slice(0, -1).join("|") } : {}), travelmode: "driving",
   })}`);
 }
+export const linkMapa = (lugar: string | Ponto) => linksDaRota([lugar])[0]!;

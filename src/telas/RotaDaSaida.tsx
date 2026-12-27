@@ -2,7 +2,7 @@ import { Check, MapPinned } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { BotaoAcao, Carregando, Marca, Vazio } from "../componentes/Base";
-import { Cobranca, Contato, Rota, trocoALevar } from "../componentes/CartaoPedido";
+import { Cobranca, Contato, lugarDoCliente, Rota, trocoALevar } from "../componentes/CartaoPedido";
 import { type Ponto, posicaoDoAparelho, temLocalizacao } from "../lib/cidades";
 import { quando, reais } from "../lib/formato";
 import { temPrecisao } from "../lib/longe";
@@ -19,7 +19,6 @@ interface Saida {
   paradas: Pedido[];
 }
 
-const lugar = (p: Pedido) => p.cliente?.ponto ?? p.cliente?.endereco ?? p.destino_bairro;
 
 /** Onde a pessoa está, se o aparelho responder logo. Quem está na porta não espera por isso. */
 const naPorta = () => temLocalizacao() ? Promise.race([
@@ -73,7 +72,7 @@ export function RotaDaSaida() {
   const troco = com("dinheiro").reduce((soma, p) => soma + trocoALevar(p), 0);
   const dinheiro = somar(com("dinheiro")) + troco;
   const cartao = somar(com("cartao"));
-  const mapas = linksDaRota(faltam.map(lugar));
+  const mapas = linksDaRota(faltam.map(lugarDoCliente));
   return (
     <div className="painel">
       <header className="topo"><span className="logo"><Marca /></span></header>
@@ -110,7 +109,7 @@ export function RotaDaSaida() {
                 {cliente?.observacao && <p className="observacao copiavel">{cliente.observacao}</p>}
                 <Cobranca pedido={p} />
                 <div className="acoes">
-                  <Rota endereco={String(lugar(p))} principal={agora && abriu !== p.id} aoAbrir={() => setAbriu(p.id)} />
+                  <Rota endereco={lugarDoCliente(p)} principal={agora && abriu !== p.id} aoAbrir={() => setAbriu(p.id)} />
                   <BotaoAcao classe={agora && abriu === p.id ? "principal" : "secundario"} acao={() => marcar(p, true)}>Entreguei</BotaoAcao>
                 </div>
               </li>

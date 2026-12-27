@@ -267,8 +267,9 @@ section.cartao { width: 100%; max-width: 480px; margin: auto; }
 .tempo b { font-size: 1rem; color: var(--tinta); font-variant-numeric: tabular-nums; }
 .tempo svg { width: 18px; color: var(--cinza); transition: rotate .2s var(--calma); }
 .tempo[aria-expanded="true"] svg { rotate: 180deg; }
-.rota { display: flex; gap: 8px; }
+.rota { display: flex; flex-wrap: wrap; gap: 8px; }
 .rota > :first-child { flex: 1; }
+.rota > small { flex-basis: 100%; text-align: center; }
 .desistir { margin-top: 10px; }
 .prometer { display: grid; gap: 8px; }
 .prometer > div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
@@ -574,7 +575,7 @@ section.cartao.largo { max-width: none; }
 /* As próximas ficam menores: o destaque é de onde a pessoa está indo agora. */
 .paradas > li:not(.agora) .acoes { grid-template-columns: 1fr 1fr; }
 .paradas > li:not(.agora) .rota { display: grid; }
-.paradas > li:not(.agora) .rota > :last-child, .paradas > li:not(.agora) .rota svg { display: none; }
+.paradas > li:not(.agora) .rota > :nth-child(n+2), .paradas > li:not(.agora) .rota svg { display: none; }
 .paradas > li:not(.agora) .botao { min-height: 46px; padding-inline: 6px; font-size: .92rem; }
 .falar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--lilas); }
 .trazer { display: grid; gap: 8px; margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--marca-escura); color: #fff; }
