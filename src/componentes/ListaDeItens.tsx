@@ -29,7 +29,7 @@ export function ListaDeItens(props: {
               <span>{reais((precoDoItem(produto, item) ?? 0) * item.quantidade)}</span>
               {props.extra?.(item, nome, mudar)}
             </div>
-            <Quantidade valor={item.quantidade} minimo={0} nome={nome}
+            <Quantidade valor={item.quantidade} minimo={0} nome={nome} lixeira
               aoMudar={(quantidade) => (quantidade ? mudar({ quantidade }) : mudarItens(itens.filter((_, i) => i !== indice)))} />
           </li>
         );
