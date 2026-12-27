@@ -125,6 +125,8 @@ O botão do Google aparece quando o provedor e a confirmação de e-mail estão 
 
 ## E-mails
 
+As capas ficam em `public/emails`, feitas com os desenhos do site, e o desenho do e-mail na função `emails`. Os modelos de login (`supabase/templates`) usam o mesmo desenho.
+
 Cadastro recebido, conta aprovada ou suspensa, faturas, mudança de preço, equipe e WhatsApp desconectado também chegam por e-mail. Pedido novo só vai por e-mail quando nenhum celular da loja está com os avisos ligados, no máximo um por hora. O banco guarda a fila (`privado.emails`) e a função `emails` envia pelo Resend, de `avisos@izifood.app`, a cada minuto. Precisa do segredo `RESEND_API_KEY` em Edge Functions > Secrets, com permissão só de envio. Sem ele, a fila espera por até 2 dias.
 
 ## Aprovar cadastros
