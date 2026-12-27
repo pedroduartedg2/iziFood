@@ -350,7 +350,7 @@ section.cartao { width: 100%; max-width: 480px; margin: auto; }
 .ranking.origens li { grid-template-columns: auto 1fr auto; align-items: center; }
 .origens li > span:not(.fonte) { display: grid; min-width: 0; line-height: 1.3; }
 .origens small { text-align: left; }
-.origens i { min-width: 3px; }
+.origens i { min-width: 8px; }
 .fonte { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: var(--lilas); color: var(--marca); }
 .fonte svg { width: 19px; height: 19px; }
 .campanha > div:not(.resumo, .cartao, .acoes) { display: grid; gap: 8px; }

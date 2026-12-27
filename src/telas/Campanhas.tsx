@@ -161,7 +161,7 @@ export function Campanhas({ empresa, loja, nome, versao, mostrar }: { empresa: s
                       <IconeDaFonte fonte={o.fonte} pago={o.pago} />
                       <span>{nomeDaFonte(o.fonte, o.pago)}<small>{visitas(o.visitas)}, {pedidos(o.pedidos)}</small></span>
                       <b>{reais(o.total)}</b>
-                      <i style={{ width: `${(o.total / maior) * 100}%` }} />
+                      {o.total > 0 && <i style={{ width: `${(o.total / maior) * 100}%` }} />}
                     </li>
                   ))}
                 </ul>
