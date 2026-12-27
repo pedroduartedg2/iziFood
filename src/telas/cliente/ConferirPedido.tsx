@@ -33,7 +33,10 @@ export function ConferirPedido(props: {
   cidade?: string;
   /** A pessoa parece estar longe do endereço. */
   longe: Longe | null;
-  quando: string | null;
+  /** O horário que a pessoa marcou. */
+  marcado: string | null;
+  /** Sem horário marcado: quanto a loja costuma demorar. */
+  previsao: string | null;
   pagamento: { forma: keyof typeof ICONES; nome: string; detalhe: string };
   /** Subtotal, entrega e total. */
   contas: ReactNode;
@@ -58,11 +61,11 @@ export function ConferirPedido(props: {
         {loja.logo ? <Foto caminho={loja.logo} /> : <span className="sem-logo" aria-hidden><Store /></span>}
         <div>
           <b>{loja.nome}</b>
-          <span>{props.quando ? <><Clock aria-hidden /> {props.quando}</> : destino ? "Entrega no seu endereço" : "Você busca na loja"}</span>
+          <span>{quantos} {quantos === 1 ? "item" : "itens"}</span>
         </div>
       </div>
 
-      <ul className="conferir-itens" aria-label={`${quantos} ${quantos === 1 ? "item" : "itens"}`}>
+      <ul className="conferir-itens" aria-label="Itens">
         {props.itens.map((i, n) => {
           const produto = produtos.get(i.produto_id);
           const detalhes = [descreverOpcoes(i), i.observacao.trim()].filter(Boolean).join(". ");
@@ -102,6 +105,9 @@ export function ConferirPedido(props: {
             </div>
           </li>
         )}
+        {props.marcado
+          ? <Linha icone={<Clock />} rotulo="Quando" titulo={props.marcado} ocupado={ocupado} aoTrocar={props.aoFechar} />
+          : props.previsao && <Linha icone={<Clock />} rotulo="Costuma chegar em" titulo={props.previsao} ocupado={ocupado} />}
         <Linha icone={<User />} rotulo={destino ? "Quem recebe" : "Quem busca"} titulo={props.contato.nome} ocupado={ocupado}>
           <span>{formatarTelefone(props.contato.telefone)}</span>
         </Linha>
