@@ -17,6 +17,7 @@ import { mostrarNaTela } from "../lib/destino";
 import { ehHoje, minutosDesde, quando, reais } from "../lib/formato";
 import { registrarAparelho, situacaoNotificacao, tocar, useSom } from "../lib/notificacoes";
 import type { ContaMp } from "../lib/mercadoPago";
+import { combina } from "../lib/texto";
 import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
 import { type Acesso, type Aviso, type Conta, faltaPagar, type Fixo, finalizado, paraDepois, type Pedido, type Plano, ROTULO_PAPEL } from "../lib/tipos";
 import { useRelogio, useTelaAcesa } from "../lib/telaAcesa";
@@ -27,7 +28,7 @@ import { Balcao, type Cobranca, CobrarPix, Receber } from "./Balcao";
 import { BotaoConta } from "./Conta";
 import { FormDocumentos, useDocumentos } from "./Documentos";
 import { Campanhas } from "./Campanhas";
-import { Encerrados } from "./Encerrados";
+import { CampoDeBusca, Encerrados } from "./Encerrados";
 import { Entregar } from "./Entregar";
 import { FormPerfil } from "./FormPerfil";
 import { Compartilhar, MeuCatalogo } from "./MeuCatalogo";
@@ -106,6 +107,7 @@ export function Painel(props: {
   const [emVendas, setEmVendas] = useState<"resumo" | "campanhas">("resumo");
   const [recebendo, setRecebendo] = useState<Pedido | null>(null);
   /** A lista vazia abre a escolha. Com pedidos, abre já na conferência. */
+  const [busca, setBusca] = useState("");
   const [baixando, setBaixando] = useState<string[] | null>(null);
   const [vista, setVista] = useState(lerVista);
   const [entregando, setEntregando] = useState<Pedido | null>(null);
@@ -233,6 +235,7 @@ export function Painel(props: {
   /** Cada aviso abre onde ele se resolve: o pedido, o acerto, a fatura ou o ajuste. */
   async function levarAte({ id, tipo, titulo, pedido_id, empresa_id }: Aviso) {
     setRecado(null);
+    setBusca("");
     setAvisosAbertos(false);
     setContaAberta(false);
     setConfirmacao(null);
@@ -677,6 +680,24 @@ export function Painel(props: {
     );
   }
 
+  function achados(texto: string) {
+    const agora = ativos.filter((p) => combina(texto, p));
+    return (
+      <>
+        {agora.length > 0 && (
+          <section className="grupo">
+            <h2>Em andamento</h2>
+            <Lista pedidos={agora} feitos={feitos} acao={(p) => acoesLoja(p, false).agora} cartao={cartaoLoja} darBaixa={setBaixando} />
+          </section>
+        )}
+        <section className="grupo">
+          <h2>Encerrados</h2>
+          <Encerrados pedidos={historico} empresa={perfil.id} aoAbrir={setRevendo} procurado={texto} />
+        </section>
+      </>
+    );
+  }
+
   const cartaoLoja = (p: Pedido, aoRecolher?: () => void) => (
     <CartaoLoja key={p.id} pedido={p} online={online} semApp={Boolean(catalogo.loja?.entrega_propria)} foto={fotos[p.id]} feito={feitos[p.id]} aoRecolher={aoRecolher}
       pixAutomatico={Boolean(contaMp)} aoImprimir={() => imprimir(p)} mais={acoesLoja(p, false).mais}>{(naRua) => acoesLoja(p, naRua).agora}</CartaoLoja>
@@ -759,6 +780,8 @@ export function Painel(props: {
               <button className="botao secundario pequeno" onClick={() => setCriando(true)}><Plus /> Anotar pedido</button>
             </div>
           </div>
+          {(ativos.length > 1 || historico.length > 0) && <CampoDeBusca valor={busca} mudar={setBusca} />}
+          {busca.trim() ? achados(busca) : <>
           {acerto}
           {ativos.length > marcados.length ? quadro(ativos.filter((p) => !marcados.includes(p))) : !marcados.length && (
             <div className="vazio">
@@ -776,6 +799,7 @@ export function Painel(props: {
               {cartoes(marcados)}
             </>
           )}
+          </>}
         </>
       );
     }

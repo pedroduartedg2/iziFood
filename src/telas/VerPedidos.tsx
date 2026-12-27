@@ -61,13 +61,15 @@ export function Lista(props: {
                   </label>
                 ) : <span className="marcar-fila" />}
                 <button className="ver-fila" aria-expanded={false} aria-label={`Ver o pedido nº ${p.numero}, de ${p.cliente?.nome}`} onClick={() => setAberto(p.id)}>
+                  <span className="quem">
+                    <span><b>{p.cliente?.nome}</b><small>nº {p.numero}, {onde(p)}</small></span>
+                    <span className="quanto"><b>{reais(valor(p))}</b><small>{faltaPagar(p) && p.origem !== "balcao" ? "Falta pagar" : comoPagou(p)}</small></span>
+                  </span>
                   <Espera pedido={p} />
-                  <span><b>{p.cliente?.nome}</b><small>nº {p.numero}, {onde(p)}</small></span>
                   <span className="o-que">
                     <span><strong className={`estado ${p.status}`}>{rotuloParaLoja(p)}</strong>{p.status !== "recebido" && quemLeva(p) && <small> com {quemLeva(p)}</small>}</span>
                     <span className="itens-fila">{p.cliente?.itens}</span>
                   </span>
-                  <span className="quanto"><b>{reais(valor(p))}</b><small>{faltaPagar(p) && p.origem !== "balcao" ? "Falta pagar" : comoPagou(p)}</small></span>
                   <ChevronDown aria-hidden />
                 </button>
                 <div className="acoes">{props.acao(p)}</div>
