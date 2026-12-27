@@ -9,8 +9,8 @@ select set_eq($$
   select p.proname::text from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')
 $$, array[
   'aceitar_mudanca', 'acompanhar', 'apagar_meus_dados', 'avaliar_pedido', 'avisar_meu_pedido', 'buscar_produtos', 'cancelar_meu_pedido', 'chave_push',
-  'combo_valido', 'horarios_para_marcar', 'informar_pix', 'listar_lojas', 'meus_pedidos', 'pedir', 'pedir_cobranca', 'pedir_cobranca_cartao',
-  'precos', 'querer_novidades', 'trocar_pagamento', 'ver_convite', 'ver_cupom', 'ver_loja'
+  'combo_valido', 'horarios_para_marcar', 'informar_pix', 'listar_lojas', 'meus_pedidos', 'origem_do_meu_pedido', 'pedir', 'pedir_cobranca', 'pedir_cobranca_cartao',
+  'precos', 'querer_novidades', 'trocar_pagamento', 'ver_convite', 'ver_cupom', 'ver_loja', 'visitar_loja'
 ], 'visitante só chama estas funções');
 select is_empty($$
   select c.relname from pg_class c where c.relnamespace in ('public'::regnamespace, 'privado'::regnamespace) and c.relkind in ('r', 'v', 'm', 'p')

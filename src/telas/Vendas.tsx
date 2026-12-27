@@ -209,10 +209,10 @@ export function Avaliacoes({ empresa, versao }: { empresa: string; versao: strin
 const semana = (data: string, tamanho: "short" | "long") =>
   new Date(`${data}T12:00:00`).toLocaleDateString("pt-BR", { weekday: tamanho }).replace(".", "");
 
-function PorDia({ dias, item }: { dias: Dia[]; item: "pedido" | "entrega" }) {
+export function PorDia({ dias, item, titulo = "Por dia" }: { dias: Dia[]; item: "pedido" | "entrega"; titulo?: string }) {
   const curto = dias.length <= 7;
   return (
-    <Barras titulo="Por dia" maior="Melhor dia" barras={dias.map((d) => {
+    <Barras titulo={titulo} maior="Melhor dia" barras={dias.map((d) => {
       const n = Number(d.dia.slice(8));
       return {
         chave: d.dia, valor: d.total, texto: reais(d.total), detalhe: `${d.pedidos} ${item}${d.pedidos === 1 ? "" : "s"}`,

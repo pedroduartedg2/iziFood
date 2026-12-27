@@ -13,6 +13,7 @@ import { guardarEntrega } from "../../lib/conta";
 import type { PedidoDemo } from "../../lib/estadoDemo";
 import { formatarTelefone, marcado, paraCentavos, reais } from "../../lib/formato";
 import { type Aqui, estaLonge, type Longe, temPrecisao } from "../../lib/longe";
+import { anotarPedido } from "../../lib/origem";
 import { type CupomUsado, descontoDoCupom, descreverItens, ondeEntrega, precoDoItem, taxaDeEntrega, taxasDe } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
 import { mesmoNome } from "../../lib/texto";
@@ -196,6 +197,7 @@ export function Sacola(props: {
       void verVagas();
       return;
     }
+    anotarPedido(token.current.valor, loja.slug);
     lembrarPedido({
       token: token.current.valor, loja: loja.nome, slug: loja.slug, quando: new Date().toISOString(), itens,
     });

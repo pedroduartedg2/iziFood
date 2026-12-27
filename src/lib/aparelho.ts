@@ -1,6 +1,7 @@
 // Quem pede não precisa de conta: sacola, endereços e pedidos ficam neste aparelho. Com conta, também vão para ela.
 import { PAINEL_DEMO } from "./apps";
 import type { Ponto } from "./cidades";
+import type { OrigemGuardada } from "./origem";
 import { mesmoNome } from "./texto";
 
 export interface ItemSacola {
@@ -73,6 +74,14 @@ function gravar(chave: string, valor: unknown) {
   } catch {
     // Navegação privada pode bloquear. O pedido funciona, só não fica lembrado.
   }
+}
+
+/** Em navegação privada, vale enquanto a página estiver aberta. */
+const origens = new Map<string, OrigemGuardada>();
+export const lerOrigem = (slug: string) => origens.get(slug) ?? ler<OrigemGuardada | null>(`origem:${slug}`, null);
+export function gravarOrigem(slug: string, origem: OrigemGuardada) {
+  origens.set(slug, origem);
+  gravar(`origem:${slug}`, origem);
 }
 
 export const lerSacola = (slug: string) => ler<ItemSacola[]>(`sacola:${slug}`, []);

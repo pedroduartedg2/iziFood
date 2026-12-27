@@ -4,6 +4,8 @@ import { cardapioDaDemo, ehBebida, maisPedidosDaDemo } from "./demonstracao";
 import { type EstadoDemo, gravarEstado, lerEstado, type Linha, mudouOEstado, novoEstado, pegarPedidos } from "./estadoDemo";
 import { reais } from "./formato";
 import { comPartes, daParaMontar, descreverItens, nomeDoItem, precoDoItem } from "./preco";
+import { simples } from "./texto";
+import type { CampanhaInteira, ResumoCampanhas } from "../telas/Campanhas";
 import type { ItemLido } from "../telas/LerCardapio";
 import type { RelatorioDaLoja } from "../telas/Relatorio";
 import type { Aviso, Fatura, Loja, Pagamento, Pedido, Perfil, Precos, Produto } from "./tipos";
@@ -30,6 +32,9 @@ interface Venda {
   total: number;
   taxa: number;
   desconto: number;
+  /** De que campanha ou lugar veio, só no que foi pedido pelo cardápio. */
+  de?: OrigemDemo;
+  novo?: boolean;
   linhas: { nome: string; quantidade: number; total: number }[];
 }
 type PedidoGuardado = Pedido & { linhas?: Venda["linhas"]; avaliado_em?: string; comentario?: string };
@@ -82,10 +87,32 @@ function somar(itens: ItemSacola[], produtos: typeof VITRINE_POR_ID) {
   return { linhas, subtotal: linhas.reduce((s, l) => s + l.total, 0), texto: descreverItens(itens, produtos) };
 }
 
+interface OrigemDemo {
+  fonte: string;
+  pago?: boolean;
+  campanha?: string;
+  anuncio?: string;
+  /** Quantas visitas para cada pedido. */
+  visitas: number;
+}
+/** As que se repetem saem mais. */
+const ORIGENS: OrigemDemo[] = [
+  { fonte: "instagram", campanha: "terca-em-dobro", anuncio: "Story de terça", visitas: 9 }, { fonte: "instagram", campanha: "terca-em-dobro", anuncio: "Bio", visitas: 13 },
+  { fonte: "whatsapp", campanha: "terca-em-dobro", visitas: 4 }, { fonte: "instagram", pago: true, campanha: "entrega-gratis", anuncio: "Vídeo da cozinha", visitas: 21 },
+  { fonte: "facebook", pago: true, campanha: "entrega-gratis", anuncio: "Foto do mais pedido", visitas: 34 }, { fonte: "panfleto", campanha: "panfleto-no-bairro", anuncio: "Centro", visitas: 3 },
+  { fonte: "instagram", visitas: 15 }, { fonte: "google", visitas: 7 }, { fonte: "google", visitas: 7 },
+  ...Array<OrigemDemo>(4).fill({ fonte: "direto", visitas: 5 }), ...Array<OrigemDemo>(3).fill({ fonte: "izifood", visitas: 8 }),
+];
+const CAMPANHAS = (): Linha[] => [
+  { chave: "terca-em-dobro", nome: "Terça em dobro", gasto: null }, { chave: "entrega-gratis", nome: "Entrega grátis", gasto: 30000 },
+  { chave: "panfleto-no-bairro", nome: "Panfleto no bairro", gasto: 18000 },
+];
+
 /** As vendas de antes de hoje, para o resumo, a planilha e a fatura terem o que mostrar. */
 const meiaNoite = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const PASSADO = ((): Venda[] => {
   const sortear = sorteio(TIPO);
+  const sortearOrigem = sorteio(`origem ${TIPO}`);
   const vendas: Venda[] = [];
   for (let atras = 75; atras > 0; atras--) {
     const dia = meiaNoite();
@@ -99,6 +126,7 @@ const PASSADO = ((): Venda[] => {
       const retirada = origem === "balcao" || !sortear(5);
       const taxa = retirada ? 0 : [500, 600, 700][sortear(3)]!;
       vendas.push({
+        ...(origem === "catalogo" && { de: ORIGENS[sortearOrigem(ORIGENS.length)]!, novo: !sortearOrigem(4) }),
         numero: vendas.length + 1, quando: new Date(dia.getTime() + minuto * MINUTO), origem, retirada, taxa, desconto: 0, linhas,
         pagamento: (["pix", "pix", "pix", "cartao", "dinheiro"] as const)[sortear(5)]!, total: subtotal + taxa,
       });
@@ -312,6 +340,60 @@ function resumo(e: EstadoDemo, periodo: string, empresa: unknown) {
   };
 }
 
+const somaCampanha = (lista: Venda[]) => ({
+  visitas: lista.reduce((s, v) => s + v.de!.visitas, 0), pedidos: lista.length, total: soma(lista), novos: lista.filter((v) => v.novo).length,
+});
+function agrupar(lista: Venda[], por: (v: Venda) => string | undefined) {
+  const grupos = new Map<string, Venda[]>();
+  for (const v of lista) {
+    const chave = por(v);
+    if (chave) grupos.set(chave, [...(grupos.get(chave) ?? []), v]);
+  }
+  return [...grupos].map(([chave, vs]) => ({ chave, de: vs[0]!.de!, vs, ...somaCampanha(vs) })).sort((a, b) => b.total - a.total);
+}
+const porFonte = (lista: Venda[]) => agrupar(lista, (v) => `${v.de!.fonte} ${v.de!.pago ?? false}`)
+  .map(({ de, visitas, pedidos, total, novos }) => ({ fonte: de.fonte, pago: de.pago ?? false, visitas, pedidos, total, novos }));
+const campanhasDe = (e: EstadoDemo) => (e.tabelas.campanhas ??= CAMPANHAS());
+const doCardapio = (e: EstadoDemo, empresa: unknown) => vendas(e, empresa).filter((v) => v.origem === "catalogo");
+
+/** Como privado.campanhas_em. */
+function campanhas(e: EstadoDemo, empresa: unknown, dias: number): ResumoCampanhas {
+  const inicio = meiaNoite();
+  inicio.setDate(inicio.getDate() - (dias - 1));
+  const todas = doCardapio(e, empresa).filter((v) => v.quando >= inicio);
+  const lista = todas.filter((v) => v.de);
+  const { total, pedidos, novos } = somaCampanha(lista.filter((v) => v.de!.campanha));
+  const feitas = new Map(agrupar(lista, (v) => v.de!.campanha).map((c) => [c.chave, c]));
+  return {
+    slug: String(e.tabelas.lojas!.find((l) => l.id === empresa)?.slug ?? ""), total: soma(todas), pedidos: todas.length, visitas: somaCampanha(lista).visitas,
+    de_campanha: { total, pedidos, novos }, sem_origem: todas.length - lista.length, origens: porFonte(lista),
+    campanhas: campanhasDe(e).map((c) => {
+      const f = feitas.get(String(c.chave));
+      return { chave: String(c.chave), nome: String(c.nome), da_loja: true, visitas: f?.visitas ?? 0, pedidos: f?.pedidos ?? 0, total: f?.total ?? 0, novos: f?.novos ?? 0,
+        fontes: [...new Set(f?.vs.map((v) => v.de!.fonte))] };
+    }).sort((a, b) => b.total - a.total),
+  };
+}
+
+function campanha(e: EstadoDemo, empresa: unknown, chave: unknown): CampanhaInteira {
+  const c = campanhasDe(e).find((x) => x.chave === chave);
+  if (!c) throw new Recusado("Campanha não encontrada.");
+  const lista = doCardapio(e, empresa).filter((v) => v.de?.campanha === chave);
+  const itens = new Map<string, number>();
+  for (const l of lista.flatMap((v) => v.linhas)) itens.set(l.nome, (itens.get(l.nome) ?? 0) + l.quantidade);
+  return {
+    chave: String(c.chave), nome: String(c.nome), gasto: c.gasto as number | null, desde: data(lista[0]?.quando ?? new Date()), ...somaCampanha(lista), termos: [],
+    fontes: porFonte(lista), anuncios: agrupar(lista, (v) => v.de!.anuncio).map(({ chave: nome, visitas, pedidos, total }) => ({ nome, visitas, pedidos, total })),
+    itens: [...itens].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([nome, quantidade]) => ({ nome, quantidade })),
+    dias: Array.from({ length: 14 }, (_, i) => {
+      const d = meiaNoite();
+      d.setDate(d.getDate() - 13 + i);
+      const doDia = lista.filter((v) => data(v.quando) === data(d));
+      return { dia: data(d), total: soma(doDia), pedidos: doDia.length };
+    }),
+  };
+}
+
 /** As 4 semanas até ontem, como em privado.relatorio. */
 function relatorio(e: EstadoDemo, empresa: unknown): RelatorioDaLoja {
   const ate = meiaNoite();
@@ -375,6 +457,17 @@ const FUNCOES: Record<string, (e: EstadoDemo, p: Parametros) => unknown> = {
   mais_pedidos_da_loja: (e, p) => maisPedidosDaDemo((e.tabelas.produtos as unknown as (Produto & { loja_id: string })[]).filter((x) => x.loja_id === p.p_empresa_id && x.disponivel)),
   resumo_vendas: (e, p) => resumo(e, String(p.p_periodo), p.p_empresa_id),
   relatorio_da_loja: (e, p) => relatorio(e, p.p_empresa_id),
+  campanhas_da_loja: (e, p) => campanhas(e, p.p_empresa_id, Number(p.p_dias)),
+  ver_campanha: (e, p) => campanha(e, p.p_empresa_id, p.p_chave),
+  criar_campanha: (e, p) => {
+    const nome = String(p.p_nome).trim();
+    const chave = simples(nome).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    if (campanhasDe(e).some((c) => c.chave === chave)) throw new Recusado("Você já tem uma campanha com esse nome.");
+    campanhasDe(e).push({ chave, nome, gasto: null });
+    return chave;
+  },
+  ajustar_campanha: (e, p) => void Object.assign(campanhasDe(e).find((c) => c.chave === p.p_chave) ?? {}, { nome: p.p_nome, gasto: p.p_gasto_centavos || null }),
+  tirar_campanha: (e, p) => void (e.tabelas.campanhas = campanhasDe(e).filter((c) => c.chave !== p.p_chave)),
   adicionar_produtos: (e, p) => {
     const itens = p.p_itens as Linha[];
     e.tabelas.produtos!.push(...itens.map((x, i) => ({ ...NOVOS.produtos!(), ...x, loja_id: p.p_empresa_id, criado_em: agora(-i) })));

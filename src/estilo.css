@@ -332,6 +332,45 @@ section.cartao { width: 100%; max-width: 480px; margin: auto; }
 .lidos .fora { opacity: .5; }
 .vazio { padding: 48px 16px; text-align: center; display: grid; gap: 6px; justify-items: center; }
 .vazio p { color: var(--cinza); max-width: 36ch; }
+.troca { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; width: 100%; max-width: 420px; padding: 4px; border-radius: 14px; background: var(--lilas); }
+.troca button { min-height: 44px; border-radius: 11px; font-weight: 650; color: var(--cinza); }
+.troca [aria-pressed="true"] { background: #fff; color: var(--marca-escura); box-shadow: 0 1px 4px rgb(31 10 51 / .14); }
+.campanhas h2, .campanha h3 { margin: 0; }
+.campanhas .duas .botao { width: 100%; }
+.dica-campanha { flex-wrap: nowrap; background: #eefbc4; color: var(--marca-escura); }
+.faixa > svg { flex: none; width: 20px; height: 20px; color: var(--marca); }
+.lista-campanhas { display: grid; gap: 10px; }
+.lista-campanhas button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 12px 14px 16px; border-radius: var(--raio); background: #fff; border: 1px solid var(--linha); text-align: left; }
+.lista-campanhas button:active { background: var(--lilas); }
+.lista-campanhas .nome { flex: 1; display: grid; min-width: 0; overflow-wrap: anywhere; }
+.lista-campanhas .valor { flex: none; display: grid; text-align: right; font-variant-numeric: tabular-nums; }
+.lista-campanhas svg { flex: none; width: 18px; height: 18px; color: var(--cinza); }
+.passos-campanha { display: grid; gap: 10px; padding-left: 1.3em; list-style: decimal; }
+.passos-campanha li::marker { font-weight: 700; color: var(--marca); }
+.ranking.origens li { grid-template-columns: auto 1fr auto; align-items: center; }
+.origens li > span:not(.fonte) { display: grid; min-width: 0; line-height: 1.3; }
+.origens small { text-align: left; }
+.origens i { min-width: 3px; }
+.fonte { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: var(--lilas); color: var(--marca); }
+.fonte svg { width: 19px; height: 19px; }
+.campanha > div:not(.resumo, .cartao, .acoes) { display: grid; gap: 8px; }
+.numeros-campanha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.numeros-campanha > div { display: flex; flex-direction: column-reverse; padding: 12px 14px; border-radius: var(--raio); background: var(--lilas); }
+.numeros-campanha dt { font-size: .85rem; color: var(--cinza); }
+.numeros-campanha dd { margin: 0; font-size: 1.3rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.linha.convite-gasto { border-radius: var(--raio); background: var(--lilas); align-items: center; }
+.convite-gasto > div { display: grid; }
+.convite-gasto svg { flex: none; width: 20px; height: 20px; color: var(--marca); }
+.por-lugar { display: grid; gap: 8px; }
+.por-lugar li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--lilas); }
+.por-lugar span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.por-lugar b { flex: none; font-variant-numeric: tabular-nums; }
+.pegar-link { display: grid; gap: 14px; }
+.pegar-link .cartoes-escolha { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+.pegar-link .cartoes-escolha label span { min-height: 76px; font-size: .85rem; }
+.pegar-link .cartoes-escolha svg { width: 22px; height: 22px; }
+.para-copiar { display: grid; gap: 6px; justify-items: start; padding: 12px 14px; border-radius: var(--raio); background: var(--lilas); }
+.para-copiar .copiavel { overflow-wrap: anywhere; font-weight: 600; font-size: .92rem; }
 .resumo { display: grid; padding: 18px; border-radius: var(--raio); background: var(--marca-escura); color: #fff; }
 .resumo b { font-size: 1.9rem; font-variant-numeric: tabular-nums; }
 .resumo small { color: #e3cdf5; }

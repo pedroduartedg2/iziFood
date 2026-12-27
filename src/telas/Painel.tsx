@@ -25,6 +25,7 @@ import { useDados } from "../lib/useDados";
 import { Balcao, type Cobranca, CobrarPix, Receber } from "./Balcao";
 import { BotaoConta } from "./Conta";
 import { FormDocumentos, useDocumentos } from "./Documentos";
+import { Campanhas } from "./Campanhas";
 import { Encerrados } from "./Encerrados";
 import { Entregar } from "./Entregar";
 import { FormPerfil } from "./FormPerfil";
@@ -94,6 +95,7 @@ export function Painel(props: {
   const { usuario, acesso, acessos, abrir, recarregar, destino, irPara, aoChegar } = props;
   const { perfil, papel } = acesso;
   const [aba, setAba] = useState<Aba>(() => (lerNoBalcao() ? "balcao" : "pedidos"));
+  const [emVendas, setEmVendas] = useState<"resumo" | "campanhas">("resumo");
   const [recebendo, setRecebendo] = useState<Pedido | null>(null);
   const [entregando, setEntregando] = useState<Pedido | null>(null);
   const [revendo, setRevendo] = useState<Pedido | null>(null);
@@ -784,10 +786,22 @@ export function Painel(props: {
     if (!pedidos) return <Esqueleto />;
     const hoje = historico.filter((p) => p.status === "entregue" && ehHoje(p.atualizado_em));
     const total = hoje.reduce((soma, p) => soma + (p.cliente?.valor_centavos ?? 0), 0);
-    if (!historico.length) return <Vazio titulo="Nada por aqui ainda">{empresa ? "Suas vendas e os pedidos encerrados aparecem" : "Seus ganhos e as entregas feitas aparecem"} nesta tela.</Vazio>;
-    const ultimo = historico.reduce((m, p) => (p.atualizado_em > m ? p.atualizado_em : m), "");
     const gere = papel === "dono" || papel === "gerente";
-    return (
+    const troca = gere && (
+      <div className="troca" role="group" aria-label="O que ver">
+        {([["resumo", "Resumo"], ["campanhas", "Campanhas"]] as const).map(([valor, nome]) => (
+          <button key={valor} aria-pressed={emVendas === valor} onClick={() => setEmVendas(valor)}>{nome}</button>
+        ))}
+      </div>
+    );
+    if (gere && emVendas === "campanhas") {
+      return <>{troca}<Campanhas empresa={perfil.id} loja={catalogo.loja} nome={perfil.nome} mostrar={mostrar}
+        versao={historico.reduce((m, p) => (p.atualizado_em > m ? p.atualizado_em : m), "")} /></>;
+    }
+    if (!historico.length) return <>{troca}<Vazio titulo="Nada por aqui ainda">{empresa ? "Suas vendas e os pedidos encerrados aparecem" : "Seus ganhos e as entregas feitas aparecem"} nesta tela.</Vazio></>;
+    const ultimo = historico.reduce((m, p) => (p.atualizado_em > m ? p.atualizado_em : m), "");
+    return <>
+      {troca}
       <div className={gere ? "duas" : "grupo"}>
         {gere ? (
           <div className="grupo">
@@ -808,7 +822,7 @@ export function Painel(props: {
             : <ul className="linhas">{historico.map((p) => <LinhaHistorico key={p.id} pedido={p} papel={perfil.tipo} />)}</ul>}
         </section>
       </div>
-    );
+    </>;
   }
 
   const emQual = mexendo && ativos.find((p) => p.id === mexendo.id);

@@ -205,6 +205,7 @@ export function Privacidade() {
         ["O que não coletamos", (
           <p>
             Não acompanhamos onde você está, não recebemos nem guardamos o número inteiro nem o código de segurança do seu cartão, e não usamos rastreadores nem anúncios.
+            Anotamos só por qual link você chegou a uma loja, por exemplo uma campanha no Instagram, para ela saber qual divulgação deu certo. A loja vê a soma, não quem clicou.
           </p>
         )],
         ["Para que usamos", (
@@ -247,7 +248,7 @@ export function Privacidade() {
         )],
         ["O que fica no seu aparelho", (
           <p>
-            A sacola, seu nome, celular e endereços, os últimos 10 pedidos, o prêmio do cartão fidelidade, a cidade escolhida e o login ficam guardados no seu navegador,
+            A sacola, seu nome, celular e endereços, os últimos 10 pedidos, o prêmio do cartão fidelidade, a cidade escolhida, por qual link você chegou a cada loja e o login ficam guardados no seu navegador,
             para você não digitar tudo de novo. Para apagar, limpe os dados do site no navegador.
           </p>
         )],

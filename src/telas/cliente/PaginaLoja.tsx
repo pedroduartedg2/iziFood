@@ -11,6 +11,7 @@ import { useSessao } from "../../lib/conta";
 import { useTema } from "../../lib/cores";
 import { cardapioAtual, daDemonstracao, mandarPedido } from "../../lib/estadoDemo";
 import { reais } from "../../lib/formato";
+import { visitou } from "../../lib/origem";
 import { comPartes, daParaMontar, precoDoItem, somarItem } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
 import { acha } from "../../lib/texto";
@@ -135,6 +136,11 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
     document.title = `${loja.nome} | iziFood`;
     return () => void (document.title = "iziFood");
   }, [loja]);
+
+  const existe = Boolean(loja) && demo === undefined && !loja?.demonstracao;
+  useEffect(() => {
+    if (existe) visitou(slug);
+  }, [existe, slug]);
 
   useTema(loja?.cor);
 
