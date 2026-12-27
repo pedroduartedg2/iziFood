@@ -1,4 +1,4 @@
-// Tudo que fala com o Mercado Pago passa por aqui. As regras e o estado ficam no banco (migrations pix_automatico, fatura_automatica e cartao_no_app).
+// Tudo que fala com o Mercado Pago passa por aqui. As regras e o estado ficam no banco (migrations pix_automatico, fatura_automatica, cartao_no_app e cartao_guardado).
 // GET com ?code: a loja voltou da autorização. POST com x-signature: aviso do Mercado Pago.
 // POST com x-segredo: o banco. Outros POST: o app, com { acao }.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -60,10 +60,15 @@ interface Cobranca {
   credito: boolean;
   loja_nome: string | null;
   criada_em: string;
+  /** E-mail da conta de quem pediu para guardar este cartão. */
+  guardar: string | null;
+  /** Pago com um cartão que já estava guardado. */
+  guardado: { cliente: string; bandeira: string } | null;
 }
 /** O que o formulário do Mercado Pago entrega no navegador. O número do cartão nunca passa por aqui, e nada disto é guardado. */
 interface Cartao {
   token: string;
+  /** Os dois vêm vazios quando o cartão já estava guardado. */
   bandeira: string;
   email: string;
   documento?: { type: string; number: string };
@@ -103,10 +108,11 @@ interface Opcoes {
   chave?: string;
   corpo?: unknown;
   aparelho?: string;
+  metodo?: "DELETE";
 }
 async function mercadoPago<T>(caminho: string, opcoes: Opcoes = {}): Promise<T> {
   const resposta = await fetch(MERCADO_PAGO + caminho, {
-    method: opcoes.chave || opcoes.corpo ? "POST" : "GET",
+    method: opcoes.metodo ?? (opcoes.chave || opcoes.corpo ? "POST" : "GET"),
     headers: {
       "content-type": "application/json",
       ...(opcoes.acesso && { authorization: `Bearer ${opcoes.acesso}` }),
@@ -137,7 +143,7 @@ async function comoConta<T>(c: Cobranca, conta: Conta, caminho: string, opcoes: 
   }
 }
 
-async function contaDa(c: Cobranca): Promise<Conta | null> {
+async function contaDa(c: Pick<Cobranca, "loja" | "mp_usuario" | "fatura">): Promise<Conta | null> {
   if (c.fatura) {
     const access_token = Deno.env.get("MP_ACCESS_TOKEN");
     return access_token ? { mp_usuario: c.mp_usuario, acesso: { access_token, refresh_token: "" } } : null;
@@ -256,14 +262,14 @@ async function criarNoCartao(id: string, cartao: Cartao) {
       external_reference: c.id,
       description: `Pedido ${c.numero}`,
       total_amount: valor,
-      payer: { email: cartao.email, ...(cartao.documento && { identification: cartao.documento }) },
+      payer: c.guardado ? { customer_id: c.guardado.cliente } : { email: cartao.email, ...(cartao.documento && { identification: cartao.documento }) },
       // Se a compra parecer arriscada, o banco confirma com a pessoa. Confirmada, a fraude deixa de ser da loja.
       config: { online: { transaction_security: { validation: "on_fraud_risk", liability_shift: "required" } } },
       transactions: {
         payments: [{
           amount: valor,
           payment_method: {
-            id: cartao.bandeira, type: "credit_card", token: cartao.token, installments: 1, statement_descriptor: nomeNaFatura(c.loja_nome),
+            id: c.guardado?.bandeira ?? cartao.bandeira, type: "credit_card", token: cartao.token, installments: 1, statement_descriptor: nomeNaFatura(c.loja_nome),
           },
         }],
       },
@@ -275,7 +281,9 @@ async function criarNoCartao(id: string, cartao: Cartao) {
       if (erro instanceof Recusado) throw erro;
       return enviar();
     });
-    await registrar(c, ordem);
+    const situacao = await registrar(c, ordem);
+    // O pagamento já está resolvido: se não der para guardar, a pessoa só digita de novo na próxima.
+    if (c.guardar && situacao !== "recusada") await guardarCartao(c, conta, cartao).catch((erro) => console.error("guardar cartão", id, erro));
   } catch (erro) {
     if (!(erro instanceof Recusado)) return void console.error("cartão sem resposta", id, erro); // acertar pergunta depois
     // 402: a cobrança existe, e o cartão não passou.
@@ -285,6 +293,53 @@ async function criarNoCartao(id: string, cartao: Cartao) {
     await rpc("mp_resultado", { p_id: id, p_situacao: erro.status === 401 ? "cancelada" : "recusada" });
   }
   if ((await rpc<Cobranca>("mp_cobranca", { p_id: id })).fechar) await acertar(id);
+}
+
+interface CartaoDeles {
+  id: string;
+  last_four_digits: string;
+  expiration_month: number;
+  expiration_year: number;
+  payment_method?: { id?: string; payment_type_id?: string };
+  security_code?: { length?: number };
+}
+
+// Guardar é um extra: por aqui, um erro nunca desliga a conta da loja, como faz comoConta.
+async function guardarCartao(c: Cobranca, conta: Conta, cartao: Cartao) {
+  const cliente = await clienteDeles(c, conta);
+  const novo = await mercadoPago<CartaoDeles>(`/v1/customers/${cliente}/cards`, { acesso: conta.acesso.access_token, corpo: { token: cartao.token } });
+  await rpc("mp_guardar_cartao", {
+    p_cobranca: c.id, p_cliente: cliente, p_cartao: String(novo.id), p_bandeira: novo.payment_method?.id ?? cartao.bandeira,
+    p_final: novo.last_four_digits, p_mes: novo.expiration_month, p_ano: novo.expiration_year, p_digitos: novo.security_code?.length === 4 ? 4 : 3,
+  });
+}
+
+/** O cadastro da pessoa na conta da loja. Quem já tem um é reconhecido pelo e-mail. */
+async function clienteDeles(c: Cobranca, conta: Conta): Promise<string> {
+  const acesso = conta.acesso.access_token;
+  try {
+    return (await mercadoPago<{ id: string }>("/v1/customers", { acesso, corpo: { email: c.guardar } })).id;
+  } catch (erro) {
+    if (!(erro instanceof Recusado) || erro.status !== 400) throw erro;
+    const { results } = await mercadoPago<{ results?: { id: string }[] }>(`/v1/customers/search?${new URLSearchParams({ email: c.guardar! })}`, { acesso });
+    if (!results?.[0]) throw erro;
+    return results[0].id;
+  }
+}
+
+/** A pessoa apagou o cartão, excluiu a conta ou o pagamento não passou. */
+async function apagarCartao(id: string) {
+  const k = await rpc<{ loja: string; mp_usuario: string; cliente: string; cartao: string } | null>("mp_cartao_apagar", { p_id: id });
+  if (!k) return;
+  const conta = await contaDa({ ...k, fatura: null });
+  if (!conta) return;
+  try {
+    await mercadoPago(`/v1/customers/${k.cliente}/cards/${k.cartao}`, { acesso: conta.acesso.access_token, metodo: "DELETE" });
+  } catch (erro) {
+    // 404: já não está lá.
+    if (!(erro instanceof Recusado && erro.status === 404)) throw erro;
+  }
+  await rpc("mp_cartao_apagado", { p_id: id });
 }
 
 function ordemRecusada(texto: string): Ordem | null {
@@ -500,15 +555,24 @@ interface Resposta {
   conferir?: boolean;
 }
 
-function lerCartao(x: unknown): Cartao | null {
-  const c = x as Partial<Cartao> | null;
+/** guardar: guarda na conta de quem está pagando. guardado: paga com este, e o token só traz o código de segurança. */
+interface CartaoDoApp extends Cartao {
+  guardar?: boolean;
+  guardado?: string;
+}
+
+function lerCartao(x: unknown): CartaoDoApp | null {
+  const c = x as Partial<CartaoDoApp> | null;
   const texto = (v: unknown, regra: RegExp) => typeof v === "string" && regra.test(v);
-  if (!c || !texto(c.token, /^[\w-]{8,100}$/) || !texto(c.bandeira, /^[a-z_]{2,30}$/) || !texto(c.email, /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/)) return null;
+  if (!c || !texto(c.token, /^[\w-]{8,100}$/)) return null;
+  const aparelho = texto(c.aparelho, /^[\w:.-]{5,200}$/) && { aparelho: c.aparelho };
+  if (texto(c.guardado, /^[0-9a-f-]{36}$/)) return { token: c.token!, bandeira: "", email: "", guardado: c.guardado, ...aparelho };
+  if (!texto(c.bandeira, /^[a-z_]{2,30}$/) || !texto(c.email, /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/)) return null;
   const { type, number } = c.documento ?? {};
   return {
     token: c.token!, bandeira: c.bandeira!, email: c.email!.slice(0, 200),
     ...(texto(type, /^[A-Z]{2,10}$/) && texto(number, /^[0-9A-Z]{5,20}$/) && { documento: { type: type!, number: number! } }),
-    ...(texto(c.aparelho, /^[\w:.-]{5,200}$/) && { aparelho: c.aparelho }),
+    ...aparelho, guardar: c.guardar === true,
   };
 }
 
@@ -538,7 +602,10 @@ async function pedidoDoApp(req: Request) {
   if (corpo.acao === "cartao") {
     const cartao = corpo.cartao ? lerCartao(corpo.cartao) : null;
     if (corpo.cartao && !cartao) return responder(400, { erro: "Confira os dados do cartão e tente de novo." });
-    const ver = (criar: boolean) => comoPessoa<Resposta>("pedir_cobranca_cartao", { p_token: corpo.token ?? null, p_criar: criar });
+    const ver = (criar: boolean) => comoPessoa<Resposta>("pedir_cobranca_cartao", {
+      p_token: corpo.token ?? null, p_criar: criar,
+      ...(criar && { p_guardar: cartao?.guardar ?? false, p_cartao: cartao?.guardado ?? null }),
+    });
     let r = await ver(Boolean(cartao));
     if (r.data?.conferir) {
       await acertar(r.data.id!).catch((erro) => console.error("conferir", erro));
@@ -578,8 +645,9 @@ Deno.serve(async (req) => {
     if (req.headers.has("x-segredo")) {
       segredo ??= (await rpc<{ segredo: string }>("segredos_push")).segredo;
       if (!segredo || req.headers.get("x-segredo") !== segredo) return responder(401, { erro: "não autorizado" });
-      const corpo = (await req.json()) as { cobrancas?: string[]; renovar?: string };
+      const corpo = (await req.json()) as { cobrancas?: string[]; renovar?: string; apagar_cartoes?: string[] };
       if (corpo.renovar) await renovar(corpo.renovar);
+      for (const id of corpo.apagar_cartoes ?? []) await apagarCartao(id).catch((erro) => console.error("apagar cartão", id, erro));
       return responder(200, corpo.cobrancas ? await acertarTodas(corpo.cobrancas) : {});
     }
     return await pedidoDoApp(req);

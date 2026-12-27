@@ -20,7 +20,30 @@ export interface DadosDoCartao {
   email: string;
   documento?: { type: string; number: string };
   aparelho?: string;
+  /** Guarda na conta de quem está pagando, se o pagamento passar. */
+  guardar?: boolean;
 }
+/** Pagar com um cartão que já está guardado: o token leva só o código de segurança. */
+export interface CodigoDoCartao {
+  token: string;
+  guardado: string;
+  aparelho?: string;
+}
+
+export interface CartaoGuardado {
+  id: string;
+  /** Como o Mercado Pago chama este cartão. */
+  mp: string;
+  bandeira: string;
+  final: string;
+  /** Do código de segurança: 3 ou 4. */
+  digitos: number;
+  validade: string;
+  vencido: boolean;
+  loja: string;
+}
+const BANDEIRAS: Record<string, string> = { visa: "Visa", master: "Mastercard", elo: "Elo", hipercard: "Hipercard", amex: "American Express" };
+export const nomeDoCartao = (c: CartaoGuardado) => `${BANDEIRAS[c.bandeira] ?? "Cartão"} final ${c.final}`;
 
 const MOTIVOS: [RegExp, string][] = [
   [/insufficient|amount_limit/, "O cartão não tem limite para este valor."],
@@ -51,7 +74,7 @@ export function useCartao(token: string) {
   }, [token]);
 
   /** Lança um Error se os dados não chegaram lá. */
-  const pagar = useCallback(async (cartao: DadosDoCartao) => {
+  const pagar = useCallback(async (cartao: DadosDoCartao | CodigoDoCartao) => {
     ocupado.current = true;
     try {
       setEstado(await chamarPix<Estado>({ acao: "cartao", token, cartao }));
@@ -88,7 +111,15 @@ interface Formulario {
 export interface Brick {
   unmount: () => void;
 }
+interface CampoDeles extends Brick {
+  mount: (id: string) => CampoDeles;
+  on: (evento: "ready", ouvir: () => void) => void;
+}
 interface MercadoPago {
+  fields: {
+    create: (tipo: "securityCode", ajustes: object) => CampoDeles;
+    createCardToken: (dados: { cardId: string }) => Promise<{ id: string } | undefined>;
+  };
   bricks: () => { create: (tipo: "cardPayment", id: string, ajustes: object) => Promise<Brick | null> };
 }
 declare global {
@@ -164,4 +195,25 @@ export async function abrirFormulario(p: {
   // Quando não consegue montar, ele devolve null em vez de lançar.
   if (!brick) throw new Error("O formulário do cartão não abriu.");
   return brick;
+}
+
+export interface CampoCodigo extends Brick {
+  /** Lança um Error se o código não estiver completo. */
+  gerar: () => Promise<Omit<CodigoDoCartao, "guardado">>;
+}
+/** O campo do código de segurança também é deles: o código não passa por aqui. */
+export async function abrirCodigo(p: { onde: string; chave: string; cartao: CartaoGuardado; aoAbrir: () => void }): Promise<CampoCodigo> {
+  await carregarScript();
+  const { fields } = new window.MercadoPago!(p.chave, { locale: "pt-BR" });
+  const campo = fields.create("securityCode", { placeholder: "0".repeat(p.cartao.digitos), style: { fontSize: "18px", height: "46px" } });
+  campo.on("ready", p.aoAbrir);
+  campo.mount(p.onde);
+  return {
+    unmount: () => campo.unmount(),
+    gerar: async () => {
+      const token = await fields.createCardToken({ cardId: p.cartao.mp }).catch(() => undefined);
+      if (!token) throw new Error(`Confira os ${p.cartao.digitos} números do código de segurança e tente de novo.`);
+      return { token: token.id, aparelho: window.MP_DEVICE_SESSION_ID };
+    },
+  };
 }

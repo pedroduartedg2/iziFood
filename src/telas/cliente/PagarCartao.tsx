@@ -1,10 +1,16 @@
 import { Lock } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { BotaoAcao } from "../../componentes/Base";
-import { abrirFormulario, type Brick, type DadosDoCartao, textoDaRecusa, useCartao } from "../../lib/cartao";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { BotaoAcao, Janela } from "../../componentes/Base";
+import { Esqueleto } from "../../componentes/Esqueleto";
+import {
+  abrirCodigo, abrirFormulario, type Brick, type CampoCodigo, type CartaoGuardado, type CodigoDoCartao, type DadosDoCartao, nomeDoCartao, textoDaRecusa, useCartao,
+} from "../../lib/cartao";
+import { useSessao } from "../../lib/conta";
 import { reais } from "../../lib/formato";
 import { chamar, supabase } from "../../lib/supabase";
 import type { Acompanhamento } from "../../lib/tipos";
+
+const FormEntrar = lazy(() => import("../Entrar").then((m) => ({ default: m.FormEntrar })));
 
 /** O cartão é digitado no formulário do Mercado Pago, que fica dentro desta página. */
 export function PagarCartao({ token, pedido, cartao, aoMudar }: {
@@ -15,6 +21,26 @@ export function PagarCartao({ token, pedido, cartao, aoMudar }: {
 }) {
   const { situacao, codigo, motivo, pagar, conferir } = useCartao(token);
   const [erro, setErro] = useState("");
+  const { usuario } = useSessao();
+  const [guardados, setGuardados] = useState<CartaoGuardado[]>();
+  /** Id de um guardado, ou vazio para digitar outro. */
+  const [escolhido, setEscolhido] = useState("");
+  const [guardar, setGuardar] = useState(false);
+  const [entrando, setEntrando] = useState(false);
+  useEffect(() => {
+    if (usuario === undefined) return;
+    setEntrando(false);
+    let saiu = false;
+    const mostrar = (lista: CartaoGuardado[]) => {
+      if (saiu) return;
+      setGuardados(lista);
+      setEscolhido(lista[0]?.id ?? "");
+    };
+    // Sem a lista, dá para pagar digitando.
+    if (usuario) chamar<CartaoGuardado[]>("meus_cartoes", { p_token: token }).then(mostrar, () => mostrar([]));
+    else mostrar([]);
+    return () => void (saiu = true);
+  }, [usuario, token]);
   const acabou = situacao === "paga" || situacao === "fechada";
   useEffect(() => {
     if (acabou) void aoMudar();
@@ -42,19 +68,50 @@ export function PagarCartao({ token, pedido, cartao, aoMudar }: {
   }
   const podeDigitar = situacao === "pronto" && cartao.chave;
   const recado = erro || (motivo && textoDaRecusa(motivo));
+  const salvo = guardados?.find((c) => c.id === escolhido);
+  const enviar = async (dados: DadosDoCartao | CodigoDoCartao) => {
+    setErro("");
+    await pagar(dados).catch((e: Error) => {
+      setErro(e.message);
+      void conferir(); // a cobrança pode ter saído antes de a conexão cair
+    });
+  };
   return (
     <div className="pix">
       <p className="valor">{reais(pedido.total_centavos)}</p>
       {podeDigitar ? (
         <>
           {recado && <p className="erro" role="alert">{recado}</p>}
-          <Digitar key={cartao.chave} chave={cartao.chave!} centavos={pedido.total_centavos} aoEnviar={async (dados) => {
-            setErro("");
-            await pagar(dados).catch((e: Error) => {
-              setErro(e.message);
-              void conferir(); // a cobrança pode ter saído antes de a conexão cair
-            });
-          }} />
+          {!guardados && <p className="esperando" role="status">Abrindo o pagamento...</p>}
+          {guardados && guardados.length > 0 && (
+            <fieldset className="opcoes">
+              <legend>Com qual cartão?</legend>
+              {guardados.map((c) => (
+                <label key={c.id}>
+                  <input type="radio" name="guardado" checked={escolhido === c.id} onChange={() => setEscolhido(c.id)} />
+                  <span>{nomeDoCartao(c)}</span>
+                </label>
+              ))}
+              <label>
+                <input type="radio" name="guardado" checked={!escolhido} onChange={() => setEscolhido("")} />
+                <span>Outro cartão</span>
+              </label>
+            </fieldset>
+          )}
+          {salvo && <DigitarCodigo key={salvo.id} chave={cartao.chave!} cartao={salvo} aoEnviar={enviar} />}
+          {guardados && !salvo && (
+            <>
+              {usuario ? (
+                <label className="marcar">
+                  <input type="checkbox" checked={guardar} onChange={(e) => setGuardar(e.target.checked)} />
+                  <span>Guardar este cartão<small>Na próxima compra nesta loja, você digita só o código de segurança.</small></span>
+                </label>
+              ) : (
+                <button className="botao texto" onClick={() => setEntrando(true)}>Entrar na conta para guardar o cartão</button>
+              )}
+              <Digitar key={cartao.chave} chave={cartao.chave!} centavos={pedido.total_centavos} aoEnviar={(dados) => enviar({ ...dados, guardar: Boolean(usuario) && guardar })} />
+            </>
+          )}
         </>
       ) : (
         <p className="faixa" role="status">
@@ -62,7 +119,71 @@ export function PagarCartao({ token, pedido, cartao, aoMudar }: {
         </p>
       )}
       <OutroJeito token={token} pedido={pedido} cartao={cartao} aoMudar={aoMudar} aberto={!podeDigitar || Boolean(recado)} />
+      {entrando && (
+        <Janela titulo="Sua conta iziFood" aoFechar={() => setEntrando(false)}>
+          <Suspense fallback={<Esqueleto como="campos" />}>
+            <div className="entrar-cliente">
+              <p>O cartão fica guardado na sua conta. Depois de entrar, continue o pagamento aqui.</p>
+              <FormEntrar inicial="entrar" volta={`/pedido/${token}`} />
+            </div>
+          </Suspense>
+        </Janela>
+      )}
     </div>
+  );
+}
+
+/** Cartão guardado: falta só o código de segurança, que o Mercado Pago não guarda. */
+function DigitarCodigo({ chave, cartao, aoEnviar }: { chave: string; cartao: CartaoGuardado; aoEnviar: (dados: CodigoDoCartao) => Promise<void> }) {
+  const [estado, setEstado] = useState<"abrindo" | "aberto" | "falhou">("abrindo");
+  const [vez, setVez] = useState(0);
+  const [falta, setFalta] = useState("");
+  const campo = useRef<CampoCodigo>(undefined);
+
+  useEffect(() => {
+    let saiu = false;
+    setEstado("abrindo");
+    abrirCodigo({ onde: "codigo-mp", chave, cartao, aoAbrir: () => !saiu && setEstado("aberto") }).then((c) => {
+      if (saiu) c.unmount();
+      else campo.current = c;
+    }, () => !saiu && setEstado("falhou"));
+    return () => {
+      saiu = true;
+      campo.current?.unmount();
+      campo.current = undefined;
+    };
+  }, [chave, cartao, vez]);
+
+  if (estado === "falhou") {
+    return (
+      <>
+        <p className="erro" role="alert">O campo do código não abriu.</p>
+        <button className="botao secundario" onClick={() => setVez((v) => v + 1)}>Tentar de novo</button>
+      </>
+    );
+  }
+  return (
+    <>
+      <div className="campo">
+        <span id="codigo-nome">Código de segurança</span>
+        <div id="codigo-mp" role="group" aria-labelledby="codigo-nome" aria-describedby="codigo-onde" />
+        <small id="codigo-onde">{cartao.digitos === 4 ? "Os 4 números na frente do cartão." : "Os 3 números atrás do cartão."}</small>
+        {falta && <p className="erro" role="alert">{falta}</p>}
+      </div>
+      {estado === "abrindo" ? <p className="esperando" role="status">Abrindo o pagamento...</p> : (
+        <BotaoAcao classe="principal" acao={async () => {
+          setFalta("");
+          let dados;
+          try {
+            dados = await campo.current!.gerar();
+          } catch (e) {
+            return setFalta((e as Error).message);
+          }
+          await aoEnviar({ ...dados, guardado: cartao.id });
+        }}>Pagar com {nomeDoCartao(cartao)}</BotaoAcao>
+      )}
+      <small className="seguro"><Lock aria-hidden /> Crédito, à vista. O código vai direto para o Mercado Pago. A loja e o iziFood não veem.</small>
+    </>
   );
 }
 

@@ -820,6 +820,11 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
 #cartao-mp :is(input, select) { min-height: 0; }
 #cartao-mp div:has(> svg + p + svg) { gap: 8px; padding: 10px 12px; }
 #cartao-mp select { width: 72px; padding-right: 26px; background: none; text-overflow: clip; }
+#codigo-mp { height: 48px; padding: 0 14px; max-width: 180px; border: 1px solid var(--borda); border-radius: 10px; background: #fff; overflow: hidden; }
+#codigo-mp iframe { display: block; width: 100%; height: 46px; }
+.pix .marcar small { display: block; font-weight: 400; }
+.pix .opcoes { display: grid; gap: 8px; }
+.pix .opcoes label { padding: 0 14px; border: 0; border-radius: 10px; background: var(--lilas); }
 .pix .confirmacao { width: 100%; height: 520px; border: 1px solid var(--linha); border-radius: var(--raio); background: #fff; }
 .pix .seguro { display: flex; gap: 8px; }
 .pix .seguro svg { width: 16px; height: 16px; margin-top: 2px; }

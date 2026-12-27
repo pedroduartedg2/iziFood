@@ -82,6 +82,7 @@ export function Termos() {
             <li>No Pix, a loja confere o pagamento antes de seguir com o pedido. Se ela ligou o Mercado Pago, a confirmação é automática. Confira o nome de quem recebe antes de pagar.</li>
             <li>No cartão pelo app, a cobrança é à vista e sai depois que a loja aceita. Quem processa é o Mercado Pago, e o seu banco pode pedir uma confirmação.</li>
             <li>Se um pedido já pago for cancelado, ou se você tirar um item que faltou, quem devolve o valor é a loja. Com o Mercado Pago, a devolução é pedida na hora, e o app avisa se ela não der certo. No cartão, o valor pode aparecer só na próxima fatura.</li>
+            <li>Com uma conta, você pode guardar o cartão para a próxima compra na mesma loja. O código de segurança é pedido sempre. Para apagar, abra Perfil, Meus cartões.</li>
           </ul>
         )],
         ["Para lojas", (
@@ -194,7 +195,7 @@ export function Privacidade() {
         )],
         ["Quais dados usamos", (
           <ul>
-            <li><b>De quem pede:</b> nome, celular, endereço, itens, observações, valor, forma de pagamento, cupom usado e, se quiser, as notas da loja e da entrega e o comentário. Se a loja tiver cartão fidelidade, contamos seus pedidos nela pelo celular. Se você criar uma conta, também o e-mail, a senha e quais pedidos são dela. Se entrar com o Google, o Facebook ou a Apple, recebemos deles seu nome, seu e-mail e o endereço da sua foto, e nunca a sua senha.</li>
+            <li><b>De quem pede:</b> nome, celular, endereço, itens, observações, valor, forma de pagamento, cupom usado e, se quiser, as notas da loja e da entrega e o comentário. Se a loja tiver cartão fidelidade, contamos seus pedidos nela pelo celular. Se você criar uma conta, também o e-mail, a senha e quais pedidos são dela. Se guardar um cartão, também a bandeira, os 4 últimos números e a validade dele. Se entrar com o Google, o Facebook ou a Apple, recebemos deles seu nome, seu e-mail e o endereço da sua foto, e nunca a sua senha.</li>
             <li><b>De quem cuida de uma loja:</b> e-mail, senha, nome, telefone e endereço da loja, cardápio, fotos, chave Pix, faturas e, se ligar o Mercado Pago, o número da conta e a autorização de acesso.</li>
             <li><b>De quem entrega:</b> e-mail, senha, nome, celular, cidade, veículo, placa, CNH digital (o arquivo, com os dados e a foto que estão nela), categoria e validade, contato de emergência, se está online, as entregas feitas, as notas recebidas e os acertos em dinheiro com as lojas. Se quiser, também o CNPJ do MEI e o seguro.</li>
             <li><b>Se quiser:</b> sua foto, para aparecer na sua conta, para a loja saber quem pediu e, se você entrega, para quem pediu ver quem está levando.</li>
@@ -203,7 +204,7 @@ export function Privacidade() {
         )],
         ["O que não coletamos", (
           <p>
-            Não acompanhamos onde você está, não recebemos nem guardamos o número do seu cartão, e não usamos rastreadores nem anúncios.
+            Não acompanhamos onde você está, não recebemos nem guardamos o número inteiro nem o código de segurança do seu cartão, e não usamos rastreadores nem anúncios.
           </p>
         )],
         ["Para que usamos", (
@@ -232,7 +233,7 @@ export function Privacidade() {
             <ul>
               <li><b>Supabase:</b> banco de dados, login, fotos e a CNH de quem entrega, com servidores em São Paulo.</li>
               <li><b>Vercel:</b> hospedagem do app e cidade aproximada do acesso.</li>
-              <li><b>Mercado Pago:</b> só nas lojas que ligaram a conta, para cobrar e confirmar o pagamento. Recebe o número e o valor do pedido. Seu nome, celular e endereço não são enviados. Se você pagar com cartão pelo app, digita os dados num formulário deles, que também recebe seu e-mail, seu CPF e dados do navegador, para evitar fraude. O número do cartão vai direto para eles. O e-mail e o CPF passam pelo nosso servidor só para a cobrança, sem ficar guardados. As faturas das lojas também são pagas por ele, e vão só o mês e o valor.</li>
+              <li><b>Mercado Pago:</b> só nas lojas que ligaram a conta, para cobrar e confirmar o pagamento. Recebe o número e o valor do pedido. Seu nome, celular e endereço não são enviados. Se você pagar com cartão pelo app, digita os dados num formulário deles, que também recebe seu e-mail, seu CPF e dados do navegador, para evitar fraude. O número do cartão vai direto para eles. O e-mail e o CPF passam pelo nosso servidor só para a cobrança, sem ficar guardados. Se você escolher guardar o cartão, ele fica com o Mercado Pago, no cadastro da loja em que você comprou, com o e-mail da sua conta. Quando você apaga o cartão ou exclui a conta, pedimos para eles apagarem também. Se a loja se desligar do iziFood ou do Mercado Pago antes disso, peça a ela para apagar. As faturas das lojas também são pagas por ele, e vão só o mês e o valor.</li>
               <li><b>Apple, Google, Mozilla e Microsoft:</b> entrega das notificações, conforme o seu navegador. O conteúdo vai criptografado.</li>
               <li><b>Google, Facebook e Apple:</b> para entrar na conta, só se você escolher entrar por eles.</li>
               <li><b>BrasilAPI e ViaCEP:</b> só quando alguém digita um CEP para preencher o endereço. Recebem o CEP, sem nome nem celular.</li>

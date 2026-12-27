@@ -1,4 +1,4 @@
-import { Bike, ChevronRight, ClipboardList, MapPin, Store } from "lucide-react";
+import { Bike, ChevronRight, ClipboardList, CreditCard, MapPin, Store } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { Avatar } from "../../componentes/Avatar";
@@ -11,10 +11,11 @@ import { sairDaConta } from "../../lib/conta";
 import { JanelaConta } from "../Conta";
 import { useArea } from "./AreaDoCliente";
 import { MeusEnderecos, nomeDoLugar } from "./Enderecos";
+import { MeusCartoes } from "./MeusCartoes";
 
 export function Perfil() {
   const { usuario, conta, recarregarConta, entrar, cidades, cidade } = useArea();
-  const [aberta, setAberta] = useState<"" | "conta" | "entrega">("");
+  const [aberta, setAberta] = useState<"" | "conta" | "entrega" | "cartoes">("");
   const { enderecos } = lerCliente(); // lido a cada desenho: muda ao entrar, ao sair e ao salvar
 
   return (
@@ -53,6 +54,13 @@ export function Perfil() {
             <ChevronRight />
           </button>
         </li>
+        {usuario && (
+          <li>
+            <button className="linha" onClick={() => setAberta("cartoes")}>
+              <CreditCard aria-hidden /><div><b>Meus cartões</b><small>Os que você guardou ao pagar</small></div><ChevronRight />
+            </button>
+          </li>
+        )}
         <li>
           <Ir app="loja" className="linha" to="/painel">
             <Store aria-hidden /><div><b>Tenho uma loja</b><small>Entrar ou se cadastrar no {NOMES.loja}</small></div><ChevronRight />
@@ -69,6 +77,7 @@ export function Perfil() {
       {aberta === "conta" && usuario && (
         <JanelaConta usuario={usuario} conta={conta} papeis={[]} aoMudar={recarregarConta} aoFechar={() => setAberta("")} />
       )}
+      {aberta === "cartoes" && <MeusCartoes aoFechar={() => setAberta("")} />}
       {aberta === "entrega" && <MeusEnderecos cidades={cidades} cidade={cidade} naConta={Boolean(usuario)} aoFechar={() => setAberta("")} />}
     </main>
   );

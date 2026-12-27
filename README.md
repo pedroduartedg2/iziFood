@@ -196,6 +196,8 @@ Usa a mesma conta, e cada loja decide: o dono liga na mesma janela, depois de le
 
 Se o banco pedir, a confirmação dele aparece dentro da tela do pedido. Recusado, a pessoa tenta outro cartão ou troca para Pix ou maquininha, até 5 tentativas por pedido. Compra contestada vira aviso para o dono.
 
+**Cartão guardado:** quem entrou na conta pode marcar "Guardar este cartão" ao pagar. Na próxima compra na mesma loja, digita só o código de segurança, que o Mercado Pago pede sempre. O cartão fica no cadastro de clientes da conta da loja no Mercado Pago, então não serve em outra loja. Aqui ficam a bandeira, os 4 últimos números, a validade e o código deles (`privado.cartoes`), e só depois de um pagamento aprovado. A pessoa apaga em Perfil, Meus cartões. Apagar ou excluir a conta apaga também no Mercado Pago, e de hora em hora o banco tenta de novo o que falhou. Se a loja desligar o Mercado Pago, os cartões guardados nela somem do iziFood, mas o cadastro na conta dela continua lá.
+
 ## Testes
 
 Com Docker instalado:
@@ -209,6 +211,6 @@ O GitHub faz o mesmo a cada envio (`.github/workflows/testes.yml`): monta o app 
 
 ## Ainda não tem
 
-- Parcelar e guardar cartão: no app é só crédito, à vista, digitado a cada pedido.
+- Parcelar no app: é só crédito, à vista. O cartão guardado vale só na loja em que foi usado.
 - Comissão retida na hora do pedido: ela vem na fatura do mês. Reter exige a divisão de pagamento do Mercado Pago.
 - Repasse da taxa ao entregador: a loja acerta com ele por fora.
