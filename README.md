@@ -33,7 +33,7 @@ Pedido do catálogo espera a loja aceitar ou recusar. Até lá, o cliente pode c
 
 Quem pediu pode ligar os avisos na página do pedido, sem conta, e recebe o andamento com o app fechado. O aparelho sai do banco quando o pedido termina.
 
-No Pix, o cliente recebe o código com o valor pronto quando a loja aceita, e o dinheiro cai direto na chave da loja. A loja confere no banco dela e toca em "Recebi o Pix". Só depois disso pode chamar o entregador. Se a loja ligar a conta dela do Mercado Pago, o pagamento se confirma sozinho e volta para o cliente quando um pedido pago é cancelado. Veja [Pix automático e cartão](#pix-automático-e-cartão).
+No Pix, o cliente recebe o código com o valor pronto quando a loja aceita, e o dinheiro cai direto na chave da loja. A loja confere no banco dela e toca em "Recebi o Pix". Só depois disso pode chamar o entregador. Se a loja ligar a conta dela do Mercado Pago, a pessoa paga ao fechar o pedido, ele só chega na loja depois de pago, e o valor volta sozinho se ela recusar, cancelar ou não responder. Veja [Pix automático e cartão](#pix-automático-e-cartão).
 
 A entrega só aparece para os entregadores quando a loja toca em "Pronto, chamar entregador". Assim ninguém fica esperando na porta. O entregador pode desistir até a coleta (avisa a loja e chama outros).
 
@@ -190,9 +190,17 @@ A função `pix` é a única que fala com o Mercado Pago. Ela precisa ficar sem 
 
 O código do pedido vale 1 hora, o da fatura vale 1 dia, e a tela do cliente pede outro se vencer. Se o Mercado Pago recusar ou estiver fora do ar, aparece o Pix na chave da loja. O endereço do site e o do Mercado Pago estão no começo de `supabase/functions/pix/index.ts`.
 
+### Pagar ao fechar o pedido
+
+Com Pix automático ou cartão no app, o pedido nasce com `a_pagar`: a loja não vê, não é avisada e não conta no prazo dela. Quando o Pix cai ou o cartão é aprovado, `privado.mandar_para_loja` tira a marca, e ele vira um pedido novo. Sem pagamento em 20 minutos, é cancelado sozinho.
+
+- **Pix:** cai na hora. Se a loja recusar ou não responder, a função `pix` devolve, e o dinheiro sai do saldo da loja no Mercado Pago. Se o código não puder ser gerado, o pedido vai para a loja assim mesmo, e a pessoa paga na chave dela depois do aceite.
+- **Cartão:** o valor fica reservado (`capture_mode: manual`), e a situação da cobrança é `reservada`. A loja aceitou, a função cobra. Recusou ou não respondeu, ela libera. O Mercado Pago segura a reserva por 5 dias e só cobra o total: se faltar um item, cobra tudo e devolve a diferença. Se a reserva se perder depois do aceite, o pedido passa para a maquininha e a loja é avisada.
+- **Como antes:** Pix conferido à mão, dinheiro, maquininha, balcão e pedido lançado pela loja.
+
 ### Cartão de crédito no app
 
-Usa a mesma conta, e cada loja decide: o dono liga na mesma janela, depois de ler sobre a taxa e a contestação. É só crédito, à vista. A pessoa paga quando a loja aceita o pedido, no formulário do Mercado Pago (Card Payment Brick), que entra na página só nessa hora. O número do cartão vai do navegador direto para eles. A função `pix` recebe um código de uso único, o e-mail e o CPF, repassa e não guarda.
+Usa a mesma conta, e cada loja decide: o dono liga na mesma janela, depois de ler sobre a taxa e a contestação. É só crédito, à vista. A pessoa coloca o cartão ao fechar o pedido, no formulário do Mercado Pago (Card Payment Brick), que entra na página só nessa hora. O número do cartão vai do navegador direto para eles. A função `pix` recebe um código de uso único, o e-mail e o CPF, repassa e não guarda.
 
 Se o banco pedir, a confirmação dele aparece dentro da tela do pedido. Recusado, a pessoa tenta outro cartão ou troca para Pix ou maquininha, até 5 tentativas por pedido. Compra contestada vira aviso para o dono.
 

@@ -80,7 +80,7 @@ begin
 end $$;
 select is(texto('{"confirmado_em": "2026-12-27T12:00:00Z"}'), 'aceito: Pedido N aceito! Pizza Boa está cuidando dele.', 'aceito');
 select is(texto('{"confirmado_em": "2026-12-27T12:00:00Z", "pagamento": "pix"}'), 'aceito: Pedido N aceito! Falta pagar: abra a página do pedido para Pizza Boa começar a preparar.', 'aceito, falta pagar');
-select is(texto('{"pix_confirmado_em": "2026-12-27T12:00:00Z"}'), 'pago: Pagamento confirmado. Pizza Boa já está preparando seu pedido.', 'pago');
+select is(texto('{"pix_confirmado_em": "2026-12-27T12:00:00Z"}'), 'pago: Pagamento confirmado. Pizza Boa já recebeu seu pedido e responde em instantes.', 'pago antes do aceite');
 select is(texto('{"status": "coletado", "entregador_nome": "Beto Lima"}'), 'saiu: Saiu para entrega! Beto está indo até você com o pedido N.', 'saiu, com a loja levando');
 select is(texto('{"retirada": true, "pronto": true}'), 'pronto: Seu pedido N está pronto. Pode buscar em Pizza Boa.', 'pronto');
 select is(texto('{"status": "entregue"}'), 'entregue: Pedido N entregue. Bom apetite!', 'entregue');

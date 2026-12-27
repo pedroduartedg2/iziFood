@@ -30,6 +30,7 @@ export function Acompanhar() {
   );
   const [erro, setErro] = useState("");
   const [cancelando, setCancelando] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
 
   const atualizar = useCallback(async () => {
     try {
@@ -98,9 +99,10 @@ export function Acompanhar() {
   const { texto } = mensagem(pedido);
   const { nomes, feitas } = etapas(pedido);
   const pagando = faltaPagar(pedido) && pedido.pix;
-  const dadosDoPix = pagando && {
-    pix: pagando, centavos: pedido.total_centavos, referencia: `PEDIDO${pedido.numero}`,
-    informado: pedido.pix_informado, aoInformar: () => agir("informar_pix"),
+  const chave = !pedido.a_pagar && pagando && pagando.chave;
+  const naChave = pagando && chave && {
+    pix: { ...pagando, chave }, centavos: pedido.total_centavos, referencia: `PEDIDO${pedido.numero}`,
+    informado: pedido.pix_informado, aoInformar: async () => void (await agir("informar_pix")),
   };
   const novo = pedido.status === "recebido" && !pedido.pronto;
   const chega = previsao(pedido);
@@ -121,10 +123,19 @@ export function Acompanhar() {
     try {
       await chamar(funcao, { p_token: token });
       await atualizar();
+      return true;
     } catch (e) {
       await atualizar();
       setErro((e as Error).message);
+      return false;
     }
+  }
+
+  /** Ainda não pagou: desfaz este e volta para a sacola, com tudo como estava. */
+  async function voltarParaSacola() {
+    if (!await agir("cancelar_meu_pedido")) return;
+    if (pedido!.cupom && pedido!.loja_slug) gravarPremio(pedido!.loja_slug, pedido!.cupom);
+    repetir();
   }
 
   return (
@@ -136,7 +147,7 @@ export function Acompanhar() {
       </header>
       <main className="acompanhar">
         {erro && <p className="faixa" role="status">{erro}</p>}
-        {!encerrado && <AvisosDoPedido token={token} />}
+        {!encerrado && !pedido.a_pagar && <AvisosDoPedido token={token} />}
         <section className="cartao largo">
           <div aria-live="polite">
             <h1>{titulo}</h1>
@@ -156,9 +167,15 @@ export function Acompanhar() {
           {pedido.agendado_para && !encerrado && (
             <p className="marcado"><Clock aria-hidden /> Para {marcado(pedido.agendado_para)}</p>
           )}
-          {dadosDoPix && (pagando.automatico
-            ? <PagarPixAutomatico key={dadosDoPix.centavos} alvo={{ token }} centavos={dadosDoPix.centavos} manual={<PagarPix {...dadosDoPix} />} aoPagar={atualizar} />
-            : <PagarPix {...dadosDoPix} />)}
+          {pagando && (pagando.automatico
+            ? <PagarPixAutomatico key={`${pedido.total_centavos}-${tentativa}`} alvo={{ token }} centavos={pedido.total_centavos} aoPagar={atualizar}
+                manual={naChave ? <PagarPix {...naChave} /> : (
+                  <>
+                    <p className="erro" role="alert">O código Pix não abriu.</p>
+                    <button className="botao principal" onClick={() => setTentativa((t) => t + 1)}>Tentar de novo</button>
+                  </>
+                )} />
+            : naChave && <PagarPix {...naChave} />)}
           {pedido.cartao && <PagarCartao key={pedido.total_centavos} token={token} pedido={pedido} cartao={pedido.cartao} aoMudar={atualizar} />}
           {!interrompido && !(pagando && !pedido.pix_informado) && !pedido.cartao && (
             <ol className="etapas">
@@ -205,17 +222,18 @@ export function Acompanhar() {
             {encerrado && pedido.loja_slug && (
               <button className={outraLoja ? "botao secundario" : "botao principal"} onClick={repetir}>Pedir de novo</button>
             )}
-            {pedido.zap && (
+            {pedido.a_pagar && !encerrado && <BotaoAcao classe="texto" acao={voltarParaSacola}>Mudar o pedido ou o pagamento</BotaoAcao>}
+            {pedido.zap && !pedido.a_pagar && (
               <a className="botao secundario" target="_blank" rel="noreferrer"
                 href={linkWhatsApp(pedido.zap.numero, `${novo ? resumoDoPedido(pedido) : `Olá! É sobre o pedido nº ${pedido.numero} do iziFood.`}\n\nQuero receber os avisos por aqui, código ${pedido.zap.codigo}`)}>
                 <MessageCircle /> Receber avisos no WhatsApp
               </a>
             )}
-            <a className={pedido.zap || novo ? "botao texto" : "botao secundario"} target="_blank" rel="noreferrer"
+            {!pedido.a_pagar && <a className={pedido.zap || novo ? "botao texto" : "botao secundario"} target="_blank" rel="noreferrer"
               href={linkWhatsApp(pedido.loja_telefone, novo && !pedido.zap ? resumoDoPedido(pedido) : `Olá! É sobre o pedido nº ${pedido.numero} do iziFood.`)}>
               <MessageCircle /> {novo && !pedido.zap ? "Enviar resumo no WhatsApp" : "Falar com a loja"}
-            </a>
-            {pedido.loja_slug && <Link className="botao texto" to={`/${pedido.loja_slug}`}>Voltar para a loja</Link>}
+            </a>}
+            {pedido.loja_slug && !(pedido.a_pagar && !encerrado) && <Link className="botao texto" to={`/${pedido.loja_slug}`}>Voltar para a loja</Link>}
           </div>
         </section>
 
@@ -250,7 +268,7 @@ export function Acompanhar() {
       </main>
       {cancelando && podeDesistir && (
         <Janela espacada titulo="Cancelar este pedido?" aoFechar={() => setCancelando(false)}>
-          <p>{pedido.loja_nome} é avisada na hora. Para pedir de novo, você começa outro pedido.</p>
+          <p>{pedido.a_pagar ? "Nada foi cobrado." : `${pedido.loja_nome} é avisada na hora.${pedido.reservado ? " O valor reservado no cartão é liberado pelo seu banco em alguns dias." : pedido.pix_automatico ? " O Pix volta sozinho." : ""}`} Para pedir de novo, você começa outro pedido.</p>
           <div className="acoes">
             <button className="botao principal" onClick={() => setCancelando(false)}>Continuar com o pedido</button>
             <BotaoAcao classe="texto" acao={() => agir("cancelar_meu_pedido").then(() => setCancelando(false))}>Cancelar pedido</BotaoAcao>

@@ -100,7 +100,7 @@ export function cardapioAtual(tipo: string): Cardapio | null {
     nome: String(perfil.nome), cidade: String(perfil.cidade), uf: String(perfil.uf), endereco: loja.retirada ? String(perfil.endereco) : null,
     descricao: loja.descricao, categoria: loja.categoria, logo: loja.logo, cor: loja.cor, taxa_centavos: loja.taxa_centavos,
     minimo_centavos: loja.minimo_centavos, bairros: loja.bairros, cidades: loja.cidades, horarios: loja.horarios, retirada: loja.retirada,
-    entrega_propria: loja.entrega_propria, aceita_pix: loja.chave_pix !== null, meio_secoes: loja.meio_secoes, meio_preco: loja.meio_preco,
+    entrega_propria: loja.entrega_propria, aceita_pix: loja.chave_pix !== null, pix_automatico: loja.chave_pix !== null && Boolean(estado.mercadoPago), meio_secoes: loja.meio_secoes, meio_preco: loja.meio_preco,
     fidelidade: loja.fidelidade_pedidos ? { pedidos: loja.fidelidade_pedidos, porcento: loja.fidelidade_porcento! } : null,
     aberta: loja.aberta && !pausada, pausada, abre: pausada ? `hoje às ${quando(loja.pausada_ate!).slice(-5)}` : null,
     produtos, destaques,

@@ -181,6 +181,8 @@ export interface Pedido {
   devolvido_em: string | null;
   contestado_em: string | null;
   acertado_em: string | null;
+  /** O cartão foi aprovado, e a cobrança sai quando a loja aceita. */
+  reservado: boolean;
   /** O mesmo do cliente, para quem ainda não pode ver os dados dele. */
   total_centavos: number | null;
   /** O iziFood cancelou sozinho: a loja não respondeu ou a pessoa não pagou. */
@@ -411,6 +413,8 @@ export interface Cardapio extends Omit<Loja, "id" | "pausada_ate" | "chave_pix" 
   aceita_pix: boolean;
   /** Cartão de crédito no app. */
   aceita_credito: boolean;
+  /** O Pix se confirma sozinho: paga ao fechar o pedido. Sem isso, paga depois que a loja aceita. */
+  pix_automatico: boolean;
   tem_cupom: boolean;
   /** Só vem quando a loja aceita retirada. */
   endereco: string | null;
@@ -467,8 +471,14 @@ export interface Acompanhamento extends Pick<Pedido, "previsao_minutos" | "previ
   troco_centavos: number | null;
   pix_informado: boolean;
   pix_confirmado: boolean;
+  /** O pedido só vai para a loja depois do pagamento. */
+  a_pagar: boolean;
+  /** O valor está seguro no cartão, e só é cobrado se a loja aceitar. */
+  reservado: boolean;
+  /** Pagou, ou vai pagar, antes de a loja responder. */
+  pagou_antes: boolean;
   /** Só vem quando é hora de pagar. */
-  pix: { chave: string; nome: string; cidade: string; automatico: boolean } | null;
+  pix: { chave: string | null; nome: string; cidade: string; automatico: boolean } | null;
   /** Idem, para o cartão no app. chave null: a loja desligou, e a pessoa paga de outro jeito. */
   cartao: { chave: string | null; tem_pix: boolean } | null;
   /** Pago pelo Mercado Pago: se o pedido for cancelado, o valor volta sozinho. */

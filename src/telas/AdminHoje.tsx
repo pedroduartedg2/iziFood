@@ -27,6 +27,8 @@ interface Achado extends Quem {
   origem: string;
   pagamento: Pagamento;
   pago_no_app: boolean;
+  /** A pessoa fechou o pedido e ainda não pagou: a loja não viu. */
+  a_pagar: boolean;
   valor_centavos: number;
   taxa_centavos: number;
   motivo: Motivo | null;
@@ -125,7 +127,7 @@ export function Hoje() {
             {achado.entregador_nome && <div><dt>Entregador</dt><dd>{achado.entregador_nome}</dd></div>}
             <div><dt>Feito em</dt><dd>{quando(achado.criado_em)}</dd></div>
             {achado.confirmado_em && <div><dt>Aceito em</dt><dd>{quando(achado.confirmado_em)}</dd></div>}
-            <div><dt>Pagamento</dt><dd>{PAGAMENTO[achado.pagamento]}{(achado.pagamento === "pix" || achado.pagamento === "credito") && (achado.pago_no_app ? ", pago" : ", não pago")}</dd></div>
+            <div><dt>Pagamento</dt><dd>{PAGAMENTO[achado.pagamento]}{(achado.pagamento === "pix" || achado.pagamento === "credito") && (achado.pago_no_app ? ", pago" : achado.a_pagar ? ", não pago. O pedido não foi para a loja" : ", não pago")}</dd></div>
             <div><dt>Valor</dt><dd>{reais(achado.valor_centavos)}</dd></div>
           </dl>
           {(achado.fim_automatico || achado.motivo) && (

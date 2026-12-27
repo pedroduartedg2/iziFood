@@ -419,13 +419,15 @@ export function Painel(props: {
     const atrasar = p.previsto_para && !(p.retirada && p.pronto) && (
       <button className="botao secundario" onClick={() => setMexendo({ em: "atrasar", id: p.id })}>Avisar que vai demorar</button>
     );
+    const volta = (x: Pedido) => x.reservado ? "O cartão do cliente não é cobrado."
+      : x.pix_automatico ? `${x.pagamento === "credito" ? "O valor" : "O Pix"} de ${valor} volta sozinho para quem pagou.` : "";
     if (!p.confirmado_em) {
       return {
         agora: <Aceitar pedido={p} ultimo={ultimoTempo(p.retirada)} executar={executar} />,
         mais: (
           <div className="lado-a-lado junto">
             {faltou}
-            {cancelar("Recusar pedido", `Recusar o pedido nº ${p.numero}?`, "O cliente é avisado na hora.")}
+            {cancelar("Recusar pedido", `Recusar o pedido nº ${p.numero}?`, volta(p) || "O cliente é avisado na hora.")}
           </div>
         ),
       };
@@ -441,7 +443,7 @@ export function Painel(props: {
     const cancelamento = <>{atrasar}{faltou}{cancelar(
       "Cancelar pedido",
       `Cancelar o pedido nº ${p.numero}?`,
-      p.pix_automatico ? `${p.pagamento === "credito" ? "O valor" : "O Pix"} de ${valor} volta sozinho para quem pagou.`
+      p.pix_automatico ? volta(p)
         : balcao ? (p.pago_em ? `Lembre de devolver ${valor}.` : "Ele sai da lista e não conta nas vendas.")
         : p.pix_confirmado_em
         ? `Lembre de devolver ${p.pagamento === "credito" ? "o valor" : "o Pix"} de ${valor} para ${p.cliente?.nome}.`

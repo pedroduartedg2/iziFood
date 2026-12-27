@@ -26,12 +26,12 @@ export function JanelaMercadoPago(props: { loja: Loja; conta: ContaMp | null; ao
   if (cartao) {
     return (
       <Janela espacada titulo="Cartão de crédito no app" aoFechar={props.aoFechar}>
-        <p>O cliente paga à vista, no app, depois que você aceita o pedido. Antes de ligar, saiba:</p>
+        <p>O cliente coloca o cartão ao fechar o pedido, e a cobrança, à vista, só sai quando você aceita. Antes de ligar, saiba:</p>
         <ul className="lista-simples">
           <li><b>Tem taxa.</b> Quem cobra é o Mercado Pago, em cada venda, e no cartão ela costuma ser maior que no Pix. A taxa e o prazo para receber estão no app deles.</li>
           <li><b>O cliente pode contestar a compra no banco.</b> O valor fica preso até a decisão, e você pode ter que devolver. Guarde a prova da entrega.</li>
           <li><b>O banco pode pedir uma confirmação ao cliente.</b> Isso ajuda a proteger você de cartão roubado.</li>
-          <li>Se você cancelar um pedido pago, o valor volta para o cartão do cliente.</li>
+          <li>Se você recusar, nada é cobrado. Se cancelar depois de aceitar, o valor volta para o cartão do cliente.</li>
           <li>A sua maquininha continua valendo na entrega.</li>
         </ul>
         {erro && <p className="erro" role="alert">{erro}</p>}
@@ -47,7 +47,7 @@ export function JanelaMercadoPago(props: { loja: Loja; conta: ContaMp | null; ao
       {conta ? (
         <>
           <p><b>Ligado na conta nº {conta.conta} do Mercado Pago</b></p>
-          <p>O pedido é confirmado sozinho quando o Pix cai. Se você cancelar um pedido pago, o valor volta para o cliente.</p>
+          <p>O pedido pelo app já chega pago. Se você recusar ou cancelar, o valor volta para o cliente.</p>
           <p><b>Cartão de crédito no app: {conta.credito ? "ligado" : "desligado"}</b></p>
           {conta.credito
             ? <BotaoAcao classe="secundario" acao={() => ligarCartao(false)}>Desligar o cartão</BotaoAcao>
@@ -55,13 +55,13 @@ export function JanelaMercadoPago(props: { loja: Loja; conta: ContaMp | null; ao
         </>
       ) : (
         <>
-          <p>Ligue sua conta do Mercado Pago e pare de conferir o banco. Quando o Pix cai, o pedido é confirmado sozinho.</p>
+          <p>Ligue sua conta do Mercado Pago e pare de conferir o banco. O cliente paga ao fechar o pedido, e ele já chega pago para você.</p>
           <ul className="lista-simples">
             <li>O dinheiro cai direto na sua conta do Mercado Pago.</li>
             <li>Depois de ligar, você escolhe se também aceita cartão de crédito no app.</li>
             <li>O Mercado Pago cobra uma taxa por Pix recebido. Confira o valor no app deles.</li>
             <li>Sua conta lá precisa ter uma chave Pix cadastrada.</li>
-            <li>Se você cancelar um pedido pago, o valor volta sozinho para o cliente.</li>
+            <li>Se você recusar, cancelar ou não responder, o valor volta sozinho para o cliente. Ele sai do seu saldo no Mercado Pago.</li>
           </ul>
         </>
       )}

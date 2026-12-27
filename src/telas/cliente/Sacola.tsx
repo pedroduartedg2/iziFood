@@ -186,6 +186,7 @@ export function Sacola(props: {
         p_retirada: retirada,
         p_cupom: cupom?.codigo ?? null,
         p_agendado: marcar ? `${dia}T${hora}` : null,
+        p_paga_antes: true,
       });
     } catch (falha) {
       setErro((falha as Error).message);
@@ -265,8 +266,11 @@ export function Sacola(props: {
   const nomes: Record<Pagar, string> = {
     pix: "Pix", credito: "Cartão no app", cartao: retirada ? "Cartão na loja" : "Cartão na entrega", dinheiro: "Dinheiro",
   };
-  const quandoPaga = pagamento === "pix" ? "Você paga quando a loja aceitar o pedido."
-    : pagamento === "credito" ? "Crédito, à vista. Você coloca o cartão quando a loja aceitar o pedido." : "";
+  // Pix automático e cartão: o pedido só vai para a loja depois do pagamento.
+  const pagaAgora = total > 0 && (pagamento === "credito" || (pagamento === "pix" && loja.pix_automatico));
+  const quandoPaga = pagamento === "credito" ? "Crédito, à vista. O valor fica reservado e só é cobrado se a loja aceitar."
+    : pagamento !== "pix" ? ""
+    : pagaAgora ? "Você paga agora, e o pedido vai para a loja. Se ela não aceitar, o Pix volta sozinho." : "Você paga quando a loja aceitar o pedido.";
   const contas = (
     <dl className="contas">
       <div><dt>Subtotal</dt><dd>{reais(subtotal)}</dd></div>
@@ -338,7 +342,7 @@ export function Sacola(props: {
         <ConferirPedido {...revisao} loja={loja} itens={itens} preco={preco} cidade={atual?.cidade} contas={contas} total={total}
           quando={marcar ? marcado(`${dia}T${hora}`) : !retirada && loja.tempo ? `Costuma chegar em ${loja.tempo.de} a ${loja.tempo.ate} minutos` : null}
           pagamento={{ nome: nomes[pagamento], detalhe: pagamento !== "dinheiro" ? quandoPaga : revisao.troco ? `Troco para ${reais(revisao.troco)}` : "Sem troco" }}
-          erro={erro} ocupado={ocupado} bloqueado={naoPode}
+          erro={erro} ocupado={ocupado} bloqueado={naoPode} pagaAgora={pagaAgora && !loja.demonstracao}
           aoTrocarPara={escolher}
           aoTrocar={() => { setRevisao(null); if (escolhido) setTrocando(true); }}
           aoConfirmar={() => void enviar(revisao)}

@@ -62,7 +62,7 @@ export function Termos() {
           <ul>
             <li>Não precisa criar conta. Se quiser, com ela seus pedidos e seus endereços aparecem em qualquer aparelho. Informe nome, celular e endereço corretos, para o pedido chegar. Se a loja aceitar retirada, você pode buscar no balcão, sem taxa.</li>
             <li>O pedido vale depois que a loja aceita. Até lá, você pode cancelar pelo app. Se ela não responder em 15 minutos, ou até 15 minutos antes da hora marcada, ele é cancelado sozinho.</li>
-            <li>Quando a loja usa o pagamento automático, você tem 30 minutos para pagar depois do aceite. Sem o pagamento, o pedido é cancelado sozinho.</li>
+            <li>Quando a loja usa o pagamento automático, você paga ao fechar o pedido, e ele só vai para a loja depois disso. Sem o pagamento em 20 minutos, ele é cancelado sozinho.</li>
             <li>Na entrega feita por um entregador, diga o código de 4 números que aparece no seu pedido. Só diga quando o pedido estiver na sua mão.</li>
             <li>Uma loja pode deixar de aceitar seus pedidos pelo app, por exemplo depois de pedidos falsos ou não pagos.</li>
             <li>Depois que a loja aceita, combine o cancelamento direto com ela. O telefone está na página do pedido.</li>
@@ -79,8 +79,8 @@ export function Termos() {
         ["Pagamento do pedido", (
           <ul>
             <li>Você paga direto à loja: por Pix, com cartão de crédito no app, se ela aceitar, ou na entrega com cartão ou dinheiro. O dinheiro não passa pelo iziFood.</li>
-            <li>No Pix, a loja confere o pagamento antes de seguir com o pedido. Se ela ligou o Mercado Pago, a confirmação é automática. Confira o nome de quem recebe antes de pagar.</li>
-            <li>No cartão pelo app, a cobrança é à vista e sai depois que a loja aceita. Quem processa é o Mercado Pago, e o seu banco pode pedir uma confirmação.</li>
+            <li>No Pix, a loja confere o pagamento antes de seguir com o pedido. Se ela ligou o Mercado Pago, você paga ao fechar o pedido e a confirmação é automática. Se a loja recusar ou não responder, a devolução é pedida na hora. Confira o nome de quem recebe antes de pagar.</li>
+            <li>No cartão pelo app, o valor fica reservado quando você fecha o pedido, e a cobrança, à vista, só sai quando a loja aceita. Se ela recusar ou não responder, nada é cobrado, e o seu banco libera o valor reservado no prazo dele. Quem processa é o Mercado Pago, e o seu banco pode pedir uma confirmação.</li>
             <li>Se um pedido já pago for cancelado, ou se você tirar um item que faltou, quem devolve o valor é a loja. Com o Mercado Pago, a devolução é pedida na hora, e o app avisa se ela não der certo. No cartão, o valor pode aparecer só na próxima fatura.</li>
             <li>Com uma conta, você pode guardar o cartão para a próxima compra na mesma loja. O código de segurança é pedido sempre. Para apagar, abra Perfil, Meus cartões.</li>
           </ul>

@@ -113,7 +113,7 @@ function novoPedido(e: EstadoDemo, dados: Partial<Omit<PedidoGuardado, "cliente"
   const perfil = e.tabelas.perfis![0] as unknown as Perfil;
   const criado = dados.criado_em ?? agora();
   const pedido: PedidoGuardado = {
-    id: crypto.randomUUID(), origem: "catalogo", pago_em: null, confirmado_em: null, pix_informado_em: null, pix_confirmado_em: null, pix_automatico: false,
+    id: crypto.randomUUID(), origem: "catalogo", pago_em: null, confirmado_em: null, pix_informado_em: null, pix_confirmado_em: null, pix_automatico: false, reservado: false,
     numero: ++e.numero, status: "recebido", pronto: false, so_fixos: false, retirada: false, entrega_propria: false, empresa_id: LOJA,
     loja_nome: perfil.nome, loja_telefone: perfil.telefone, loja_endereco: perfil.endereco ?? "", destino_bairro: "", agendado_para: null, lembrado_em: null,
     taxa_centavos: 0, pagamento: "pix", entregador_id: null, entregador_nome: null, entregador_telefone: null, entregador_veiculo: null, entregador_placa: null,
@@ -153,7 +153,7 @@ function avisar(e: EstadoDemo, pedido: Pick<Pedido, "id">, tipo: string, titulo:
   avisos.push(aviso as unknown as Linha);
 }
 const avisarNovo = (e: EstadoDemo, p: Pedido) => avisar(e, p, "novo_pedido", `Novo pedido: ${reais(p.cliente!.valor_centavos)}`,
-  `Pedido nº ${p.numero}: ${p.cliente!.nome}, ${p.retirada ? "vai buscar no balcão" : p.destino_bairro}.`, p.criado_em);
+  `Pedido nº ${p.numero}: ${p.cliente!.nome}, ${p.retirada ? "vai buscar no balcão" : p.destino_bairro}.${p.pix_confirmado_em ? " Já está pago." : ""}`, p.criado_em);
 
 function comecar(): EstadoDemo {
   const e = novoEstado();
@@ -420,7 +420,7 @@ const FUNCOES: Record<string, (e: EstadoDemo, p: Parametros) => unknown> = {
     const x = achar(e, p);
     x.confirmado_em ??= agora();
     x.previsao_minutos = Number(p.p_minutos) || null;
-    if (x.pagamento === "pix") marcarPassos(e, x.id, [[6, "pagar"]]);
+    if (x.pagamento === "pix" && !x.pix_confirmado_em) marcarPassos(e, x.id, [[6, "pagar"]]);
     else prometer(x);
   },
   cancelar_pedido: (e, p) => {
@@ -623,6 +623,7 @@ function comEstado<T>(acao: (e: EstadoDemo) => T): T {
     } catch { /* o cardápio mudou depois do pedido: vale o texto */ }
     avisarNovo(e, novoPedido(e, {
       id: p.id, criado_em: p.quando, retirada: p.retirada, destino_bairro: p.retirada ? "Retirada" : p.bairro, taxa_centavos: p.taxa, pagamento: p.pagamento, linhas,
+      ...(p.pagamento === "pix" && e.mercadoPago && { pix_informado_em: p.quando, pix_confirmado_em: p.quando, pix_automatico: true }),
       cliente: {
         nome: p.nome, telefone: p.telefone, endereco: p.endereco && [p.endereco, p.bairro].filter(Boolean).join(", "), complemento: p.complemento, itens: p.texto,
         valor_centavos: p.total, troco_centavos: p.troco,

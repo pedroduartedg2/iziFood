@@ -81,6 +81,7 @@ export function PagarCartao({ token, pedido, cartao, aoMudar }: {
       <p className="valor">{reais(pedido.total_centavos)}</p>
       {podeDigitar ? (
         <>
+          {pedido.a_pagar && <p>O valor fica reservado no cartão e só é cobrado se a loja aceitar.</p>}
           {recado && <p className="erro" role="alert">{recado}</p>}
           {!guardados && <p className="esperando" role="status">Abrindo o pagamento...</p>}
           {guardados && guardados.length > 0 && (

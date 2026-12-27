@@ -27,6 +27,8 @@ export function ConferirPedido(props: {
   erro: string;
   ocupado: boolean;
   bloqueado: boolean;
+  /** Falta pagar para o pedido ir para a loja. */
+  pagaAgora: boolean;
   aoTrocarPara: (e: Endereco) => void;
   aoTrocar: () => void;
   aoConfirmar: () => void;
@@ -98,7 +100,7 @@ export function ConferirPedido(props: {
       {props.erro && <p className="erro" role="alert">{props.erro}</p>}
       <div className="acoes">
         <button type="button" className="botao principal" disabled={ocupado || props.bloqueado} onClick={props.aoConfirmar}>
-          {ocupado ? "Enviando..." : "Fazer pedido"} {!ocupado && <b>{reais(props.total)}</b>}
+          {ocupado ? "Enviando..." : props.pagaAgora ? "Ir para o pagamento" : "Fazer pedido"} {!ocupado && <b>{reais(props.total)}</b>}
         </button>
         <button type="button" className="botao texto" disabled={ocupado} onClick={props.aoFechar}>Voltar e mudar</button>
         <Aceite ao="Ao pedir" />

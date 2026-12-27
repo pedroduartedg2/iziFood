@@ -56,10 +56,11 @@ const Cobranca = ({ pedido }: { pedido: Pedido }) => {
 
 function situacaoNoApp(p: Pedido, automatico: boolean) {
   if (p.pagamento === "credito") {
+    if (p.reservado) return p.status === "cancelado" ? "Cartão no app, não cobrado" : p.confirmado_em ? "Cartão aprovado, cobrando agora" : "Cartão aprovado. A cobrança sai quando você aceitar";
     if (p.pix_confirmado_em) return "Pago com cartão no app";
     return p.confirmado_em ? "Esperando a pessoa pagar com cartão no app" : "Vai pagar com cartão no app quando você aceitar";
   }
-  if (p.pix_confirmado_em) return "Pix recebido";
+  if (p.pix_confirmado_em) return p.confirmado_em ? "Pix recebido" : "Já pagou com Pix";
   if (!p.confirmado_em) return "Vai pagar com Pix quando você aceitar";
   if (automatico && !p.pix_informado_em) return "Esperando o Pix. O iziFood confirma sozinho quando cair";
   return p.pix_informado_em ? "O cliente avisou que pagou" : "O cliente já recebeu o código para pagar";

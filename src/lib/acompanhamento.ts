@@ -1,14 +1,14 @@
 import { marcado, quando, reais } from "./formato";
 import { type Acompanhamento, MOTIVOS } from "./tipos";
 
-/** Pix ou cartão no app: a loja aceitou, e falta a pessoa pagar. */
+/** Pix ou cartão no app: é hora de pagar, ao fechar o pedido ou depois que a loja aceita. */
 export const faltaPagar = (p: Acompanhamento) =>
-  (p.pagamento === "pix" || p.pagamento === "credito") && p.status === "recebido" && p.confirmado && !p.pix_confirmado;
+  (p.pagamento === "pix" || p.pagamento === "credito") && p.status === "recebido" && (p.confirmado || p.a_pagar) && !p.pix_confirmado;
 
 /** Como a pessoa paga, em uma frase. */
 export const comoPaga = (p: Acompanhamento) =>
   (p.pagamento === "pix" ? (p.pix_confirmado ? "Pago com Pix" : "Pagamento com Pix")
-    : p.pagamento === "credito" ? (p.pix_confirmado ? "Pago com cartão no app" : "Pagamento com cartão no app")
+    : p.pagamento === "credito" ? (p.reservado ? (p.status === "cancelado" ? "Cartão no app, não cobrado" : "Cartão no app, aprovado") : p.pix_confirmado ? "Pago com cartão no app" : "Pagamento com cartão no app")
     : `Pagar na ${p.retirada ? "loja" : "entrega"} com ${p.pagamento === "dinheiro" ? "dinheiro" : "cartão"}`)
   + (p.troco_centavos ? `, troco para ${reais(p.troco_centavos)}` : "");
 
@@ -48,6 +48,13 @@ function momento(p: Acompanhamento): { titulo: string; texto: string } {
   const entregador = p.entregador_nome || (p.entrega_propria ? p.loja_nome : "O entregador");
   const cartao = p.pagamento === "credito";
   const ate = p.ate && quando(p.ate);
+  const liberado = "Nada foi cobrado. O valor reservado no cartão é liberado pelo seu banco em alguns dias.";
+  if (p.a_pagar && faltaPagar(p)) {
+    const prazo = ate ? ` Pague até ${ate}.` : "";
+    return cartao
+      ? { titulo: "Falta colocar o cartão", texto: `${p.loja_nome} recebe seu pedido assim que o cartão for aprovado.${prazo}` }
+      : { titulo: "Falta pagar o Pix", texto: `${p.loja_nome} recebe seu pedido assim que o Pix cair.${prazo}` };
+  }
   if (faltaPagar(p)) {
     const demora = p.previsao_minutos ? ` ${p.retirada ? "Fica pronto" : "Chega"} em até ${p.previsao_minutos} minutos depois de pago.` : "";
     const prazo = `${demora}${ate ? ` Pague até ${ate}, senão o pedido é cancelado.` : ""}`;
@@ -65,7 +72,7 @@ function momento(p: Acompanhamento): { titulo: string; texto: string } {
       return p.confirmado
         ? { titulo: "Pedido em preparo", texto: `${p.loja_nome} está preparando.` }
         : { titulo: "Esperando a loja", texto: ate
-          ? `${p.loja_nome} tem até ${ate} para responder. Se não responder, o pedido é cancelado e nada é cobrado.`
+          ? `${p.loja_nome} tem até ${ate} para responder. Se não responder, o pedido é cancelado e ${p.pix_confirmado && !p.reservado ? "o Pix volta sozinho" : "nada é cobrado"}.`
           : `${p.loja_nome} vai responder em instantes.` };
     case "buscando":
       return { titulo: "Pedido pronto", texto: "A loja já está chamando um entregador." };
@@ -82,11 +89,12 @@ function momento(p: Acompanhamento): { titulo: string; texto: string } {
       return { titulo: "Não conseguimos entregar", texto: "Fale com a loja para resolver." };
     case "cancelado":
       if (p.fim_automatico === "sem_resposta") {
-        return { titulo: "A loja não respondeu", texto: `${p.loja_nome} não respondeu a tempo, e o pedido foi cancelado. Nada foi cobrado.` };
+        return { titulo: "A loja não respondeu", texto: `${p.loja_nome} não respondeu a tempo, e o pedido foi cancelado. ${p.reservado ? liberado : p.pix_automatico ? "O Pix volta sozinho para a sua conta." : "Nada foi cobrado."}` };
       }
       if (p.fim_automatico === "sem_pagamento" && !p.pix_automatico) {
         return { titulo: "Faltou pagar", texto: "O tempo para pagar acabou, e o pedido foi cancelado. Se ainda quiser, é só pedir de novo." };
       }
+      if (p.reservado) return { titulo: "Pedido cancelado", texto: liberado };
       if (p.pix_automatico) {
         return { titulo: "Pedido cancelado", texto: cartao
           ? "O valor volta sozinho para o seu cartão. O banco pode levar até duas faturas para mostrar."
@@ -105,18 +113,21 @@ function momento(p: Acompanhamento): { titulo: string; texto: string } {
 export function etapas(p: Acompanhamento) {
   const pix = p.pagamento === "pix" || p.pagamento === "credito";
   const pago = p.pagamento === "credito" ? "Cartão aprovado" : "Pix recebido";
+  // Quem paga antes vê o pagamento primeiro, e o pedido só depois vai para a loja.
+  const comeco = pix && p.pagou_antes ? [pago, "Pedido enviado", "Loja aceitou"] : ["Pedido enviado", "Loja aceitou", ...(pix ? [pago] : [])];
+  const enviado = pix && p.pagou_antes ? 2 : 1;
   if (p.retirada) {
-    const nomes = ["Pedido enviado", "Loja aceitou", ...(pix ? [pago] : []), "Pronto para buscar", "Retirado"];
-    const feitas = p.status === "entregue" ? nomes.length : p.pronto ? nomes.length - 1 : !p.confirmado ? 1 : p.pix_confirmado ? 3 : 2;
+    const nomes = [...comeco, "Pronto para buscar", "Retirado"];
+    const feitas = p.status === "entregue" ? nomes.length : p.pronto ? nomes.length - 1 : !p.confirmado ? enviado : p.pix_confirmado ? 3 : 2;
     return { nomes, feitas };
   }
-  const nomes = ["Pedido enviado", "Loja aceitou", ...(pix ? [pago] : []), ...(p.entrega_propria ? [] : ["Entregador a caminho da loja"]), "Saiu para entrega", "Entregue"];
+  const nomes = [...comeco, ...(p.entrega_propria ? [] : ["Entregador a caminho da loja"]), "Saiu para entrega", "Entregue"];
   const antes = pix ? 1 : 0;
   const feitas =
     p.status === "entregue" ? nomes.length
     : p.status === "coletado" ? nomes.length - 1
     : p.status === "aceito" || p.status === "na_loja" ? 3 + antes
-    : !p.confirmado ? 1
+    : !p.confirmado ? enviado
     : pix && p.pix_confirmado ? 3 : 2;
   return { nomes, feitas };
 }

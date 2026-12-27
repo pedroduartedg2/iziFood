@@ -1,4 +1,4 @@
-// Tudo que fala com o Mercado Pago passa por aqui. As regras e o estado ficam no banco (migrations pix_automatico, fatura_automatica, cartao_no_app e cartao_guardado).
+// Tudo que fala com o Mercado Pago passa por aqui. As regras e o estado ficam no banco (migrations pix_automatico, fatura_automatica, cartao_no_app, cartao_guardado e pagar_ao_fechar).
 // GET com ?code: a loja voltou da autorização. POST com x-signature: aviso do Mercado Pago.
 // POST com x-segredo: o banco. Outros POST: o app, com { acao }.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -54,6 +54,10 @@ interface Cobranca {
   fechar: boolean;
   /** O pedido foi cancelado: o que caiu volta para quem pagou. */
   devolver: boolean;
+  /** A loja ainda não viu o pedido: o cartão só reserva o valor. */
+  reservar: boolean;
+  /** A loja aceitou, e o valor reservado já pode ser cobrado. */
+  capturar: boolean;
   /** Quanto já voltou, porque a loja tirou algum item. */
   devolvido: number;
   /** Cartão de crédito. O resto é Pix. */
@@ -168,8 +172,12 @@ function situacaoDa(o: Ordem): string | null {
   return o.status === "action_required" ? "esperando" : null;
 }
 
+/** O banco aprovou e segurou o valor. Falta cobrar ou liberar, em até 5 dias. */
+const soReservada = (o: Ordem) => o.status === "action_required" && o.status_detail === "waiting_capture";
+
 /** No cartão, o banco pode aprovar na hora, recusar, pedir uma confirmação da pessoa ou deixar em análise. */
 function situacaoDoCartao(o: Ordem): string | null {
+  if (soReservada(o)) return "reservada";
   if (["failed", "expired"].includes(o.status) || /expired/.test(o.status_detail)) return "recusada";
   if (["processing", "in_review", "created"].includes(o.status)) return "esperando";
   return situacaoDa(o);
@@ -258,7 +266,7 @@ async function criarNoCartao(id: string, cartao: Cartao) {
     corpo: {
       type: "online",
       processing_mode: "automatic",
-      capture_mode: "automatic_async",
+      capture_mode: c.reservar ? "manual" : "automatic_async",
       external_reference: c.id,
       description: `Pedido ${c.numero}`,
       total_amount: valor,
@@ -370,6 +378,7 @@ async function acertar(id: string) {
   const conta = await contaDa(c);
   if (!conta) {
     // Sem acesso não dá para perguntar. Encerra só o que já não muda mais.
+    if (c.situacao === "reservada") return void (await rpc("mp_resultado", { p_id: id, p_situacao: "cancelada" })); // o banco libera sozinho
     if (c.situacao === "paga") {
       const parte = await rpc<Parte>("mp_reservar_parte", { p_id: id });
       if (parte) await rpc("mp_parte_feita", { p_id: id, p_ate: parte.ate, p_ok: false });
@@ -397,7 +406,19 @@ async function acertar(id: string) {
     if (!(c.fatura && c.vencida && erro instanceof Recusado)) throw erro;
     return void (await rpc("mp_resultado", { p_id: id, p_situacao: "vencida" }));
   }
-  if (ordem.status === "action_required" && (c.fechar || c.vencida)) {
+  let semCobrar = false;
+  if (soReservada(ordem) && c.capturar) {
+    try {
+      ordem = await comoConta<Ordem>(c, conta, `${caminho}/capture`, { chave: `${c.id}-cobrar` });
+    } catch (erro) {
+      console.error("cobrar a reserva", c.id, erro);
+      if (!(erro instanceof Recusado)) throw erro; // a rotina de 5 em 5 minutos tenta de novo
+      // Não vai ser cobrada: libera, e a loja recebe de outro jeito.
+      ordem = await comoConta<Ordem>(c, conta, caminho);
+      semCobrar = soReservada(ordem);
+    }
+  }
+  if (ordem.status === "action_required" && (c.fechar || c.vencida || semCobrar)) {
     try {
       ordem = await comoConta<Ordem>(c, conta, `${caminho}/cancel`, { chave: `${c.id}-cancelar` });
     } catch {
@@ -409,6 +430,8 @@ async function acertar(id: string) {
   }
   const situacao = await registrar(c, ordem);
   if (situacao !== "paga") return;
+  // Entre reservar e cobrar, o pedido pode ter mudado.
+  if (c.capturar) Object.assign(c, await rpc<Cobranca>("mp_cobranca", { p_id: id }));
   const pagamento = ordem.transactions?.payments?.[0]?.id;
   const voltou = jaVoltou(ordem);
   // A loja tirou um item depois de pago. A chave leva o total que sobra: repetir não devolve duas vezes.
@@ -628,7 +651,10 @@ async function pedidoDoApp(req: Request) {
     r = await pedir(); // se o código venceu, esta chamada já pede um novo
   }
   if (r.data?.criar) {
-    if (!(await criar(r.data.id!))) return responder(200, { situacao: "manual" });
+    if (!(await criar(r.data.id!))) {
+      const foiParaLoja = await rpc<boolean>("mp_sem_codigo", { p_id: r.data.id! });
+      return responder(200, { situacao: foiParaLoja ? "fechada" : "manual" });
+    }
     r = await pedir();
   }
   return r.recusa ?? responder(200, { situacao: r.data!.situacao, codigo: r.data!.codigo });
