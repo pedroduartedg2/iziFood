@@ -84,7 +84,7 @@ function quemFoiChamado({ so_fixos }: Pedido, { fixos, todos }: Online, semApp: 
 export const esperaDesde = (p: Pedido) => (p.agendado_para && p.lembrado_em) || p.criado_em;
 
 /** Quanto a pessoa já esperou, em cores: a loja acha o atrasado sem ler. */
-function Espera({ pedido: p }: { pedido: Pedido }) {
+export function Espera({ pedido: p }: { pedido: Pedido }) {
   const minutos = minutosDesde(esperaDesde(p));
   // Um pedido novo tem 15 minutos para ser respondido. Depois vale a hora prometida ou, sem ela, o tempo comum de uma entrega.
   const prometido = p.previsto_para && !(p.retirada && p.pronto) ? minutos + Math.ceil((Date.parse(p.previsto_para) - Date.now()) / 60_000) : null;
@@ -103,8 +103,10 @@ export function CartaoLoja(props: {
   mais: ReactNode;
   /** O botão que encerra a entrega só ganha destaque depois que a pessoa abriu a rota. */
   children: (naRua: boolean) => ReactNode;
+  /** Na lista: o cartão já vem com tudo à vista, e fechar volta para a linha. */
+  aoRecolher?: () => void;
 }) {
-  const { pedido: p, online, children } = props;
+  const { pedido: p, online, children, aoRecolher } = props;
   const { cliente } = p;
   const novo = !p.confirmado_em;
   // Na hora de levar, a pessoa precisa ver tudo.
@@ -113,7 +115,7 @@ export function CartaoLoja(props: {
   const [tocou, setTocou] = useState<boolean>();
   const id = useId();
   if (!cliente) return null;
-  const aberto = inteiro || Boolean(tocou);
+  const aberto = inteiro || Boolean(aoRecolher ?? tocou);
   const noApp = (p.pagamento === "pix" || p.pagamento === "credito") && p.origem !== "balcao";
   const { texto, cobrar } = noApp
     ? { texto: situacaoNoApp(p, props.pixAutomatico), cobrar: Boolean(p.pix_informado_em && !p.pix_confirmado_em) }
@@ -139,7 +141,7 @@ export function CartaoLoja(props: {
       {inteiro ? (
         <p className={cobrar ? "cobranca cobrar" : "cobranca"}>{texto}</p>
       ) : (
-        <button className="abrir" aria-expanded={aberto} aria-controls={id} onClick={() => setTocou(!aberto)}>
+        <button className="abrir" aria-expanded={aberto} aria-controls={id} onClick={aoRecolher ?? (() => setTocou(!aberto))}>
           <span>
             <b>{cliente.nome}</b>{p.origem !== "balcao" && `, ${onde}`}
             <small className={cobrar ? "cobranca cobrar" : "cobranca"}>{texto}</small>
@@ -165,6 +167,7 @@ export function CartaoLoja(props: {
         </div>
       )}
       {p.entrega_propria && p.status !== "coletado" && <p className="observacao">Entrega feita pela loja.</p>}
+      {p.levado_por && p.status === "coletado" && <p className="observacao">Com {p.levado_por}.</p>}
       {p.entregador_nome && (
         <div className="pessoa entregador">
           <div>
@@ -185,6 +188,7 @@ export function CartaoLoja(props: {
         {inteiro && <Rota endereco={cliente.endereco ?? p.destino_bairro} principal={!naRua} aoAbrir={() => setNaRua(true)} />}
         {children(naRua)}
         {aberto && props.mais}
+        {inteiro && aoRecolher && <button className="botao texto" onClick={aoRecolher}>Fechar</button>}
       </div>
       <Selo feito={props.feito} />
     </article>
@@ -267,7 +271,7 @@ export function LinhaHistorico({ pedido: p, papel, aoAbrir }: { pedido: Pedido; 
         <b>{empresa ? (p.cliente?.nome ?? p.destino_bairro) : `${p.loja_nome} → ${p.destino_bairro}`}</b>
         <small>
           nº {p.numero}, {quando(p.atualizado_em)}
-          {empresa && (p.origem === "balcao" ? ", balcão" : p.retirada ? ", retirada" : p.entrega_propria ? ", entrega da loja" : p.entregador_nome && `, com ${p.entregador_nome}`)}
+          {empresa && (p.origem === "balcao" ? ", balcão" : p.retirada ? ", retirada" : p.entrega_propria ? (p.levado_por ? `, com ${p.levado_por}` : ", entrega da loja") : p.entregador_nome && `, com ${p.entregador_nome}`)}
           {p.devolver_centavos && !p.acertado_em && ", falta acertar o dinheiro"}
           {empresa && p.cliente?.nota && <>. Nota <span className="nota"><Star aria-hidden /> {p.cliente.nota}<span className="so-leitor"> de 5</span></span></>}
         </small>

@@ -180,6 +180,11 @@ export const gravarFechouInstalar = () => gravar("fechou-instalar", Date.now());
 export const lerNoBalcao = () => ler("no-balcao", false);
 export const gravarNoBalcao = (sim: boolean) => gravar("no-balcao", sim);
 
+/** Como este aparelho mostra os pedidos da loja. */
+export type Vista = "quadro" | "lista" | "saidas";
+export const lerVista = () => ler<Vista>("vista-pedidos", "quadro");
+export const gravarVista = (vista: Vista) => gravar("vista-pedidos", vista);
+
 /** O navegador só pergunta da localização sozinho uma vez. Depois, só no botão. */
 export const jaPediuLocal = () => ler("pediu-local", false);
 export const lembrarQuePediu = () => gravar("pediu-local", true);

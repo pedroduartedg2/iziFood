@@ -12,7 +12,7 @@ import { Ir } from "../componentes/Ir";
 import { type Feito, Movimento } from "../componentes/Movimento";
 import { SeletorUnidade } from "../componentes/SeletorUnidade";
 import { PAINEL_DEMO } from "../lib/apps";
-import { gravarImpressao, gravarNoBalcao, lerImpressao, lerNoBalcao } from "../lib/aparelho";
+import { gravarImpressao, gravarNoBalcao, gravarVista, lerImpressao, lerNoBalcao, lerVista, type Vista } from "../lib/aparelho";
 import { mostrarNaTela } from "../lib/destino";
 import { ehHoje, minutosDesde, quando, reais } from "../lib/formato";
 import { registrarAparelho, situacaoNotificacao, tocar, useSom } from "../lib/notificacoes";
@@ -39,6 +39,7 @@ import { Planilha } from "./Planilha";
 import { JanelaPlano } from "./Plano";
 import { Relatorio } from "./Relatorio";
 import { Avaliacoes, Ganhos, Vendas } from "./Vendas";
+import { Lista, Saidas, TrocarVista } from "./VerPedidos";
 
 type Etapa = "novos" | "preparo" | "prontos";
 type Aba = "pedidos" | "balcao" | "catalogo" | "historico" | "perfil";
@@ -50,6 +51,9 @@ interface Confirmacao {
   perigo?: boolean;
   acao: () => Promise<unknown>;
 }
+
+/** Mexem em vários pedidos e devolvem os que ficaram de fora. */
+const EM_GRUPO = ["dar_baixa", "sair_em_grupo", "chamar_em_grupo"];
 
 const espera = (ms: number) => new Promise<void>((pronto) => setTimeout(pronto, ms));
 
@@ -66,6 +70,8 @@ function oQueFoiFeito(funcao: string, parametros: Record<string, unknown>, p?: P
     case "preparar_agora": return { titulo: "Foi para o preparo" };
     case "marcar_pronto": return { titulo: "Pedido pronto", texto: "Agora é só entregar no balcão" };
     case "chamar_entregador": return { titulo: "Chamando entregador", texto: "Você recebe um aviso quando alguém aceitar" };
+    case "chamar_em_grupo": return { titulo: "Chamando entregador" };
+    case "sair_em_grupo":
     case "sair_para_entrega": return { titulo: "Saiu para entrega" };
     case "trocar_entregador": return { titulo: "Chamando outra pessoa", texto: "Quem ia levar já foi avisado" };
     case "encerrar_entrega": return parametros.p_entregue ? entregue : semEntrega;
@@ -99,7 +105,9 @@ export function Painel(props: {
   const [aba, setAba] = useState<Aba>(() => (lerNoBalcao() ? "balcao" : "pedidos"));
   const [emVendas, setEmVendas] = useState<"resumo" | "campanhas">("resumo");
   const [recebendo, setRecebendo] = useState<Pedido | null>(null);
-  const [baixando, setBaixando] = useState(false);
+  /** A lista vazia abre a escolha. Com pedidos, abre já na conferência. */
+  const [baixando, setBaixando] = useState<string[] | null>(null);
+  const [vista, setVista] = useState(lerVista);
   const [entregando, setEntregando] = useState<Pedido | null>(null);
   const [revendo, setRevendo] = useState<Pedido | null>(null);
   /** A janela aberta sobre um pedido: recusar, tirar item ou avisar atraso. */
@@ -184,7 +192,7 @@ export function Painel(props: {
       setRecado(null);
       const recusa = await chamar<unknown>(funcao, parametros);
       if (funcao === "avancar_entrega" && typeof recusa === "string") return recusa; // o código não bateu
-      if (funcao === "dar_baixa") ficaram = recusa as string[];
+      if (EM_GRUPO.includes(funcao)) ficaram = recusa as string[];
     } catch (e) {
       setEntregando(null);
       setMexendo(null);
@@ -194,10 +202,14 @@ export function Painel(props: {
     // A pessoa vê o que fez em cima do cartão, e só então ele vai para o lugar novo.
     const ids = ((parametros.p_ids as string[] | undefined) ?? [String(parametros.p_id)]).filter((id) => !ficaram.includes(id));
     if (funcao === "dar_baixa") {
-      setBaixando(false);
+      setBaixando(null);
+    }
+    if (EM_GRUPO.includes(funcao)) {
       const numeros = (pedidos ?? []).filter((p) => ficaram.includes(p.id)).map((p) => `nº ${p.numero}`).join(", ");
       mostrar({
-        titulo: ids.length === 1 ? "1 pedido encerrado" : ids.length ? `${ids.length} pedidos encerrados` : "Nenhum pedido foi encerrado",
+        titulo: funcao === "dar_baixa" ? (ids.length === 1 ? "1 pedido encerrado" : ids.length ? `${ids.length} pedidos encerrados` : "Nenhum pedido foi encerrado")
+          : funcao === "sair_em_grupo" ? `${ids.length === 1 ? "1 pedido saiu" : `${ids.length} pedidos saíram`}${parametros.p_quem ? ` com ${String(parametros.p_quem)}` : ""}`
+          : `Chamando entregador para ${ids.length === 1 ? "1 pedido" : `${ids.length} pedidos`}`,
         ...(ficaram.length ? { corpo: `Ficou de fora: ${numeros}. Já tinha mudado em outro aparelho.`, erro: !ids.length } : {}),
       });
     }
@@ -227,13 +239,15 @@ export function Painel(props: {
     setEntregando(null);
     setRevendo(null);
     setMexendo(null);
-    setBaixando(false);
+    setBaixando(null);
     setPausando(false);
     setEtapa(null);
     setEditandoDocumentos(false);
     setPlanoAberto(false);
     if (id) void marcarLidos(id);
     if (pedido_id) {
+      // Nas saídas só aparece quem vai para a rua.
+      setVista((v) => (v === "saidas" ? "quadro" : v));
       void atualizar();
       const { data: p, error } = await supabase.from("pedidos").select("status, devolver_centavos, acertado_em").eq("id", pedido_id).maybeSingle();
       if (!p && !error) {
@@ -616,18 +630,39 @@ export function Painel(props: {
       ["prontos", "Prontos e a caminho", itens.filter((p) => !novo(p) && saindo(p))],
     ] as const);
     const escolhida = itens.length > 5 && grupos.some(([qual, , grupo]) => qual === etapa && grupo.length) ? etapa : null;
+    const trocar = (nova: Vista) => {
+      setVista(nova);
+      gravarVista(nova);
+    };
+    const vistas = <TrocarVista vista={vista} mudar={trocar} />;
+    if (vista === "saidas") {
+      const nomes = [...new Set((pedidos ?? []).flatMap((p) => p.levado_por ?? []))].slice(0, 6);
+      return (
+        <>
+          {vistas}
+          <Saidas pedidos={itens} nomes={nomes} temFixos={fixos.length > 0} semApp={Boolean(catalogo.loja?.entrega_propria)} aoVerQuadro={() => trocar("quadro")}
+            sair={(p_ids, p_quem) => executar("sair_em_grupo", { p_ids, p_quem: p_quem.trim() || null })}
+            chamar={(p_ids, p_so_fixos) => executar("chamar_em_grupo", { p_ids, p_so_fixos })} darBaixa={setBaixando} />
+        </>
+      );
+    }
     return (
       <>
+        {vistas}
         {itens.length > 5 && (
-          <div className="filtros so-celular" role="group" aria-label="Ver uma etapa">
+          <div className={vista === "lista" ? "filtros" : "filtros so-celular"} role="group" aria-label="Ver uma etapa">
             <button aria-pressed={!escolhida} onClick={() => setEtapa(null)}>Todos {itens.length}</button>
             {grupos.map(([qual, nome, grupo]) => grupo.length > 0 && (
               <button key={qual} aria-pressed={escolhida === qual} onClick={() => setEtapa(qual)}>{qual === "prontos" ? "Prontos" : nome} {grupo.length}</button>
             ))}
           </div>
         )}
+        {vista === "lista" ? (
+          <Lista pedidos={escolhida ? grupos.find(([qual]) => qual === escolhida)![2] : itens} feitos={feitos} acao={(p) => acoesLoja(p, false).agora}
+            cartao={cartaoLoja} darBaixa={setBaixando} />
+        ) : <>
         {baixaveis.length > 1 && (
-          <button className="botao secundario pequeno dar-baixa" onClick={() => setBaixando(true)}><CheckCheck aria-hidden /> Dar baixa em vários</button>
+          <button className="botao secundario pequeno dar-baixa" onClick={() => setBaixando([])}><CheckCheck aria-hidden /> Dar baixa em vários</button>
         )}
         <div className="quadro" data-etapa={escolhida ?? undefined}>
           {grupos.map(([qual, nome, grupo]) => (
@@ -637,18 +672,20 @@ export function Painel(props: {
             </section>
           ))}
         </div>
+        </>}
       </>
     );
   }
 
+  const cartaoLoja = (p: Pedido, aoRecolher?: () => void) => (
+    <CartaoLoja key={p.id} pedido={p} online={online} semApp={Boolean(catalogo.loja?.entrega_propria)} foto={fotos[p.id]} feito={feitos[p.id]} aoRecolher={aoRecolher}
+      pixAutomatico={Boolean(contaMp)} aoImprimir={() => imprimir(p)} mais={acoesLoja(p, false).mais}>{(naRua) => acoesLoja(p, naRua).agora}</CartaoLoja>
+  );
   const cartoes = (itens: Pedido[]) => (
     <div className="cartoes">
       {itens.map((p) => {
         if (!empresa) return <CartaoEntregador key={p.id} pedido={p} feito={feitos[p.id]}>{(naRua) => acoesEntregador(p, naRua)}</CartaoEntregador>;
-        return (
-          <CartaoLoja key={p.id} pedido={p} online={online} semApp={Boolean(catalogo.loja?.entrega_propria)} foto={fotos[p.id]} feito={feitos[p.id]}
-            pixAutomatico={Boolean(contaMp)} aoImprimir={() => imprimir(p)} mais={acoesLoja(p, false).mais}>{(naRua) => acoesLoja(p, naRua).agora}</CartaoLoja>
-        );
+        return cartaoLoja(p);
       })}
     </div>
   );
@@ -1059,7 +1096,7 @@ export function Painel(props: {
       )}
 
       {baixando && (
-        <BaixaEmVarios pedidos={baixaveis} fora={ativos.length - baixaveis.length} aoFechar={() => setBaixando(false)}
+        <BaixaEmVarios pedidos={baixaveis} inicio={baixando} fora={ativos.length - baixaveis.length} aoFechar={() => setBaixando(null)}
           darBaixa={(p_ids, p_pagamento) => executar("dar_baixa", { p_ids, p_pagamento })} />
       )}
 

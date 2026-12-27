@@ -578,6 +578,18 @@ const FUNCOES: Record<string, (e: EstadoDemo, p: Parametros) => unknown> = {
     if (x.origem === "balcao") Object.assign(x, { pago_em: x.pago_em ?? agora(), pagamento: p.p_pagamento ?? x.pagamento });
     encerrar(e, x, "entregue");
   },
+  sair_em_grupo: (e, p) => {
+    for (const id of p.p_ids as string[]) {
+      const x = achar(e, { p_id: id });
+      e.passos = e.passos.filter((passo) => passo.pedido !== x.id);
+      Object.assign(x, { status: "coletado", pronto: true, entrega_propria: true, levado_por: String(p.p_quem ?? "").trim() || null, atualizado_em: agora() });
+    }
+    return [];
+  },
+  chamar_em_grupo: (e, p) => {
+    for (const id of p.p_ids as string[]) chamarEntregador(e, achar(e, { p_id: id }));
+    return [];
+  },
   dar_baixa: (e, p) => {
     for (const id of p.p_ids as string[]) {
       const x = achar(e, { p_id: id });

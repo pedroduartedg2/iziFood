@@ -75,7 +75,8 @@ export class Movimento extends Component<{ area: RefObject<HTMLElement | null>; 
         };
         this.andando.set(e, animacao);
       }
-      if (velho.estado !== estado && !e.querySelector(".acao-feita")) acender(e);
+      // Sem estado dos dois lados, só trocou o jeito de ver.
+      if (velho.estado && estado && velho.estado !== estado && !e.querySelector(".acao-feita")) acender(e);
     }
 
     const sumiram = [...antes].filter(([id, { e }]) => !depois.has(id) && !e.isConnected);

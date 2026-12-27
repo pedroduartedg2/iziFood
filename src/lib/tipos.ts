@@ -156,6 +156,8 @@ export interface Pedido {
   retirada: boolean;
   /** A própria loja leva, ou disse ao criar que vai levar. */
   entrega_propria: boolean;
+  /** Quem da loja levou, quando ela disse. */
+  levado_por?: string | null;
   empresa_id: string;
   loja_nome: string;
   loja_telefone: string;

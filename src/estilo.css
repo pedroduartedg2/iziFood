@@ -415,7 +415,7 @@ main > *, .cartoes > *, .capa > div, .caixa { animation: surgir .32s var(--calma
 .acao-feita b { font-size: 1.15rem; }
 .acao-feita.saindo { opacity: 0; animation: descobrir .22s .28s backwards; }
 .acao-feita.saindo *, .fantasma .acao-feita, .fantasma .acao-feita * { animation: none; }
-.cartao.fantasma { position: absolute; margin: 0; overflow: hidden; pointer-events: none; animation: none; }
+.fantasma { position: absolute; z-index: 0; list-style: none; margin: 0; overflow: hidden; pointer-events: none; animation: none; }
 .quadro h2 span, .topo nav em { animation: contar .4s var(--calma); }
 .topo nav .recebeu { color: var(--marca); }
 .topo nav .recebeu svg { animation: receber .7s var(--calma); }
@@ -481,6 +481,68 @@ section.cartao.largo { max-width: none; }
 .varios .nomes { display: flex; flex-wrap: wrap; gap: 6px; max-height: 32vh; overflow-y: auto; overscroll-behavior: contain; }
 .varios .nomes li { padding: 6px 12px; border-radius: 999px; background: var(--lilas); font-size: .9rem; overflow-wrap: anywhere; }
 .dar-baixa { justify-self: start; }
+
+/* ---------- pedidos em lista e por saída ---------- */
+.vistas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 16px; background: var(--lilas); }
+.vistas button { display: flex; align-items: center; justify-content: center; gap: clamp(5px, 2vw, 8px); min-width: 0; min-height: 44px; padding: 0 4px; border-radius: 12px; color: var(--cinza); font-weight: 600; transition: background .15s, color .15s; }
+.vistas svg { width: 19px; }
+.vistas [aria-pressed="true"] { background: #fff; color: var(--marca-escura); box-shadow: 0 2px 8px rgb(78 8 128 / .14); }
+.com-barra { padding-bottom: 84px; }
+.barra-sacola.barra-pedidos > div { display: flex; align-items: center; gap: 8px; max-width: 720px; }
+.barra-pedidos span { flex: 1; }
+.barra-sacola.barra-pedidos b { margin: 0; }
+.barra-sacola.barra-pedidos .botao { width: auto; }
+
+.lista-pedidos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.fila { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 0 10px; align-items: start; padding: 10px 12px; border-radius: 16px; background: color-mix(in srgb, var(--lilas) 60%, #fff); }
+.fila.nova { background: #fff; box-shadow: inset 0 0 0 2px var(--marca); }
+.fila.marcada { background: var(--lilas); box-shadow: inset 0 0 0 2px var(--marca); }
+.marcar-fila { display: grid; place-items: center; align-self: stretch; margin: -10px 0 -10px -12px; padding-left: 12px; cursor: pointer; }
+.fila:not(:has(input[type="checkbox"])) { grid-template-columns: minmax(0, 1fr); }
+.fila:not(:has(input[type="checkbox"])) .marcar-fila { display: none; }
+.ver-fila { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 20px; gap: 6px 10px; align-items: center; text-align: left; line-height: 1.3; }
+.ver-fila > span, .o-que > span { min-width: 0; overflow-wrap: anywhere; }
+.ver-fila b, .ver-fila small { display: block; }
+.ver-fila .espera { display: block; min-width: 58px; font-size: .95rem; }
+.ver-fila > svg { width: 20px; color: var(--cinza); }
+.ver-fila .o-que { grid-area: 2 / 1 / 3 / -1; display: grid; }
+.o-que small { display: inline; }
+.itens-fila { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.quanto { text-align: right; font-variant-numeric: tabular-nums; }
+.fila > .acoes { grid-column: 1 / -1; margin-top: 8px; }
+.fila > .acoes:empty { display: none; }
+.fila > .acoes > .botao.texto { display: none; }
+.fila > .acao-feita { grid-auto-flow: column; align-items: center; gap: 10px; padding: 8px 16px; }
+.fila > .acao-feita svg { width: 32px; height: 32px; margin: 0; padding: 7px; }
+.fila > .acao-feita span { display: none; }
+
+.esperando-resposta { display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: 2px 8px; width: 100%; min-height: 52px; margin-bottom: 14px; padding: 12px 16px; border-radius: 16px; background: var(--limao); color: var(--sobre-limao); text-align: left; }
+.esperando-resposta em { margin-left: auto; font-style: normal; font-weight: 700; text-decoration: underline; }
+.saidas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.saidas > section { display: grid; gap: 12px; padding: 14px; border-radius: 22px; background: var(--lilas); min-width: 0; }
+.saidas h2 { display: flex; justify-content: space-between; padding: 0 4px; font-size: 1.05rem; }
+.saidas h2 span { color: var(--cinza); font-variant-numeric: tabular-nums; }
+.saidas .nada { padding: 20px; border-radius: 16px; background: #fff; color: var(--cinza); text-align: center; }
+.viagem { display: grid; gap: 10px; padding: 14px; border-radius: 18px; background: #fff; }
+.viagem h3 { margin: 0; font-size: 1.15rem; }
+.viagem .titulo-acao .botao { margin: -8px -8px -8px 0; }
+.viagem ul { display: grid; gap: 6px; }
+.viagem li > :is(label, div) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; min-height: 56px; padding: 8px 12px; border-radius: 14px; background: color-mix(in srgb, var(--lilas) 55%, #fff); line-height: 1.3; }
+.viagem li > label { grid-template-columns: auto minmax(0, 1fr) auto; cursor: pointer; }
+/* A espera fica embaixo do valor: no celular sobra espaço para o nome e a rua. */
+.viagem li input { grid-area: 1 / 1 / 3 / 2; }
+.viagem li span:not(.espera, .quanto) { grid-row: 1 / 3; grid-column: -3; }
+.viagem li .quanto { grid-area: 1 / -2; }
+.viagem li .espera { grid-area: 2 / -2; justify-self: end; }
+.viagem label:has(:checked) { background: var(--lilas); box-shadow: inset 0 0 0 2px var(--marca); }
+.viagem li span { min-width: 0; overflow-wrap: anywhere; }
+.viagem li b, .viagem li small { display: block; }
+.viagem li .espera { min-width: 0; padding: 2px 7px; border-radius: 8px; font-size: .82rem; }
+.viagem .chamando { padding: 4px 12px 0; color: var(--marca); font-weight: 600; }
+.trazer { display: grid; gap: 8px; margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--marca-escura); color: #fff; }
+.trazer > div, p.trazer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.trazer small { display: block; color: #e3cdf5; }
+.trazer :is(dd, b) { margin: 0; font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .baixa { display: grid; gap: 6px; }
 .baixa h3, .varios h3 { margin: 0; }
 .baixa .botao.texto { margin-right: -8px; }
@@ -577,6 +639,8 @@ a.linha { text-decoration: none; align-items: center; }
 .tl-mais { display: flex; align-items: center; margin-left: auto; font-size: .88rem; font-weight: 600; color: var(--marca); }
 .tl-mais svg { width: 18px; }
 @media (max-width: 480px) {
+  /* Um botão comprido não alarga a página toda. */
+  .painel > main { grid-template-columns: minmax(0, 1fr); }
   .tl-dados { position: relative; gap: 2px 10px; min-height: 44px; padding-right: 30px; font-size: .93rem; }
   .tl-mais { position: absolute; right: 8px; top: calc(50% - 10px); }
   /* Fica só a seta, para tudo caber numa linha. O texto continua para o leitor de tela. */
@@ -1201,6 +1265,16 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
   .comando .chave { padding: 9px 14px; }
   .comando .botao { min-height: 50px; }
   .comando .titulo-acao .botao { grid-area: 1 / 3; }
+  .vistas { justify-self: start; min-width: 380px; }
+  .saidas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .fila, .fila:not(:has(input[type="checkbox"])) { grid-template-columns: 26px minmax(0, 1fr) 256px; align-items: center; }
+  .fila:not(:has(input[type="checkbox"])) .marcar-fila { display: grid; }
+  .ver-fila { grid-template-columns: 74px minmax(0, 1fr) minmax(0, 1.5fr) 96px 20px; gap: 14px; }
+  .ver-fila .o-que { grid-area: auto; }
+  .itens-fila { display: block; white-space: nowrap; text-overflow: ellipsis; }
+  .fila > .acoes { grid-column: 3; margin: 0; }
+  .fila > .acoes .botao { min-height: 46px; padding-inline: 10px; font-size: .9rem; line-height: 1.2; }
+  .fila .tempo { min-height: 46px; padding-left: 10px; }
   .quadro { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
   .quadro > section:not(:has(article)) { display: grid; }
   .quadro > section { padding: 12px; border-radius: 20px; background: var(--lilas); }

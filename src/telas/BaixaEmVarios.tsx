@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { BotaoAcao, Janela } from "../componentes/Base";
 import { Escolha } from "../componentes/Campos";
-import { esperaDesde } from "../componentes/CartaoPedido";
+import { esperaDesde, trocoALevar } from "../componentes/CartaoPedido";
 import { duracao, minutosDesde, reais } from "../lib/formato";
 import { faltaPagar, paraDepois, type Pedido } from "../lib/tipos";
 import { FORMAS } from "./Balcao";
@@ -11,11 +11,11 @@ export const daParaBaixar = (p: Pedido) =>
   Boolean(p.confirmado_em) && ["recebido", "buscando", "coletado"].includes(p.status) && !paraDepois(p) && (p.origem === "balcao" || !faltaPagar(p));
 
 const emAberto = (p: Pedido) => p.origem === "balcao" && !p.pago_em;
-const quantos = (n: number) => (n === 1 ? "1 pedido" : `${n} pedidos`);
-const valor = (p: Pedido) => p.cliente?.valor_centavos ?? 0;
-const somar = (lista: Pedido[]) => lista.reduce((soma, p) => soma + valor(p), 0);
+export const quantos = (n: number) => (n === 1 ? "1 pedido" : `${n} pedidos`);
+export const valor = (p: Pedido) => p.cliente?.valor_centavos ?? 0;
+export const somar = (lista: Pedido[]) => lista.reduce((soma, p) => soma + valor(p), 0);
 
-function comoPagou(p: Pedido) {
+export function comoPagou(p: Pedido) {
   if (emAberto(p)) return "Falta receber";
   if (p.origem !== "balcao" && (p.pagamento === "dinheiro" || p.pagamento === "cartao")) return p.pagamento === "dinheiro" ? "Dinheiro" : "Cartão";
   return "Já pago";
@@ -26,11 +26,13 @@ export function BaixaEmVarios(props: {
   pedidos: Pedido[];
   /** Os que estão na tela de pedidos e não dá para encerrar por aqui. */
   fora: number;
+  /** Já escolhidos em outra tela: começa pela conferência. */
+  inicio?: string[];
   aoFechar: () => void;
   darBaixa: (ids: string[], pagamento: string | null) => Promise<unknown>;
 }) {
-  const [marcados, setMarcados] = useState<string[]>([]);
-  const [conferindo, setConferindo] = useState(false);
+  const [marcados, setMarcados] = useState<string[]>(props.inicio ?? []);
+  const [conferindo, setConferindo] = useState(Boolean(props.inicio?.length));
   const [forma, setForma] = useState<(typeof FORMAS)[number][0] | "">("");
   const [erro, setErro] = useState("");
   const escolhidos = props.pedidos.filter((p) => marcados.includes(p.id));
@@ -40,6 +42,9 @@ export function BaixaEmVarios(props: {
     ["Em preparo", (p: Pedido) => p.status !== "coletado" && !p.retirada],
   ] as const).map(([nome, cabe]) => [nome, props.pedidos.filter(cabe)] as const).filter(([, lista]) => lista.length);
   const marcar = (ids: string[], sim: boolean) => setMarcados((atuais) => [...atuais.filter((id) => !ids.includes(id)), ...(sim ? ids : [])]);
+
+  // Com o entregador do app, o troco entra no acerto dele.
+  const troco = escolhidos.reduce((soma, p) => soma + (p.status === "coletado" && !p.entregador_id ? trocoALevar(p) : 0), 0);
 
   if (conferindo && escolhidos.length) {
     const comEntregador = escolhidos.filter((p) => p.entregador_id);
@@ -62,6 +67,7 @@ export function BaixaEmVarios(props: {
               {contas.map(([nome, lista]) => <div key={nome}><dt>{nome}<small>{quantos(lista.length)}</small></dt><dd>{reais(somar(lista))}</dd></div>)}
               <div className="total"><dt>Total</dt><dd>{reais(somar(escolhidos))}</dd></div>
             </dl>
+            {troco > 0 && <small>Mais {reais(troco)} do troco que saiu da loja.</small>}
           </div>
           {abertos.length > 0 && (
             <>
@@ -104,7 +110,7 @@ export function BaixaEmVarios(props: {
                     <span>
                       <b>{p.cliente?.nome}</b>
                       <small>nº {p.numero}, {p.origem === "balcao" ? "balcão" : p.retirada ? "vai buscar" : p.destino_bairro}, há {duracao(Math.max(1, minutosDesde(esperaDesde(p))))}</small>
-                      {p.entregador_nome && <small>Com {p.entregador_nome}</small>}
+                      {(p.entregador_nome ?? p.levado_por) && <small>Com {p.entregador_nome ?? p.levado_por}</small>}
                     </span>
                     <span><b>{reais(valor(p))}</b><small>{comoPagou(p)}</small></span>
                   </label>
