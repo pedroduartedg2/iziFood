@@ -656,7 +656,7 @@ export function Painel(props: {
         </ol>
         {proximo?.acao
           ? <BotaoAcao classe="principal" acao={async () => void (await proximo.acao())}>{proximo.botao}</BotaoAcao>
-          : <p className="observacao">Estamos conferindo seu cadastro. Você recebe um aviso assim que for aprovado.</p>}
+          : <p className="observacao">Estamos conferindo seu cadastro. Você recebe um aviso e um e-mail assim que for aprovado.</p>}
         {perfil.situacao === "aprovado" && !catalogo.loja?.entrega_propria && (
           <button className="botao texto" onClick={() => setCriando(true)}>Só quero chamar um entregador</button>
         )}
@@ -750,7 +750,7 @@ export function Painel(props: {
           {cartoes(minhas)}
           {acerto}
           <Vazio titulo="Cadastro em análise">
-            Estamos conferindo seus dados. Assim que for aprovado, você recebe um aviso e já pode fazer entregas.
+            Estamos conferindo seus dados. Assim que for aprovado, você recebe um aviso e um e-mail e já pode fazer entregas.
           </Vazio>
         </>
       );

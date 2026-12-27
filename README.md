@@ -96,7 +96,7 @@ As regras ficam em `supabase/migrations`. O app nunca escreve direto em `pedidos
    npx supabase login
    npx supabase link
    npx supabase db push
-   npx supabase functions deploy enviar-push link-senha pix
+   npx supabase functions deploy enviar-push link-senha pix emails
    ```
 
 3. Coloque a URL e a chave pública do projeto em `src/projeto.ts`. Para usar outro projeto só no seu computador, copie `.env.example` para `.env.local`.
@@ -120,6 +120,10 @@ Cada um é instalado separado, com nome, ícone, login e avisos próprios. Na Ve
 O e-mail padrão do Supabase só chega para quem é da equipe do projeto. Para outras pessoas criarem conta, configure um SMTP próprio em Authentication ou, só para testar, desligue a confirmação de e-mail. Os textos dos e-mails ficam em `supabase/templates` e são colados à mão em Authentication > Emails.
 
 O botão do Google aparece quando o provedor e a confirmação de e-mail estão ligados no Supabase. Nos quatro endereços oficiais, o Google volta direto para o app, em `/entrar/google`, e por isso mostra o nosso domínio, não o do Supabase (`src/lib/google.ts`). Cada endereço precisa estar em Authorized redirect URIs, no Google Cloud, e o ID do cliente é o de `src/projeto.ts`. Em qualquer outro endereço, a volta passa pelo Supabase. Para testar em outro, use `VITE_GOOGLE_CLIENTE`.
+
+## E-mails
+
+Cadastro recebido, conta aprovada ou suspensa, faturas, mudança de preço, equipe e WhatsApp desconectado também chegam por e-mail. Pedido novo só vai por e-mail quando nenhum celular da loja está com os avisos ligados, no máximo um por hora. O banco guarda a fila (`privado.emails`) e a função `emails` envia pelo Resend, de `avisos@izifood.app`, a cada minuto. Precisa do segredo `RESEND_API_KEY` em Edge Functions > Secrets, com permissão só de envio. Sem ele, a fila espera por até 2 dias.
 
 ## Aprovar cadastros
 
