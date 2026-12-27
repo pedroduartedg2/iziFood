@@ -1,10 +1,15 @@
-import { Bike, ChevronDown, Columns3, List, Route, Store } from "lucide-react";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { ArrowDown, ArrowUp, Bike, Check, ChevronDown, Columns3, List, MapPinned, MessageCircle, Route, Store } from "lucide-react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { BotaoAcao, Janela } from "../componentes/Base";
-import { Espera, trocoALevar } from "../componentes/CartaoPedido";
+import { Espera, esperaDesde, trocoALevar } from "../componentes/CartaoPedido";
 import { type Feito, Selo } from "../componentes/Movimento";
 import type { Vista } from "../lib/aparelho";
-import { duracao, minutosDesde, reais } from "../lib/formato";
+import { enderecoDo, PAINEL_DEMO } from "../lib/apps";
+import { type Ponto, posicaoDoAparelho } from "../lib/cidades";
+import { duracao, linkParaMandar, minutosDesde, quando, reais } from "../lib/formato";
+import { temPrecisao } from "../lib/longe";
+import { linksDaRota, ordenar, type Parada as Lugar, sugerir } from "../lib/rota";
+import { chamar } from "../lib/supabase";
 import { simples } from "../lib/texto";
 import { faltaPagar, paraDepois, type Pedido, rotuloParaLoja } from "../lib/tipos";
 import { comoPagou, daParaBaixar, quantos, somar, valor } from "./BaixaEmVarios";
@@ -98,6 +103,26 @@ const nomeDoBairro = (lista: Pedido[]) => agrupar(lista, (p) => p.destino_bairro
 const paraSair = (p: Pedido) => Boolean(p.confirmado_em) && !p.retirada && !faltaPagar(p) && !paraDepois(p) && (p.status === "recebido" || p.status === "buscando");
 const naRua = (p: Pedido) => ["aceito", "na_loja", "coletado"].includes(p.status);
 
+/** Onde ficam a loja e cada entrega. certo: alguém já esteve lá. Os outros usam o meio do bairro. */
+interface Pontos {
+  loja: Ponto | null;
+  paradas: Record<string, { ponto: Ponto; certo: boolean }>;
+}
+
+function usePontos(ids: string[]) {
+  const [pontos, setPontos] = useState<Pontos | null>(null);
+  const [vez, setVez] = useState(0);
+  const chave = [...ids].sort().join();
+  useEffect(() => {
+    if (!chave) return;
+    let vale = true;
+    // Sem resposta, a saída continua funcionando como antes, por bairro.
+    chamar<Pontos>("pontos_da_rota", { p_ids: chave.split(",") }).then((p) => vale && setPontos(p), () => {});
+    return () => void (vale = false);
+  }, [chave, vez]);
+  return { pontos, reler: () => setVez((v) => v + 1) };
+}
+
 const Parada = ({ pedido: p, children }: { pedido: Pedido; children?: ReactNode }) => (
   <>
     {children}
@@ -119,6 +144,8 @@ export function Saidas(props: {
   sair: (ids: string[], quem: string) => Promise<unknown>;
   chamar: (ids: string[], soFixos: boolean) => Promise<unknown>;
   darBaixa: (ids: string[]) => void;
+  /** A loja, para quem pode marcar onde ela fica. */
+  empresa: string | null;
 }) {
   const [marcados, setMarcados] = useState<string[]>([]);
   const [escolhendo, setEscolhendo] = useState(false);
@@ -126,7 +153,11 @@ export function Saidas(props: {
   const sair = pedidos.filter(paraSair);
   const escolhidos = sair.filter((p) => marcados.includes(p.id));
   const bairros = agrupar(sair, (p) => simples(p.destino_bairro).trim()).sort((a, b) => b[1].length - a[1].length);
-  const saidas = agrupar(pedidos.filter(naRua), (p) => p.entregador_id ?? `loja ${simples(p.levado_por ?? "")}`);
+  const { pontos, reler } = usePontos(sair.map((p) => p.id));
+  const lugar = (p: Pedido): Lugar => ({ id: p.id, bairro: p.destino_bairro, espera: minutosDesde(esperaDesde(p)), ponto: pontos?.paradas[p.id]?.ponto });
+  // O que acabou de ser aceito ainda está na cozinha.
+  const juntos = escolhidos.length ? null : sugerir(pontos?.loja ?? null, sair.filter((p) => p.pronto || minutosDesde(esperaDesde(p)) > 9).map(lugar));
+  const saidas = agrupar(pedidos.filter(naRua), (p) => p.entregador_id ?? p.saida ?? `loja ${simples(p.levado_por ?? "")}`);
   const novos = pedidos.filter((p) => !p.confirmado_em).length;
   const outros = pedidos.length - novos - sair.length - pedidos.filter(naRua).length;
   const marcar = (ids: string[], sim: boolean) => setMarcados([...marcados.filter((id) => !ids.includes(id)), ...(sim ? ids : [])]);
@@ -142,6 +173,17 @@ export function Saidas(props: {
         <section aria-label="Para sair">
           <h2>Para sair <span>{sair.length}</span></h2>
           {!sair.length && <p className="nada">Nenhuma entrega esperando.</p>}
+          {props.empresa && pontos && !pontos.loja && <MarcarLoja empresa={props.empresa} aoMarcar={reler} />}
+          {juntos && (
+            <div className="viagem sugestao">
+              <div>
+                <h3>Dá para levar {juntos.ids.length === 2 ? "estes dois" : `estes ${juntos.ids.length}`} juntos</h3>
+                <small>Ficam no mesmo caminho. Uns {juntos.minutos} minutos, contando a volta.</small>
+              </div>
+              <p>{juntos.ids.map((id) => sair.find((p) => p.id === id)!).map((p) => `${p.cliente?.nome}, ${p.destino_bairro}`).join(" · ")}</p>
+              <button className="botao secundario" onClick={() => marcar(juntos.ids, true)}><Route aria-hidden /> Marcar {juntos.ids.length === 2 ? "os dois" : `os ${juntos.ids.length}`}</button>
+            </div>
+          )}
           {bairros.map(([chave, lista]) => {
             const ids = lista.map((p) => p.id);
             const todos = ids.every((id) => marcados.includes(id));
@@ -180,14 +222,42 @@ export function Saidas(props: {
         </Barra>
       )}
       {escolhendo && escolhidos.length > 0 && (
-        <QuemLeva {...props} escolhidos={escolhidos} aoFechar={() => setEscolhendo(false)} aoChamar={() => setMarcados([])} />
+        <QuemLeva {...props} escolhidos={escolhidos} sugerida={ordenar(pontos?.loja ?? null, escolhidos.map(lugar))} aoFechar={() => setEscolhendo(false)} aoChamar={() => setMarcados([])} />
       )}
     </div>
   );
 }
 
-function NaRua({ lista, darBaixa }: { lista: Pedido[]; darBaixa: (ids: string[]) => void }) {
+/** Uma vez só, com alguém dentro da loja. */
+function MarcarLoja({ empresa, aoMarcar }: { empresa: string; aoMarcar: () => void }) {
+  const [erro, setErro] = useState("");
+  return (
+    <div className="viagem sugestao">
+      <div>
+        <h3>Onde fica a loja?</h3>
+        <small>Com isso o app sugere a ordem das entregas e quais levar juntas. Toque quando estiver nela, pelo celular.</small>
+      </div>
+      {erro && <p className="erro" role="alert">{erro}</p>}
+      <BotaoAcao classe="secundario" acao={async () => {
+        setErro("");
+        try {
+          const aqui = await posicaoDoAparelho(true);
+          if (!temPrecisao(aqui)) return setErro("Este aparelho só deu um local aproximado. Tente pelo celular, com a localização precisa ligada.");
+          await chamar("marcar_loja", { p_empresa_id: empresa, p_ponto: aqui.ponto });
+          aoMarcar();
+        } catch (e) {
+          setErro(e instanceof Error ? e.message : "Não conseguimos achar sua localização. Confira se ela está liberada para este site.");
+        }
+      }}><MapPinned aria-hidden /> Estou na loja agora</BotaoAcao>
+    </div>
+  );
+}
+
+function NaRua({ lista: soltos, darBaixa }: { lista: Pedido[]; darBaixa: (ids: string[]) => void }) {
+  const lista = [...soltos].sort((a, b) => (a.parada ?? 0) - (b.parada ?? 0));
   const [primeiro] = lista as [Pedido];
+  const faltam = lista.filter((p) => !p.chegou_em);
+  const quem = primeiro.levado_por;
   const doApp = Boolean(primeiro.entregador_id);
   const saiu = lista.filter((p) => p.status === "coletado");
   const com = (forma: string) => lista.filter((p) => comoPagou(p) === forma);
@@ -200,7 +270,29 @@ function NaRua({ lista, darBaixa }: { lista: Pedido[]; darBaixa: (ids: string[])
         <h3>{primeiro.entregador_nome ?? primeiro.levado_por ?? "Entrega da loja"}</h3>
         <small>{quantos(lista.length)}, {!saiu.length ? "vindo buscar" : desde ? `saiu há ${duracao(desde)}` : "saiu agora"}</small>
       </div>
-      <ul>{lista.map((p) => <li key={p.id} id={`pedido-${p.id}`} data-cartao={p.id}><div><Parada pedido={p} /></div></li>)}</ul>
+      <ul>
+        {lista.map((p, i) => (
+          <li key={p.id} id={`pedido-${p.id}`} data-cartao={p.id}>
+            <div className={primeiro.saida ? "com-ordem" : undefined}>
+              <Parada pedido={p}>{primeiro.saida && <i className={p.chegou_em ? "numero feito" : "numero"}>{p.chegou_em ? <Check aria-hidden /> : i + 1}</i>}</Parada>
+            </div>
+            {p.chegou_em && <small className="chamando">Entregue às {quando(p.chegou_em)}</small>}
+          </li>
+        ))}
+      </ul>
+      {primeiro.saida && !doApp && faltam.length > 0 && (
+        <div className="acoes">
+          {!PAINEL_DEMO && (
+            <a className="botao secundario" target="_blank" rel="noreferrer" href={linkParaMandar(
+              `${quem ? `${quem}, sua` : "Sua"} rota com ${lista.length === 1 ? "1 entrega" : `${lista.length} entregas`} de ${primeiro.loja_nome}. Abra, siga a ordem e marque cada entrega:\n${enderecoDo("entregador")}/rota/${primeiro.saida}`)}>
+              <MessageCircle aria-hidden /> Mandar a rota {quem ? `para ${quem}` : "no WhatsApp"}
+            </a>
+          )}
+          {linksDaRota(faltam.map((p) => p.cliente?.ponto ?? p.cliente?.endereco ?? p.destino_bairro)).map((mapa, i, todos) => (
+            <a key={mapa} className="botao texto" target="_blank" rel="noreferrer" href={mapa}><MapPinned aria-hidden /> Abrir no Maps{todos.length > 1 ? `, parte ${i + 1}` : ""}</a>
+          ))}
+        </div>
+      )}
       {doApp ? (dinheiro.length > 0 && <small>O acerto do dinheiro aparece quando a entrega terminar.</small>) : (
         <>
           {(dinheiro.length > 0 || cartao.length > 0) && (
@@ -216,9 +308,15 @@ function NaRua({ lista, darBaixa }: { lista: Pedido[]; darBaixa: (ids: string[])
   );
 }
 
-function QuemLeva(props: Parameters<typeof Saidas>[0] & { escolhidos: Pedido[]; aoFechar: () => void; aoChamar: () => void }) {
-  const { escolhidos, nomes } = props;
-  const ids = escolhidos.map((p) => p.id);
+function QuemLeva(props: Parameters<typeof Saidas>[0] & { escolhidos: Pedido[]; sugerida: ReturnType<typeof ordenar>; aoFechar: () => void; aoChamar: () => void }) {
+  const { escolhidos, nomes, sugerida } = props;
+  /** A ordem que a pessoa montou na mão. */
+  const [minha, setMinha] = useState<string[]>();
+  // Quem mudou em outro aparelho, com a janela aberta, sai da ordem.
+  const ids = [...(minha ?? []), ...sugerida.ordem.map((p) => p.id)].filter((id, i, todos) => todos.indexOf(id) === i && escolhidos.some((p) => p.id === id));
+  const paradas = ids.map((id) => escolhidos.find((p) => p.id === id)!);
+  const semLocal = paradas.filter((p) => sugerida.semLocal.includes(p.id));
+  const mover = (i: number, para: number) => setMinha(ids.toSpliced(i, 1).toSpliced(para, 0, ids[i]!));
   const [quem, setQuem] = useState(nomes[0] ?? "");
   // Quem já está sendo chamado não é chamado de novo.
   const paraChamar = escolhidos.filter((p) => p.status === "recebido").map((p) => p.id);
@@ -238,7 +336,24 @@ function QuemLeva(props: Parameters<typeof Saidas>[0] & { escolhidos: Pedido[]; 
   return (
     <Janela titulo={`Quem leva ${escolhidos.length === 1 ? "o pedido" : `os ${escolhidos.length}`}?`} aoFechar={props.aoFechar}>
       <form className="varios" onSubmit={enviar}>
-        <ul className="nomes">{escolhidos.map((p) => <li key={p.id}>nº {p.numero}, {p.cliente?.nome}, {p.destino_bairro}</li>)}</ul>
+        {paradas.length === 1 ? <p>nº {paradas[0]!.numero}, {paradas[0]!.cliente?.nome}, {paradas[0]!.destino_bairro}</p> : (
+          <div className="ordem">
+            <b>{minha ? "Sua ordem" : semLocal.length === paradas.length ? "Ordem das entregas" : "Ordem sugerida"}</b>
+            <ol>
+              {paradas.map((p, i) => (
+                <li key={p.id}>
+                  <i className="numero">{i + 1}</i>
+                  <span><b>{p.cliente?.nome}</b><small>{rua(p) ? `${rua(p)}, ` : ""}{p.destino_bairro}</small></span>
+                  <button type="button" className="icone" disabled={!i} aria-label={`${p.cliente?.nome}: entregar antes`} onClick={() => mover(i, i - 1)}><ArrowUp /></button>
+                  <button type="button" className="icone" disabled={i === paradas.length - 1} aria-label={`${p.cliente?.nome}: entregar depois`} onClick={() => mover(i, i + 1)}><ArrowDown /></button>
+                </li>
+              ))}
+            </ol>
+            <small>{semLocal.length === paradas.length ? "Ainda não sabemos onde ficam estes endereços. Confira a ordem."
+              : semLocal.length ? `Ainda não sabemos onde fica ${semLocal.map((p) => p.cliente?.nome).join(", ")}. Confira a ordem.`
+              : "Pela distância e por quem espera há mais tempo. Mude se souber um caminho melhor."}</small>
+          </div>
+        )}
         {nomes.length > 0 && (
           <div className="pilulas" role="group" aria-label="Quem já levou">
             {nomes.map((nome) => <button key={nome} type="button" className="pilula" aria-pressed={quem === nome} onClick={() => setQuem(nome)}>{nome}</button>)}
@@ -257,5 +372,23 @@ function QuemLeva(props: Parameters<typeof Saidas>[0] & { escolhidos: Pedido[]; 
         </div>
       </form>
     </Janela>
+  );
+}
+
+/** Quem entrega pelo app e pegou mais de um pedido. */
+export function MinhaRota({ pedidos }: { pedidos: Pedido[] }) {
+  const { pontos } = usePontos(pedidos.map((p) => p.id));
+  const { ordem } = ordenar(pontos?.loja ?? null, pedidos.map((p) => ({ id: p.id, bairro: p.destino_bairro, espera: minutosDesde(esperaDesde(p)), ponto: pontos?.paradas[p.id]?.ponto })));
+  const paradas = ordem.map(({ id }) => pedidos.find((p) => p.id === id)!);
+  return (
+    <section className="cartao ordem">
+      <b>Suas {pedidos.length} entregas, nesta ordem</b>
+      <ol>{paradas.map((p, i) => <li key={p.id}><i className="numero">{i + 1}</i><span><b>{p.cliente?.nome ?? p.destino_bairro}</b><small>{p.cliente?.endereco ?? p.destino_bairro}</small></span></li>)}</ol>
+      <div className="acoes">
+        {linksDaRota(paradas.map((p) => p.cliente?.ponto ?? p.cliente?.endereco ?? p.destino_bairro)).map((mapa, i, todos) => (
+          <a key={mapa} className="botao secundario" target="_blank" rel="noreferrer" href={mapa}><MapPinned aria-hidden /> Abrir a rota no Maps{todos.length > 1 ? `, parte ${i + 1}` : ""}</a>
+        ))}
+      </div>
+    </section>
   );
 }

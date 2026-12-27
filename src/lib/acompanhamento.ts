@@ -26,7 +26,7 @@ export const resumoDoPedido = (p: Acompanhamento) => [
 
 /** Quando chega, ou quando dá para buscar. null: a loja não prometeu, ou não faz mais falta saber. */
 export function previsao(p: Acompanhamento): { texto: string; passou: boolean } | null {
-  if (!p.previsto_para || (p.retirada && p.pronto) || ["entregue", "nao_entregue", "cancelado"].includes(p.status)) return null;
+  if (!p.previsto_para || p.chegou || (p.retirada && p.pronto) || ["entregue", "nao_entregue", "cancelado"].includes(p.status)) return null;
   const hora = quando(p.previsto_para);
   if (Date.parse(p.previsto_para) > Date.now()) return { texto: p.retirada ? `Fica pronto até ${hora}` : `Chega até ${hora}`, passou: false };
   return { texto: `Era para ${p.retirada ? "ficar pronto" : "chegar"} até ${hora}. Está demorando mais que o previsto.`, passou: true };
@@ -81,7 +81,10 @@ function momento(p: Acompanhamento): { titulo: string; texto: string } {
     case "na_loja":
       return { titulo: "Entregador na loja", texto: `${entregador} está pegando seu pedido.` };
     case "coletado":
-      return { titulo: "Saiu para entrega", texto: `${entregador} está indo até você.` };
+      if (p.chegou) return { titulo: "Pedido entregue", texto: "Bom apetite!" };
+      if (p.antes === 0) return { titulo: "Você é a próxima parada", texto: `${entregador} está indo até você agora.` };
+      return { titulo: "Saiu para entrega", texto: p.antes ? `${p.antes === 1 ? "Falta 1 parada" : `Faltam ${p.antes} paradas`} antes da sua.`
+        : p.parada ? `${entregador} saiu com mais de uma entrega. A sua é a ${p.parada === 1 ? "primeira" : `${p.parada}ª`} parada.` : `${entregador} está indo até você.` };
     case "entregue":
       return { titulo: p.retirada ? "Pedido retirado" : "Pedido entregue", texto: p.sem_codigo
         ? "Quem levou disse que entregou, mas sem o seu código. Se você não recebeu, fale com a loja agora." : "Bom apetite!" };
@@ -124,7 +127,7 @@ export function etapas(p: Acompanhamento) {
   const nomes = [...comeco, ...(p.entrega_propria ? [] : ["Entregador a caminho da loja"]), "Saiu para entrega", "Entregue"];
   const antes = pix ? 1 : 0;
   const feitas =
-    p.status === "entregue" ? nomes.length
+    p.status === "entregue" || p.chegou ? nomes.length
     : p.status === "coletado" ? nomes.length - 1
     : p.status === "aceito" || p.status === "na_loja" ? 3 + antes
     : !p.confirmado ? enviado

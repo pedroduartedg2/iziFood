@@ -146,7 +146,7 @@ export function Sacola(props: {
     // Quem vai buscar não digita endereço, e o que já estava guardado continua.
     const destino = retirada ? null
       : !escolhido ? lerEndereco(dados, { id: idNovo, cidade, bairro, ponto })
-        : { ...escolhido, cidade, bairro: mesmoNome(escolhido.bairro, bairro) ? escolhido.bairro : bairro, ponto: escolhido.ponto ?? ponto };
+        : { ...escolhido, cidade, bairro: mesmoNome(escolhido.bairro, bairro) ? escolhido.bairro : bairro, ponto: escolhido.ponto ?? ponto, leva: escolhido.leva || Boolean(!escolhido.ponto && ponto) };
     const longe = destino && aqui && !marcar && !loja.demonstracao
       ? await estaLonge(aqui, destino, cliente.enderecos.filter((e) => localDoEndereco(e, cidades))).catch(() => null) : null;
     setRevisao({ contato, destino, troco, longe });
@@ -198,6 +198,7 @@ export function Sacola(props: {
       return;
     }
     anotarPedido(token.current.valor, loja.slug);
+    if (destino?.ponto && destino.leva) void chamar("marcar_local", { p_token: token.current.valor, p_ponto: destino.ponto }).catch(() => {});
     lembrarPedido({
       token: token.current.valor, loja: loja.nome, slug: loja.slug, quando: new Date().toISOString(), itens,
     });

@@ -86,7 +86,7 @@ export function EstouAqui(props: { ponto?: Ponto; jaTinha?: boolean; aoMudar: (p
         {props.jaTinha && props.ponto ? "Local marcado" : "Estou neste endereço agora"}
       </label>
       <small role="status" className={erro ? "erro" : undefined}>
-        {erro || (buscando ? "Achando sua localização..." : "Opcional. Assim avisamos se um dia você pedir para cá estando longe.")}
+        {erro || (buscando ? "Achando sua localização..." : "Opcional. O local vai com o pedido, para quem entrega achar mais rápido. Também avisamos se um dia você pedir para cá estando longe.")}
       </small>
     </div>
   );
@@ -189,6 +189,7 @@ export function lerEndereco(form: FormData, resto: Pick<Endereco, "id" | "bairro
   };
   // Mudou de rua: o local marcado era o da antiga.
   if (inicial?.ponto && novo.ponto === inicial.ponto && !mesmaRua(novo, inicial)) delete novo.ponto;
+  if (novo.ponto && (novo.ponto !== inicial?.ponto || inicial.leva)) novo.leva = true;
   return novo;
 }
 

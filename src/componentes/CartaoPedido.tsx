@@ -6,7 +6,7 @@ import { Media } from "./Estrelas";
 import { type Feito, Selo } from "./Movimento";
 import { MOTIVOS, type Pedido, type Perfil, ROTULO_STATUS, ROTULO_VEICULO, rotuloParaLoja } from "../lib/tipos";
 
-function Contato({ nome, telefone }: { nome: string; telefone: string }) {
+export function Contato({ nome, telefone }: { nome: string; telefone: string }) {
   return (
     <span className="contato">
       <a className="icone" href={`tel:+55${telefone}`} aria-label={`Ligar para ${nome}, ${formatarTelefone(telefone)}`}>
@@ -49,7 +49,7 @@ export function cobranca(p: Pedido): { texto: string; cobrar: boolean } {
   return { texto: "Já está pago", cobrar: false };
 }
 
-const Cobranca = ({ pedido }: { pedido: Pedido }) => {
+export const Cobranca = ({ pedido }: { pedido: Pedido }) => {
   const { texto, cobrar } = cobranca(pedido);
   return <p className={cobrar ? "cobranca cobrar" : "cobranca"}>{texto}</p>;
 };

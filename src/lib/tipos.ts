@@ -158,6 +158,11 @@ export interface Pedido {
   entrega_propria: boolean;
   /** Quem da loja levou, quando ela disse. */
   levado_por?: string | null;
+  /** Os que saíram juntos têm a mesma. É também a chave do link de quem leva. */
+  saida?: string | null;
+  parada?: number | null;
+  /** Quem leva marcou na porta. A loja ainda dá baixa na volta. */
+  chegou_em?: string | null;
   empresa_id: string;
   loja_nome: string;
   loja_telefone: string;
@@ -220,6 +225,8 @@ export interface Pedido {
     cupom: string | null;
     desconto_centavos: number;
     nota: number | null;
+    /** Onde fica: o cliente marcou, ou a loja já entregou lá. */
+    ponto?: [number, number] | null;
   } | null;
 }
 
@@ -441,6 +448,12 @@ export interface Acompanhamento extends Pick<Pedido, "previsao_minutos" | "previ
   cor: string | null;
   entregador_nome: string | null;
   entregador_veiculo: Veiculo | null;
+  /** Em saída com mais de uma entrega. */
+  parada?: number | null;
+  /** Quantas entregas faltam antes desta. Só vem quando quem leva está marcando. */
+  antes?: number | null;
+  /** Quem leva marcou que entregou, e a loja ainda não encerrou. */
+  chegou?: boolean;
   /** Só vem enquanto a pessoa está com o pedido. */
   entregador_foto: string | null;
   /** Idem. null também com menos de 5 notas. */

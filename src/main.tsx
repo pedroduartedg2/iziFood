@@ -32,6 +32,7 @@ const Privacidade = lazy(() => import("./telas/Legal").then((m) => ({ default: m
 const Apresentar = lazy(() => import("./telas/Apresentar").then((m) => ({ default: m.Apresentar })));
 const PainelDemo = lazy(() => import("./telas/PainelDemo").then((m) => ({ default: m.PainelDemo })));
 const Representante = lazy(() => import("./telas/Representante").then((m) => ({ default: m.Representante })));
+const RotaDaSaida = lazy(() => import("./telas/RotaDaSaida").then((m) => ({ default: m.RotaDaSaida })));
 const Sobre = lazy(() => import("./telas/Sobre").then((m) => ({ default: m.Sobre })));
 const VoltaMercadoPago = lazy(() => import("./telas/MercadoPago").then((m) => ({ default: m.VoltaMercadoPago })));
 
@@ -142,6 +143,7 @@ void lerCidadeDoLink().catch(() => {}).then(concluirEntrada).finally(() => {
             {PAINEL_DEMO ? daDemonstracao : (
               <>
                 {ESTE_APP === "vendas" ? deVendas : daqui}
+                <Route path="/rota/:saida" element={<RotaDaSaida />} />
                 <Route path="/termos" element={<Termos />} />
                 <Route path="/privacidade" element={<Privacidade />} />
               </>

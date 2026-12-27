@@ -578,11 +578,24 @@ const FUNCOES: Record<string, (e: EstadoDemo, p: Parametros) => unknown> = {
     if (x.origem === "balcao") Object.assign(x, { pago_em: x.pago_em ?? agora(), pagamento: p.p_pagamento ?? x.pagamento });
     encerrar(e, x, "entregue");
   },
+  // Endereços de mentira, sempre no mesmo lugar para a mesma pessoa, a até uns 3 km da loja.
+  pontos_da_rota: (e, p) => ({
+    loja: [-21.13, -42.366],
+    paradas: Object.fromEntries((p.p_ids as string[]).map((id) => {
+      const x = achar(e, { p_id: id });
+      const perto = sorteio(x.destino_bairro);
+      const casa = sorteio(x.cliente?.nome ?? id);
+      const eixo = () => (perto(400) - 200) / 10_000 + (casa(60) - 30) / 10_000;
+      return [id, { ponto: [-21.13 + eixo(), -42.366 + eixo()], certo: true }];
+    })),
+  }),
   sair_em_grupo: (e, p) => {
+    const saida = crypto.randomUUID();
+    let parada = 0;
     for (const id of p.p_ids as string[]) {
       const x = achar(e, { p_id: id });
       e.passos = e.passos.filter((passo) => passo.pedido !== x.id);
-      Object.assign(x, { status: "coletado", pronto: true, entrega_propria: true, levado_por: String(p.p_quem ?? "").trim() || null, atualizado_em: agora() });
+      Object.assign(x, { status: "coletado", pronto: true, entrega_propria: true, levado_por: String(p.p_quem ?? "").trim() || null, saida, parada: ++parada, atualizado_em: agora() });
     }
     return [];
   },

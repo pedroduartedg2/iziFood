@@ -199,7 +199,7 @@ export function Privacidade() {
             <li><b>De quem cuida de uma loja:</b> e-mail, senha, nome, telefone e endereço da loja, cardápio, fotos, chave Pix, faturas e, se ligar o Mercado Pago, o número da conta e a autorização de acesso.</li>
             <li><b>De quem entrega:</b> e-mail, senha, nome, celular, cidade, veículo, placa, CNH digital (o arquivo, com os dados e a foto que estão nela), categoria e validade, contato de emergência, se está online, as entregas feitas, as notas recebidas e os acertos em dinheiro com as lojas. Se quiser, também o CNPJ do MEI e o seguro.</li>
             <li><b>Se quiser:</b> sua foto, para aparecer na sua conta, para a loja saber quem pediu e, se você entrega, para quem pediu ver quem está levando.</li>
-            <li><b>Do aparelho:</b> endereço IP e tipo de navegador, nos registros de segurança dos servidores. Pelo endereço IP descobrimos a cidade aproximada, para já mostrar as lojas de perto. Ela não fica guardada. Se você permitir, usamos também a localização do aparelho para acertar a cidade e para avisar quando você pede para um endereço longe de onde está: a conta é feita nele, e a localização não é enviada para nós. Só guardamos um local se você marcar “Estou neste endereço agora”: ele fica junto do endereço, e a loja e o entregador não veem. Se você ativar os avisos, também o código que permite enviar a notificação.</li>
+            <li><b>Do aparelho:</b> endereço IP e tipo de navegador, nos registros de segurança dos servidores. Pelo endereço IP descobrimos a cidade aproximada, para já mostrar as lojas de perto. Ela não fica guardada. Se você permitir, usamos também a localização do aparelho para acertar a cidade e para avisar quando você pede para um endereço longe de onde está: a conta é feita nele, e a localização não é enviada para nós. Só guardamos um local se você marcar “Estou neste endereço agora”: ele fica junto do endereço e, a partir de 27 de dezembro de 2026, vai com o pedido, para quem entrega achar o lugar. O que você marcou antes disso não vai. Quem entrega também pode mandar, ao tocar em Entreguei, o local daquela porta, para a próxima entrega no mesmo endereço. Se você ativar os avisos, também o código que permite enviar a notificação.</li>
           </ul>
         )],
         ["O que não coletamos", (
@@ -222,7 +222,7 @@ export function Privacidade() {
             <li><b>A loja</b> vê os dados do pedido que você fez nela, com as notas e o comentário, e o nome, celular, veículo, placa e média das notas de quem entrega. Se você pediu com a sua conta e tem foto, a loja vê a foto enquanto o pedido está em andamento.</li>
             <li><b>Sua equipe</b> vê seu nome e sua foto. Quem é entregador fixo de uma loja aparece para a equipe dela. A foto abre para quem tiver o endereço dela, e você pode tirar quando quiser.</li>
             <li><b>Só quem opera o iziFood</b> vê a CNH, o contato de emergência, o MEI e o seguro de quem entrega. As lojas não veem.</li>
-            <li><b>O entregador</b> vê só o bairro, e a cidade quando é outra, antes de aceitar. Depois de aceitar, vê seu nome, celular, endereço e os detalhes do pedido. Quando a entrega termina, o app deixa de mostrar esses dados a ele.</li>
+            <li><b>O entregador</b> vê só o bairro, e a cidade quando é outra, antes de aceitar. Depois de aceitar, vê seu nome, celular, endereço e os detalhes do pedido. Quando a entrega termina, o app deixa de mostrar esses dados a ele. Se a loja usa entregador próprio, pode mandar a ele um link com esses mesmos dados, que para de abrir quando a loja encerra a entrega, ou em 12 horas.</li>
             <li><b>O cliente</b> vê o telefone da loja e o primeiro nome e o veículo de quem entrega. A foto e a média das notas aparecem só enquanto a pessoa está com o pedido.</li>
             <li><b>Qualquer pessoa</b> vê o catálogo: nome, cidade, cardápio, fotos e média das notas das lojas, e o endereço de quem aceita retirada.</li>
             <li><b>Quem tiver o link do pedido</b> vê os itens, o valor, o andamento e as suas notas, mas não seu endereço nem seu celular. Compartilhe só com quem quiser.</li>
@@ -257,6 +257,7 @@ export function Privacidade() {
             <li>Dados da conta: enquanto ela existir.</li>
             <li>CNH de quem entrega: enquanto a conta existir. Ao enviar outra, a anterior é apagada.</li>
             <li>Pedidos: ficam no histórico da loja até você apagar seus dados ou a loja sair do iziFood. Depois disso, o que sobra (itens, valores, bairro e datas) não tem o seu nome.</li>
+            <li>Local dos endereços em que a loja já entregou: até você apagar seus dados, ou depois de 180 dias sem entrega ali.</li>
             <li>Código de notificação de quem pediu: até o pedido terminar.</li>
             <li>Sua escolha de receber ofertas de uma loja: até você desligar, apagar seus dados ou a loja sair do iziFood.</li>
             <li>Celular e nome de quem uma loja bloqueou: até a loja desbloquear ou sair do iziFood.</li>

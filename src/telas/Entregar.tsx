@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Campo, Janela } from "../componentes/Base";
 import { cobranca } from "../componentes/CartaoPedido";
+import { permissaoDeLocalizacao, posicaoDoAparelho, type Ponto } from "../lib/cidades";
 import { soDigitos } from "../lib/formato";
+import { temPrecisao } from "../lib/longe";
+import { chamar } from "../lib/supabase";
 import type { Pedido } from "../lib/tipos";
 
 /** Na porta do cliente: receber, se for o caso, e pedir os 4 números que só ele tem. */
@@ -18,9 +21,18 @@ export function Entregar(props: {
   const { texto, cobrar } = cobranca(props.pedido);
   const nome = props.pedido.cliente?.nome ?? "o cliente";
 
+  // A próxima entrega neste endereço já sai com o local certo. Só para quem já liberou: na porta não é hora de pedir permissão.
+  const porta = useRef<Ponto>(undefined);
+  useEffect(() => void (async () => {
+    if (await permissaoDeLocalizacao() !== "granted") return;
+    const aqui = await posicaoDoAparelho(true);
+    if (temPrecisao(aqui)) porta.current = aqui.ponto;
+  })().catch(() => {}), []);
+
   async function enviar(valor: string | null) {
     setErro("");
     setOcupado(true);
+    if (porta.current) await chamar("guardar_porta", { p_id: props.pedido.id, p_ponto: porta.current }).catch(() => {});
     const recusa = await props.entregar(valor);
     setOcupado(false);
     if (!recusa) return;

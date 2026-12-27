@@ -27,6 +27,8 @@ export interface Endereco {
   complemento: string;
   /** Onde fica, quando a pessoa disse que estava lá. Serve para avisar de um pedido para longe. */
   ponto?: Ponto;
+  /** Marcou já sabendo que o local vai com o pedido, para quem entrega. Quem marcou antes disso não sabia. */
+  leva?: boolean;
   /** Já está na conta, do jeito que está aqui. */
   naConta?: boolean;
 }

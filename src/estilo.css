@@ -545,6 +545,38 @@ section.cartao.largo { max-width: none; }
 .viagem li b, .viagem li small { display: block; }
 .viagem li .espera { min-width: 0; padding: 2px 7px; border-radius: 8px; font-size: .82rem; }
 .viagem .chamando { padding: 4px 12px 0; color: var(--marca); font-weight: 600; }
+.sugestao { border-color: var(--marca); }
+.sugestao > div { display: grid; gap: 4px; }
+.numero { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--marca-escura); color: #fff; font-style: normal; font-size: .9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.numero svg { width: 16px; }
+.numero.feito, .feita .numero { background: var(--verde); }
+.viagem li > .com-ordem { grid-template-columns: auto minmax(0, 1fr) auto; }
+.viagem li .numero { grid-area: 1 / 1 / 3 / 2; }
+.ordem { display: grid; gap: 8px; }
+.ordem ol { display: grid; gap: 6px; }
+.ordem li { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 4px 4px 12px; border-radius: 14px; background: color-mix(in srgb, var(--lilas) 55%, #fff); line-height: 1.3; }
+.ordem li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ordem li :is(b, small) { display: block; }
+.ordem .icone { flex: none; }
+.ordem .icone + .icone { margin-left: -10px; }
+.ordem .icone:disabled { opacity: .3; }
+.ordem.cartao { gap: 12px; }
+
+/* A página de quem leva, aberta pelo link da loja. */
+.rota-da-saida { width: 100%; max-width: 560px; }
+.rota-da-saida > div:first-child { display: grid; gap: 4px; }
+.paradas { display: grid; gap: 12px; }
+.paradas > li { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.paradas > li > :is(p, .acoes) { grid-column: 1 / -1; }
+.paradas > li b, .paradas > li small { display: block; }
+.paradas > .agora { border-color: var(--marca); box-shadow: inset 0 0 0 1px var(--marca); }
+.paradas > .feita { padding: 12px 18px; }
+/* As próximas ficam menores: o destaque é de onde a pessoa está indo agora. */
+.paradas > li:not(.agora) .acoes { grid-template-columns: 1fr 1fr; }
+.paradas > li:not(.agora) .rota { display: grid; }
+.paradas > li:not(.agora) .rota > :last-child, .paradas > li:not(.agora) .rota svg { display: none; }
+.paradas > li:not(.agora) .botao { min-height: 46px; padding-inline: 6px; font-size: .92rem; }
+.falar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--lilas); }
 .trazer { display: grid; gap: 8px; margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--marca-escura); color: #fff; }
 .trazer > div, p.trazer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .trazer small { display: block; color: #e3cdf5; }

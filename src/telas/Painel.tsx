@@ -40,7 +40,7 @@ import { Planilha } from "./Planilha";
 import { JanelaPlano } from "./Plano";
 import { Relatorio } from "./Relatorio";
 import { Avaliacoes, Ganhos, Vendas } from "./Vendas";
-import { Lista, Saidas, TrocarVista } from "./VerPedidos";
+import { Lista, MinhaRota, Saidas, TrocarVista } from "./VerPedidos";
 
 type Etapa = "novos" | "preparo" | "prontos";
 type Aba = "pedidos" | "balcao" | "catalogo" | "historico" | "perfil";
@@ -645,7 +645,8 @@ export function Painel(props: {
           {vistas}
           <Saidas pedidos={itens} nomes={nomes} temFixos={fixos.length > 0} semApp={Boolean(catalogo.loja?.entrega_propria)} aoVerQuadro={() => trocar("quadro")}
             sair={(p_ids, p_quem) => executar("sair_em_grupo", { p_ids, p_quem: p_quem.trim() || null })}
-            chamar={(p_ids, p_so_fixos) => executar("chamar_em_grupo", { p_ids, p_so_fixos })} darBaixa={setBaixando} />
+            chamar={(p_ids, p_so_fixos) => executar("chamar_em_grupo", { p_ids, p_so_fixos })} darBaixa={setBaixando}
+            empresa={papel === "dono" || papel === "gerente" ? perfil.id : null} />
         </>
       );
     }
@@ -804,12 +805,14 @@ export function Painel(props: {
       );
     }
     const minhas = ativos.filter((p) => p.entregador_id === perfil.id);
+    const comigo = minhas.filter((p) => p.status === "coletado");
+    const rota = comigo.length > 1 && <MinhaRota pedidos={comigo} />;
     const abertas = ativos.filter((p) => p.status === "buscando");
-    if (!documentos) return <>{cartoes(minhas)}{acerto}<Esqueleto como="cartoes" /></>;
+    if (!documentos) return <>{rota}{cartoes(minhas)}{acerto}<Esqueleto como="cartoes" /></>;
     if (documentos.pendencia) {
       return (
         <>
-          {cartoes(minhas)}
+          {rota}{cartoes(minhas)}
           {acerto}
           <section className="cartao">
             <h1>{documentos.documentos ? "Atualize seu cadastro" : "Complete seu cadastro"}</h1>
@@ -828,7 +831,7 @@ export function Painel(props: {
     if (perfil.situacao === "pendente") {
       return (
         <>
-          {cartoes(minhas)}
+          {rota}{cartoes(minhas)}
           {acerto}
           <Vazio titulo="Cadastro em análise">
             Estamos conferindo seus dados. Assim que for aprovado, você recebe um aviso e um e-mail e já pode fazer entregas.
@@ -839,7 +842,7 @@ export function Painel(props: {
     return (
       <>
         {/* Com entrega na mão, o próximo passo vem primeiro. */}
-        {cartoes(minhas)}
+        {rota}{cartoes(minhas)}
         {acerto}
         {conta && !conta.foto && !minhas.length && (
           <div className="faixa">
