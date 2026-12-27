@@ -431,6 +431,21 @@ section.cartao.largo { max-width: none; }
 .produto-gestao { align-items: center; padding: 8px 12px; }
 .produto-gestao > button:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; text-align: left; }
 .produto-gestao button > span:last-child { display: grid; }
+.produto-gestao > label { flex: 1; min-width: 0; min-height: 64px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.produto-gestao label > span:last-child { display: grid; min-width: 0; }
+.linhas > .produto-gestao.marcado { background: var(--lilas); }
+.escolher-varios { margin: -4px 0; }
+.escolher-varios .botao, .selecionando .titulo-acao .botao.texto { margin-right: -8px; }
+.barra-varios > div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 520px; }
+.selecionando { padding-bottom: 76px; }
+.varios { display: grid; gap: 12px; }
+.varios .nomes { display: flex; flex-wrap: wrap; gap: 6px; max-height: 32vh; overflow-y: auto; overscroll-behavior: contain; }
+.varios .nomes li { padding: 6px 12px; border-radius: 999px; background: var(--lilas); font-size: .9rem; overflow-wrap: anywhere; }
+.previa-precos { display: grid; gap: 8px; padding: 14px; border-radius: 14px; background: var(--lilas); }
+.previa-precos ul { display: grid; gap: 6px; max-height: 30vh; overflow-y: auto; overscroll-behavior: contain; }
+.previa-precos li { display: flex; justify-content: space-between; gap: 12px; }
+.previa-precos li span { min-width: 0; overflow-wrap: anywhere; }
+.previa-precos li small { flex: none; }
 .chave.mini { padding: 8px 0; gap: 8px; border: 0; background: none !important; color: inherit; }
 .chave.mini small { color: var(--cinza) !important; }
 .chave.mini i { width: 42px; height: 26px; padding: 3px; }
@@ -1031,7 +1046,7 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
   .painel:has(> .topo nav) > .barra-sacola { bottom: calc(65px + env(safe-area-inset-bottom)); padding: 8px 12px; }
   .painel:has(> .topo nav):has(> .barra-sacola) > .rodape { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
   .balcao { padding-bottom: 76px; }
-  .balcao .barra-sacola { bottom: calc(65px + env(safe-area-inset-bottom)); padding-bottom: 12px; }
+  .balcao .barra-sacola, .barra-varios { bottom: calc(65px + env(safe-area-inset-bottom)); padding-bottom: 12px; }
   dialog { margin-bottom: 0; border-radius: 20px 20px 0 0; }
   /* A alça mostra que dá para puxar. */
   dialog > header { touch-action: none; }
