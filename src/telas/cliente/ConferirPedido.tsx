@@ -1,12 +1,26 @@
-import { Clock, MapPin, Store, User, Wallet } from "lucide-react";
+import { Banknote, Clock, CreditCard, MapPin, QrCode, Store, User } from "lucide-react";
 import type { ReactNode } from "react";
 import { Aceite, Janela } from "../../componentes/Base";
+import { Foto } from "../../componentes/Foto";
 import type { Endereco, ItemSacola } from "../../lib/aparelho";
 import { formatarTelefone, reais } from "../../lib/formato";
 import { type Longe, porExtenso } from "../../lib/longe";
 import { descreverOpcoes, nomeDoItem } from "../../lib/preco";
 import type { Cardapio } from "../../lib/tipos";
 import { nomeDoLugar } from "./Enderecos";
+
+const ICONES = { pix: QrCode, credito: CreditCard, cartao: CreditCard, dinheiro: Banknote };
+
+/** Uma linha do resumo, com um toque para mudar. */
+function Linha(props: { icone: ReactNode; rotulo: string; titulo: string; aoTrocar?: () => void; ocupado: boolean; children?: ReactNode }) {
+  return (
+    <li>
+      <i aria-hidden>{props.icone}</i>
+      <div><small>{props.rotulo}</small><b>{props.titulo}</b>{props.children}</div>
+      {props.aoTrocar && <button type="button" className="trocar" disabled={props.ocupado} aria-label={`Trocar: ${props.rotulo.toLowerCase()}`} onClick={props.aoTrocar}>Trocar</button>}
+    </li>
+  );
+}
 
 /** A última olhada antes de enviar: o que vai, para onde, quando e como paga. */
 export function ConferirPedido(props: {
@@ -20,7 +34,7 @@ export function ConferirPedido(props: {
   /** A pessoa parece estar longe do endereço. */
   longe: Longe | null;
   quando: string | null;
-  pagamento: { nome: string; detalhe: string };
+  pagamento: { forma: keyof typeof ICONES; nome: string; detalhe: string };
   /** Subtotal, entrega e total. */
   contas: ReactNode;
   total: number;
@@ -34,26 +48,46 @@ export function ConferirPedido(props: {
   aoConfirmar: () => void;
   aoFechar: () => void;
 }) {
-  const { loja, destino, longe, ocupado } = props;
+  const { loja, destino, longe, ocupado, pagamento } = props;
   const produtos = new Map(loja.produtos.map((p) => [p.id, p]));
+  const Forma = ICONES[pagamento.forma];
+  const quantos = props.itens.reduce((soma, i) => soma + i.quantidade, 0);
   return (
     <Janela espacada titulo="Confira seu pedido" aoFechar={() => !ocupado && props.aoFechar()}>
+      <div className="conferir-loja">
+        {loja.logo ? <Foto caminho={loja.logo} /> : <span className="sem-logo" aria-hidden><Store /></span>}
+        <div>
+          <b>{loja.nome}</b>
+          <span>{props.quando ? <><Clock aria-hidden /> {props.quando}</> : destino ? "Entrega no seu endereço" : "Você busca na loja"}</span>
+        </div>
+      </div>
+
+      <ul className="conferir-itens" aria-label={`${quantos} ${quantos === 1 ? "item" : "itens"}`}>
+        {props.itens.map((i, n) => {
+          const produto = produtos.get(i.produto_id);
+          const detalhes = [descreverOpcoes(i), i.observacao.trim()].filter(Boolean).join(". ");
+          return produto && (
+            <li key={n}>
+              {produto.foto
+                ? <span className="prato"><Foto caminho={produto.foto} /><em>{i.quantidade}x</em></span>
+                : <span className="prato so-numero"><em>{i.quantidade}x</em></span>}
+              <div><b>{nomeDoItem(produto, i)}</b>{detalhes && <small>{detalhes}</small>}</div>
+              <span className="valor">{reais(props.preco(i) * i.quantidade)}</span>
+            </li>
+          );
+        })}
+      </ul>
+
       <ul className="conferir">
         {destino ? (
-          <li>
-            <MapPin aria-hidden />
-            <div>
-              <small>Entregar em</small>
-              <b>{nomeDoLugar(destino)}</b>
-              {destino.apelido && <span>{destino.endereco}</span>}
-              <span>{[destino.complemento, destino.bairro, props.cidade].filter(Boolean).join(", ")}</span>
-            </div>
-          </li>
+          <Linha icone={<MapPin />} rotulo="Entregar em" titulo={nomeDoLugar(destino)} ocupado={ocupado} aoTrocar={props.aoTrocar}>
+            {destino.apelido && <span>{destino.endereco}</span>}
+            <span>{[destino.complemento, destino.bairro, props.cidade].filter(Boolean).join(", ")}</span>
+          </Linha>
         ) : (
-          <li>
-            <Store aria-hidden />
-            <div><small>Buscar na loja</small><b>{loja.endereco}</b><span>{loja.cidade} - {loja.uf}</span></div>
-          </li>
+          <Linha icone={<Store />} rotulo="Buscar na loja" titulo={loja.endereco ?? loja.nome} ocupado={ocupado} aoTrocar={props.aoFechar}>
+            <span>{loja.cidade} - {loja.uf}</span>
+          </Linha>
         )}
         {destino && longe && (
           <li className="alerta" role="alert">
@@ -68,42 +102,21 @@ export function ConferirPedido(props: {
             </div>
           </li>
         )}
-        <li>
-          <Wallet aria-hidden />
-          <div><small>Pagamento</small><b>{props.pagamento.nome}</b>{props.pagamento.detalhe && <span>{props.pagamento.detalhe}</span>}</div>
-        </li>
-        {props.quando && (
-          <li>
-            <Clock aria-hidden />
-            <div><small>Quando</small><b>{props.quando}</b></div>
-          </li>
-        )}
-        <li>
-          <User aria-hidden />
-          <div><small>Quem {destino ? "recebe" : "busca"}</small><b>{props.contato.nome}</b><span>{formatarTelefone(props.contato.telefone)}</span></div>
-        </li>
+        <Linha icone={<User />} rotulo={destino ? "Quem recebe" : "Quem busca"} titulo={props.contato.nome} ocupado={ocupado}>
+          <span>{formatarTelefone(props.contato.telefone)}</span>
+        </Linha>
+        <Linha icone={<Forma />} rotulo="Pagamento" titulo={pagamento.nome} ocupado={ocupado} aoTrocar={props.aoFechar}>
+          {pagamento.detalhe && <span>{pagamento.detalhe}</span>}
+        </Linha>
       </ul>
-      <h3>{loja.nome}</h3>
-      <ul className="resumo-itens">
-        {props.itens.map((i, n) => {
-          const produto = produtos.get(i.produto_id);
-          const detalhes = [descreverOpcoes(i), i.observacao.trim()].filter(Boolean).join(". ");
-          return produto && (
-            <li key={n}>
-              <span>{i.quantidade}x {nomeDoItem(produto, i)}{detalhes && <small>{detalhes}</small>}</span>
-              <span>{reais(props.preco(i) * i.quantidade)}</span>
-            </li>
-          );
-        })}
-      </ul>
+
       {props.contas}
-      {props.erro && <p className="erro" role="alert">{props.erro}</p>}
-      <div className="acoes">
+      <Aceite ao="Ao pedir" />
+      <div className="conferir-pe">
+        {props.erro && <p className="erro" role="alert">{props.erro}</p>}
         <button type="button" className="botao principal" disabled={ocupado || props.bloqueado} onClick={props.aoConfirmar}>
           {ocupado ? "Enviando..." : props.pagaAgora ? "Ir para o pagamento" : "Fazer pedido"} {!ocupado && <b>{reais(props.total)}</b>}
         </button>
-        <button type="button" className="botao texto" disabled={ocupado} onClick={props.aoFechar}>Voltar e mudar</button>
-        <Aceite ao="Ao pedir" />
       </div>
     </Janela>
   );

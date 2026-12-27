@@ -340,8 +340,8 @@ export function Sacola(props: {
       {trocando && <TrocarEndereco loja={daqui} atual={escolhido?.id} aoEscolher={escolher} aoFechar={() => setTrocando(false)} />}
       {revisao && (
         <ConferirPedido {...revisao} loja={loja} itens={itens} preco={preco} cidade={atual?.cidade} contas={contas} total={total}
-          quando={marcar ? marcado(`${dia}T${hora}`) : !retirada && loja.tempo ? `Costuma chegar em ${loja.tempo.de} a ${loja.tempo.ate} minutos` : null}
-          pagamento={{ nome: nomes[pagamento], detalhe: pagamento !== "dinheiro" ? quandoPaga : revisao.troco ? `Troco para ${reais(revisao.troco)}` : "Sem troco" }}
+          quando={marcar ? marcado(`${dia}T${hora}`) : !retirada && loja.tempo ? `Costuma chegar em ${loja.tempo.de} a ${loja.tempo.ate} min` : null}
+          pagamento={{ forma: pagamento, nome: nomes[pagamento], detalhe: pagamento !== "dinheiro" ? quandoPaga : revisao.troco ? `Troco para ${reais(revisao.troco)}` : "Sem troco" }}
           erro={erro} ocupado={ocupado} bloqueado={naoPode} pagaAgora={pagaAgora && !loja.demonstracao}
           aoTrocarPara={escolher}
           aoTrocar={() => { setRevisao(null); if (escolhido) setTrocando(true); }}
