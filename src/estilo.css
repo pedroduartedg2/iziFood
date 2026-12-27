@@ -480,6 +480,20 @@ section.cartao.largo { max-width: none; }
 .varios { display: grid; gap: 12px; }
 .varios .nomes { display: flex; flex-wrap: wrap; gap: 6px; max-height: 32vh; overflow-y: auto; overscroll-behavior: contain; }
 .varios .nomes li { padding: 6px 12px; border-radius: 999px; background: var(--lilas); font-size: .9rem; overflow-wrap: anywhere; }
+.dar-baixa { justify-self: start; }
+.baixa { display: grid; gap: 6px; }
+.baixa h3, .varios h3 { margin: 0; }
+.baixa .botao.texto { margin-right: -8px; }
+.baixa ul { display: grid; gap: 8px; }
+.baixa label { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--lilas) 55%, #fff); cursor: pointer; }
+.baixa label:has(:checked) { background: var(--lilas); box-shadow: inset 0 0 0 2px var(--marca); }
+.baixa label > span { display: grid; min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
+.baixa label > span:last-child { flex: none; margin-left: auto; text-align: right; font-variant-numeric: tabular-nums; }
+.contas-baixa { display: grid; gap: 8px; margin: 8px 0 0; padding: 14px; border-radius: 14px; background: var(--lilas); }
+.contas-baixa > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.contas-baixa dt small { display: block; }
+.contas-baixa dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.contas-baixa .total { font-size: 1.1rem; font-weight: 700; }
 .previa-precos { display: grid; gap: 8px; padding: 14px; border-radius: 14px; background: var(--lilas); }
 .previa-precos ul { display: grid; gap: 6px; max-height: 30vh; overflow-y: auto; overscroll-behavior: contain; }
 .previa-precos li { display: flex; justify-content: space-between; gap: 12px; }

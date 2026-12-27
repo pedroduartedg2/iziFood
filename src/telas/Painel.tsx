@@ -1,4 +1,4 @@
-import { Bell, BellRing, Check, VolumeX, ChevronRight, ClipboardList, ChartNoAxesColumn, HandCoins, Pause, Plus, Store, UserRound, Utensils, Wallet } from "lucide-react";
+import { Bell, BellRing, Check, CheckCheck, VolumeX, ChevronRight, ClipboardList, ChartNoAxesColumn, HandCoins, Pause, Plus, Store, UserRound, Utensils, Wallet } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useFotosDeQuemPediu } from "../componentes/Avatar";
@@ -22,6 +22,7 @@ import { type Acesso, type Aviso, type Conta, faltaPagar, type Fixo, finalizado,
 import { useRelogio, useTelaAcesa } from "../lib/telaAcesa";
 import { useCatalogo } from "../lib/useCatalogo";
 import { useDados } from "../lib/useDados";
+import { BaixaEmVarios, daParaBaixar } from "./BaixaEmVarios";
 import { Balcao, type Cobranca, CobrarPix, Receber } from "./Balcao";
 import { BotaoConta } from "./Conta";
 import { FormDocumentos, useDocumentos } from "./Documentos";
@@ -68,7 +69,8 @@ function oQueFoiFeito(funcao: string, parametros: Record<string, unknown>, p?: P
     case "sair_para_entrega": return { titulo: "Saiu para entrega" };
     case "trocar_entregador": return { titulo: "Chamando outra pessoa", texto: "Quem ia levar já foi avisado" };
     case "encerrar_entrega": return parametros.p_entregue ? entregue : semEntrega;
-    case "entregar_no_balcao": return entregue;
+    case "entregar_no_balcao":
+    case "dar_baixa": return entregue;
     case "recebi_dinheiro": return { titulo: "Dinheiro recebido", texto: "Acerto fechado" };
     case "nao_recebi_dinheiro": return { titulo: "Anotado", texto: "Confirme aqui quando receber", neutro: true };
     case "devolvi_dinheiro": return { titulo: "Devolução avisada", texto: "Falta a loja confirmar" };
@@ -97,6 +99,7 @@ export function Painel(props: {
   const [aba, setAba] = useState<Aba>(() => (lerNoBalcao() ? "balcao" : "pedidos"));
   const [emVendas, setEmVendas] = useState<"resumo" | "campanhas">("resumo");
   const [recebendo, setRecebendo] = useState<Pedido | null>(null);
+  const [baixando, setBaixando] = useState(false);
   const [entregando, setEntregando] = useState<Pedido | null>(null);
   const [revendo, setRevendo] = useState<Pedido | null>(null);
   /** A janela aberta sobre um pedido: recusar, tirar item ou avisar atraso. */
@@ -176,10 +179,12 @@ export function Painel(props: {
 
   /** Devolve um texto só quando o servidor pede para a pessoa corrigir algo ali mesmo. */
   const executar = async (funcao: string, parametros: Record<string, unknown>): Promise<string | void> => {
+    let ficaram: string[] = [];
     try {
       setRecado(null);
       const recusa = await chamar<unknown>(funcao, parametros);
       if (funcao === "avancar_entrega" && typeof recusa === "string") return recusa; // o código não bateu
+      if (funcao === "dar_baixa") ficaram = recusa as string[];
     } catch (e) {
       setEntregando(null);
       setMexendo(null);
@@ -187,7 +192,15 @@ export function Painel(props: {
       return atualizar();
     }
     // A pessoa vê o que fez em cima do cartão, e só então ele vai para o lugar novo.
-    const ids = (parametros.p_ids as string[] | undefined) ?? [String(parametros.p_id)];
+    const ids = ((parametros.p_ids as string[] | undefined) ?? [String(parametros.p_id)]).filter((id) => !ficaram.includes(id));
+    if (funcao === "dar_baixa") {
+      setBaixando(false);
+      const numeros = (pedidos ?? []).filter((p) => ficaram.includes(p.id)).map((p) => `nº ${p.numero}`).join(", ");
+      mostrar({
+        titulo: ids.length === 1 ? "1 pedido encerrado" : ids.length ? `${ids.length} pedidos encerrados` : "Nenhum pedido foi encerrado",
+        ...(ficaram.length ? { corpo: `Ficou de fora: ${numeros}. Já tinha mudado em outro aparelho.`, erro: !ids.length } : {}),
+      });
+    }
     const feito = oQueFoiFeito(funcao, parametros, pedidos?.find((p) => p.id === ids[0]));
     const marcar = (f?: Feito) => setFeitos((atuais) => {
       const outros = Object.entries(atuais).filter(([id]) => !ids.includes(id));
@@ -214,6 +227,7 @@ export function Painel(props: {
     setEntregando(null);
     setRevendo(null);
     setMexendo(null);
+    setBaixando(false);
     setPausando(false);
     setEtapa(null);
     setEditandoDocumentos(false);
@@ -297,6 +311,7 @@ export function Painel(props: {
     .sort((a, b) => Number(Boolean(a.confirmado_em)) - Number(Boolean(b.confirmado_em)) || esperaDesde(a).localeCompare(esperaDesde(b)));
   const fotos = useFotosDeQuemPediu(empresa ? ativos.filter((p) => p.origem === "catalogo").map((p) => p.id) : []);
   const marcados = ativos.filter(paraDepois).sort((a, b) => a.agendado_para!.localeCompare(b.agendado_para!));
+  const baixaveis = empresa ? ativos.filter(daParaBaixar) : [];
   const novos = Object.values(novosPorUnidade).reduce((soma, n) => soma + n, 0);
   const aguardando = empresa ? (novosPorUnidade[perfil.id] ?? 0) : 0;
   const outrasComNovos = acessos.filter((a) => a.perfil.id !== perfil.id && novosPorUnidade[a.perfil.id]);
@@ -610,6 +625,9 @@ export function Painel(props: {
               <button key={qual} aria-pressed={escolhida === qual} onClick={() => setEtapa(qual)}>{qual === "prontos" ? "Prontos" : nome} {grupo.length}</button>
             ))}
           </div>
+        )}
+        {baixaveis.length > 1 && (
+          <button className="botao secundario pequeno dar-baixa" onClick={() => setBaixando(true)}><CheckCheck aria-hidden /> Dar baixa em vários</button>
         )}
         <div className="quadro" data-etapa={escolhida ?? undefined}>
           {grupos.map(([qual, nome, grupo]) => (
@@ -1038,6 +1056,11 @@ export function Painel(props: {
 
       {revendo && (
         <PedidoFeito pedido={revendo} podeBloquear={papel === "dono" || papel === "gerente"} aoImprimir={() => imprimir(revendo)} aoFechar={() => setRevendo(null)} mostrar={mostrar} />
+      )}
+
+      {baixando && (
+        <BaixaEmVarios pedidos={baixaveis} fora={ativos.length - baixaveis.length} aoFechar={() => setBaixando(false)}
+          darBaixa={(p_ids, p_pagamento) => executar("dar_baixa", { p_ids, p_pagamento })} />
       )}
 
       {recebendo && (

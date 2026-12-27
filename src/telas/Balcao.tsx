@@ -19,7 +19,7 @@ type Forma = Exclude<Pagamento, "pago" | "credito">;
 type Recado = { titulo: string; corpo?: string };
 // Sem pagamento marcado de saída: no fim do dia, o caixa depende desta escolha.
 const EM_BRANCO = { nome: "", forma: "" as Forma | "depois" | "", recebido: "" };
-const FORMAS = [["dinheiro", "Dinheiro"], ["cartao", "Cartão"], ["pix", "Pix"]] as const;
+export const FORMAS = [["dinheiro", "Dinheiro"], ["cartao", "Cartão"], ["pix", "Pix"]] as const;
 const TUDO = "Tudo";
 const semAcento = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 

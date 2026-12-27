@@ -578,6 +578,15 @@ const FUNCOES: Record<string, (e: EstadoDemo, p: Parametros) => unknown> = {
     if (x.origem === "balcao") Object.assign(x, { pago_em: x.pago_em ?? agora(), pagamento: p.p_pagamento ?? x.pagamento });
     encerrar(e, x, "entregue");
   },
+  dar_baixa: (e, p) => {
+    for (const id of p.p_ids as string[]) {
+      const x = achar(e, { p_id: id });
+      if (x.origem === "balcao") Object.assign(x, { pago_em: x.pago_em ?? agora(), pagamento: x.pago_em ? x.pagamento : p.p_pagamento });
+      if (!x.entregador_id && !x.retirada) Object.assign(x, { entrega_propria: true, pronto: true });
+      encerrar(e, x, "entregue");
+    }
+    return [];
+  },
   recebi_dinheiro: (e, p) => acertar(e, p, { acertado_em: agora() }),
   nao_recebi_dinheiro: (e, p) => acertar(e, p, { contestado_em: agora() }),
   vender_no_balcao: (e, p) => {

@@ -43,7 +43,7 @@ export function Perfil() {
       <CartaoInstalar para="cliente" />
 
       <ul className="linhas menu">
-        <li><Link className="linha" to="/pedidos"><ClipboardList aria-hidden /><div><b>Meus pedidos</b></div><ChevronRight /></Link></li>
+        <li><Link className="linha" to="/pedidos"><ClipboardList aria-hidden /><div><b>Meus pedidos</b><small>Acompanhe e peça de novo</small></div><ChevronRight /></Link></li>
         <li>
           <button className="linha" onClick={() => setAberta("entrega")}>
             <MapPin aria-hidden />
