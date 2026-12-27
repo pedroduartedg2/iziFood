@@ -613,6 +613,14 @@ dialog.foto-inteira.saindo[open] { animation-name: sumir; }
 .contas div, .resumo-itens li { display: flex; justify-content: space-between; gap: 12px; }
 .contas dd { margin: 0; font-variant-numeric: tabular-nums; }
 .contas div:last-child { font-weight: 700; font-size: 1.1rem; }
+.conferir { display: grid; gap: 8px; }
+.conferir li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--lilas); }
+.conferir svg { flex: none; color: var(--marca); }
+.conferir li > div { display: grid; gap: 1px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.conferir span { font-size: .88rem; color: var(--cinza); }
+.conferir .alerta { background: #ffe9a8; color: #4d3500; }
+.conferir .alerta span { color: inherit; }
+.conferir .alerta .botao { margin-top: 8px; }
 .resumo-itens { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--linha); }
 .resumo-itens small { display: block; }
 .etapas li { position: relative; display: flex; align-items: center; gap: 12px; padding-bottom: 16px; color: var(--cinza); }

@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { Aceite, BotaoAcao, Campo, Janela } from "../../componentes/Base";
+import { BotaoAcao, Campo, Janela } from "../../componentes/Base";
 import { CampoDinheiro, Escolha } from "../../componentes/Campos";
 import { Formulario } from "../../componentes/Formulario";
 import { ListaDeItens } from "../../componentes/ListaDeItens";
@@ -12,11 +12,12 @@ import { chaveCidade, permissaoDeLocalizacao, type Ponto, posicaoDoAparelho } fr
 import { guardarEntrega } from "../../lib/conta";
 import type { PedidoDemo } from "../../lib/estadoDemo";
 import { formatarTelefone, marcado, paraCentavos, reais } from "../../lib/formato";
-import { type Aqui, estaLonge, type Longe, porExtenso, temPrecisao } from "../../lib/longe";
+import { type Aqui, estaLonge, type Longe, temPrecisao } from "../../lib/longe";
 import { type CupomUsado, descontoDoCupom, descreverItens, ondeEntrega, precoDoItem, taxaDeEntrega, taxasDe } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
 import { mesmoNome } from "../../lib/texto";
 import type { Cardapio } from "../../lib/tipos";
+import { ConferirPedido } from "./ConferirPedido";
 import {
   bairroNaLoja, CamposContato, CamposDoEndereco, EstouAqui, Icone, lerContato, lerEndereco, localDoEndereco, nomeDoLugar, SelectBairro, TrocarEndereco,
 } from "./Enderecos";
@@ -29,6 +30,8 @@ const nomeDoDia = (dia: string) => {
   const nome = marcado(`${dia}T12:00`).slice(0, -", 12:00".length);
   return nome.charAt(0).toUpperCase() + nome.slice(1);
 };
+/** O que a pessoa preencheu, para dar a última olhada antes de enviar. destino: null para quem vai buscar. */
+type Revisao = { contato: { nome: string; telefone: string }; destino: Endereco | null; troco: number | null; longe: Longe | null };
 type Vagas = { dia: string; horas: string[] }[];
 
 export function Sacola(props: {
@@ -85,7 +88,7 @@ export function Sacola(props: {
   useEffect(() => {
     void permissaoDeLocalizacao().then(async (p) => p === "granted" && setAqui(await posicaoDoAparelho(true))).catch(() => {});
   }, []);
-  const [longe, setLonge] = useState<{ dados: FormData; destino: Endereco; aviso: Longe } | null>(null);
+  const [revisao, setRevisao] = useState<Revisao | null>(null);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   // Um token por sacola: reenviar depois de uma queda de internet não cria outro pedido.
@@ -127,21 +130,31 @@ export function Sacola(props: {
     setBairro(bairroNaLoja(local, e.bairro));
     setPonto(undefined);
     setTrocando(false);
-    setLonge(null);
+    setRevisao(null);
   }
 
-  /** certeza: a pessoa já disse que o endereço está certo, mesmo estando longe dele. */
-  async function enviar(dados: FormData, certeza = false) {
-    const texto = (nome: string) => String(dados.get(nome) ?? "").trim();
-    const troco = texto("troco") ? paraCentavos(texto("troco")) : null;
-    if (troco !== null && troco < total) {
-      return setErro(`O troco precisa ser para um valor maior que ${reais(total)}.`);
-    }
+  const trocoCurto = (troco: number | null) => troco !== null && troco < total && `O troco precisa ser para um valor maior que ${reais(total)}.`;
+
+  async function revisar(dados: FormData) {
+    const texto = String(dados.get("troco") ?? "").trim();
+    const troco = texto ? paraCentavos(texto) : null;
+    const curto = trocoCurto(troco);
+    if (curto) return setErro(curto);
+    setErro("");
     const contato = pedeContato ? lerContato(dados) : { nome: cliente.nome!, telefone: cliente.telefone! };
     // Quem vai buscar não digita endereço, e o que já estava guardado continua.
     const destino = retirada ? null
       : !escolhido ? lerEndereco(dados, { id: idNovo, cidade, bairro, ponto })
         : { ...escolhido, cidade, bairro: mesmoNome(escolhido.bairro, bairro) ? escolhido.bairro : bairro, ponto: escolhido.ponto ?? ponto };
+    const longe = destino && aqui && !marcar && !loja.demonstracao
+      ? await estaLonge(aqui, destino, cliente.enderecos.filter((e) => localDoEndereco(e, cidades))).catch(() => null) : null;
+    setRevisao({ contato, destino, troco, longe });
+  }
+
+  async function enviar({ contato, destino, troco }: Revisao) {
+    // O preço pode ter mudado com o resumo aberto.
+    const curto = trocoCurto(troco);
+    if (curto) return setErro(curto);
     // Na demonstração, o pedido só vai para o painel de exemplo deste aparelho. O endereço da pessoa não muda.
     if (loja.demonstracao) {
       return props.aoDemonstrar({
@@ -150,11 +163,6 @@ export function Sacola(props: {
         pagamento, troco, retirada, taxa: taxa ?? 0, total,
       });
     }
-    if (destino && aqui && !certeza && !marcar) {
-      const aviso = await estaLonge(aqui, destino, cliente.enderecos.filter((e) => localDoEndereco(e, cidades))).catch(() => null);
-      if (aviso) return setLonge({ dados, destino, aviso });
-    }
-    setLonge(null);
     if (destino) lembrarEndereco(destino, contato);
     else gravarCliente({ ...lerCliente(), ...contato });
     const sacola = JSON.stringify(itens);
@@ -254,6 +262,20 @@ export function Sacola(props: {
       {contato}
     </>
   );
+  const nomes: Record<Pagar, string> = {
+    pix: "Pix", credito: "Cartão no app", cartao: retirada ? "Cartão na loja" : "Cartão na entrega", dinheiro: "Dinheiro",
+  };
+  const quandoPaga = pagamento === "pix" ? "Você paga quando a loja aceitar o pedido."
+    : pagamento === "credito" ? "Crédito, à vista. Você coloca o cartão quando a loja aceitar o pedido." : "";
+  const contas = (
+    <dl className="contas">
+      <div><dt>Subtotal</dt><dd>{reais(subtotal)}</dd></div>
+      {desconto > 0 && <div><dt>Cupom {cupom!.codigo}</dt><dd>- {reais(desconto)}</dd></div>}
+      <div><dt>{retirada ? "Retirada" : "Entrega"}</dt><dd>{taxa === null ? `Escolha ${atual ? "o bairro" : "a cidade"}` : taxa ? reais(taxa) : "Grátis"}</dd></div>
+      <div><dt>Total</dt><dd>{reais(total)}</dd></div>
+    </dl>
+  );
+  const naoPode = falta > 0 || !podePedir(loja) || Boolean(cupom && !desconto);
   const pagar = (
     <>
       {loja.agenda && loja.aberta && (
@@ -280,64 +302,47 @@ export function Sacola(props: {
         </div>
       )}
       <Escolha rotulo={porEtapas ? "Forma de pagamento" : "Como vai pagar?"} valor={pagamento} aoMudar={setPagamento} opcoes={[
-        ...(loja.aceita_pix ? ([["pix", "Pix"]] as const) : []),
-        ...(loja.aceita_credito ? ([["credito", "Cartão no app"]] as const) : []),
-        ["cartao", retirada ? "Cartão na loja" : "Cartão na entrega"],
-        ["dinheiro", "Dinheiro"],
+        ...(loja.aceita_pix ? ([["pix", nomes.pix]] as const) : []),
+        ...(loja.aceita_credito ? ([["credito", nomes.credito]] as const) : []),
+        ["cartao", nomes.cartao],
+        ["dinheiro", nomes.dinheiro],
       ]} />
-      {pagamento === "pix" && <small>Você paga quando a loja aceitar o pedido.</small>}
-      {pagamento === "credito" && <small>Crédito, à vista. Você coloca o cartão quando a loja aceitar o pedido.</small>}
+      {quandoPaga && <small>{quandoPaga}</small>}
       {pagamento === "dinheiro" && (
         <CampoDinheiro rotulo="Precisa de troco para quanto?" nome="troco" obrigatorio={false} vazio="Não preciso" />
       )}
       {(loja.tem_cupom || cupom) && <CampoCupom slug={loja.slug} cupom={cupom} subtotal={subtotal} aoMudar={setCupom} />}
-      <dl className="contas">
-        <div><dt>Subtotal</dt><dd>{reais(subtotal)}</dd></div>
-        {desconto > 0 && <div><dt>Cupom {cupom!.codigo}</dt><dd>- {reais(desconto)}</dd></div>}
-        <div><dt>{retirada ? "Retirada" : "Entrega"}</dt><dd>{taxa === null ? `Escolha ${atual ? "o bairro" : "a cidade"}` : taxa ? reais(taxa) : "Grátis"}</dd></div>
-        <div><dt>Total</dt><dd>{reais(total)}</dd></div>
-      </dl>
+      {contas}
     </>
   );
   const ondeEComo = loja.retirada ? "Como quer receber?" : escolhido ? "Entregar aqui?" : "Onde entregar?";
 
   return (
     <Janela titulo={porEtapas ? "Seu pedido" : ondeEComo} aoFechar={aoFechar}>
-      <Formulario erro={erro} ocupado={ocupado} aoEnviar={(dados) => enviar(dados)}
+      <Formulario erro={revisao ? "" : erro} aoEnviar={revisar}
         etapas={porEtapas ? [
           { chave: "receber", titulo: ondeEComo, conteudo: receber },
           { chave: "pagar", titulo: marcar ? "Quando e como pagar?" : "Como vai pagar?", conteudo: pagar },
         ] : undefined}
         final={(
-          <>
-            <button className="botao principal" disabled={ocupado || falta > 0 || !podePedir(loja) || Boolean(cupom && !desconto)}>
-              {ocupado ? "Enviando..." : "Fazer pedido"} {!ocupado && taxa !== null && <b>{reais(total)}</b>}
-            </button>
-            <Aceite ao="Ao pedir" />
-          </>
+          <button className="botao principal" disabled={naoPode}>
+            Revisar pedido {taxa !== null && <b>{reais(total)}</b>}
+          </button>
         )}
         voltar={props.direto ? "Voltar para o cardápio" : "Voltar para a sacola"}
         aoVoltar={() => (props.direto ? aoFechar() : setFinalizando(false))}>
         {!porEtapas && <>{receber}{pagar}</>}
       </Formulario>
       {trocando && <TrocarEndereco loja={daqui} atual={escolhido?.id} aoEscolher={escolher} aoFechar={() => setTrocando(false)} />}
-      {longe && (
-        <Janela espacada titulo="O endereço está certo?" aoFechar={() => setLonge(null)}>
-          <p>
-            Você está pedindo para <b>{nomeDoLugar(longe.destino)}</b>
-            {longe.destino.apelido && `, ${longe.destino.endereco}`}, mas parece estar {longe.aviso.perto
-              ? <>em <b>{nomeDoLugar(longe.aviso.perto)}</b></>
-              : `a uns ${porExtenso(longe.aviso.km!)} de ${longe.aviso.ateCidade ? atual?.cidade : "lá"}`}.
-          </p>
-          <div className="acoes">
-            <button type="button" className="botao principal" onClick={() => void enviar(longe.dados, true)}>Sim, entregar em {nomeDoLugar(longe.destino)}</button>
-            {longe.aviso.perto
-              ? <button type="button" className="botao secundario" onClick={() => escolher(longe.aviso.perto!)}>Trocar para {nomeDoLugar(longe.aviso.perto)}</button>
-              : escolhido
-                ? <button type="button" className="botao secundario" onClick={() => { setLonge(null); setTrocando(true); }}>Trocar o endereço</button>
-                : <button type="button" className="botao secundario" onClick={() => setLonge(null)}>Voltar e corrigir</button>}
-          </div>
-        </Janela>
+      {revisao && (
+        <ConferirPedido {...revisao} loja={loja} itens={itens} preco={preco} cidade={atual?.cidade} contas={contas} total={total}
+          quando={marcar ? marcado(`${dia}T${hora}`) : !retirada && loja.tempo ? `Costuma chegar em ${loja.tempo.de} a ${loja.tempo.ate} minutos` : null}
+          pagamento={{ nome: nomes[pagamento], detalhe: pagamento !== "dinheiro" ? quandoPaga : revisao.troco ? `Troco para ${reais(revisao.troco)}` : "Sem troco" }}
+          erro={erro} ocupado={ocupado} bloqueado={naoPode}
+          aoTrocarPara={escolher}
+          aoTrocar={() => { setRevisao(null); if (escolhido) setTrocando(true); }}
+          aoConfirmar={() => void enviar(revisao)}
+          aoFechar={() => { setRevisao(null); setErro(""); }} />
       )}
     </Janela>
   );
