@@ -1393,3 +1393,11 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
 .rp-logos .foto { flex: none; width: 52px; height: 52px; border: 2px solid #fff; border-radius: 16px; }
 .rp-logos .foto + .foto { margin-left: -12px; }
 .aviso-demo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; width: min(1080px, 100% - 32px); margin: 0 auto 24px; padding: 14px 16px; border-radius: var(--raio); background: var(--lilas); }
+
+/* O mapa não abriu: fica acima da barra de baixo, por alguns segundos. */
+.sem-mapa {
+  position: fixed; inset: auto 16px calc(84px + env(safe-area-inset-bottom)); z-index: 30; margin: auto; max-width: 420px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 14px;
+  padding: 14px 18px; border-radius: 16px; background: var(--capa); color: var(--sobre-capa);
+}
+.sem-mapa a { color: inherit; font-weight: 700; }
