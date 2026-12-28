@@ -1419,3 +1419,24 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
 .mapa .maplibregl-ctrl-group { border-radius: 12px; overflow: hidden; }
 .mapa .maplibregl-ctrl-group button { width: 44px; height: 44px; min-height: 0; }
 .conferir .ligacao { min-height: 36px; padding: 4px 0; margin-bottom: -6px; font-size: .88rem; }
+
+/* Conta criada, falta abrir o link do e-mail. */
+.confirmar-email { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.confirmar-email > span { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--lilas); color: var(--marca); }
+.confirmar-email > span svg { width: 34px; height: 34px; }
+.confirmar-email h1 { outline: 0; }
+.confirmar-email p { overflow-wrap: anywhere; }
+.confirmar-email > .botao { width: 100%; font-variant-numeric: tabular-nums; }
+
+/* As lojas de cada representante. */
+.rp-codigo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 14px; background: var(--lilas); }
+.rp-codigo b { font-size: 1.3rem; letter-spacing: .08em; }
+.rp-lojas { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.rp-lojas li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 12px 14px; border: 1px solid var(--linha); border-radius: 14px; }
+.rp-lojas svg { flex: none; width: 22px; height: 22px; color: var(--marca); }
+.rp-lojas div { display: grid; flex: 1 1 150px; min-width: 0; overflow-wrap: anywhere; }
+.rp-lojas span { padding: 4px 10px; border-radius: 99px; background: var(--lilas); font-size: .82rem; font-weight: 600; }
+.rp-lojas [data-fase="vendendo"] { background: #dcf7e3; color: #14532d; }
+.rp-lojas [data-fase="bloqueada"] { background: #fde8e8; color: #8f1d1d; }
+.rp-pessoa .botao { justify-self: start; margin-top: 6px; }
+.rp-trouxe { display: grid; gap: 4px; }

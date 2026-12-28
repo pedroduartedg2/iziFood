@@ -29,7 +29,7 @@ select entrar('0a');
 select lives_ok($$ select admin_liberar_representante(' 0B@Teste.dev ', ' Bia Dias ') $$, 'libera pelo e-mail');
 select lives_ok($$ select admin_liberar_representante('0d@teste.dev', 'Davi') $$, 'libera antes de a conta existir');
 select throws_ok($$ select admin_liberar_representante('sem-arroba', 'Bia') $$, '23514', null, 'e-mail inválido não entra');
-select is(admin_representantes() -> 0, '{"nome": "Bia Dias", "email": "0b@teste.dev", "cidades": [], "tem_conta": true}', 'mostra quem já tem conta');
+select is((admin_representantes() -> 0) - 'codigo', '{"nome": "Bia Dias", "email": "0b@teste.dev", "cidades": [], "tem_conta": true}', 'mostra quem já tem conta');
 select is(admin_representantes() -> 1 ->> 'tem_conta', 'false', 'e quem ainda não tem');
 select lives_ok($$ select admin_liberar_representante('0b@teste.dev', 'Bia Dias', '[{"cidade": " Tombos ", "uf": "MG", "x": 1}, {"cidade": "Tombos", "uf": "MG"}]') $$, 'coloca as cidades');
 select is(admin_representantes() #> '{0,cidades}', '[{"uf": "MG", "cidade": "Tombos"}]', 'sem repetir e só com o que importa');

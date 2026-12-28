@@ -7,6 +7,7 @@ import { CartaoInstalar } from "../../componentes/Instalar";
 import { Ir } from "../../componentes/Ir";
 import { lerCliente } from "../../lib/aparelho";
 import { NOMES } from "../../lib/apps";
+import { comCodigo } from "../../lib/indicacao";
 import { sairDaConta } from "../../lib/conta";
 import { JanelaConta } from "../Conta";
 import { useArea } from "./AreaDoCliente";
@@ -62,7 +63,7 @@ export function Perfil() {
           </li>
         )}
         <li>
-          <Ir app="loja" className="linha" to="/painel">
+          <Ir app="loja" className="linha" to={comCodigo("/painel")}>
             <Store aria-hidden /><div><b>Tenho uma loja</b><small>Entrar ou se cadastrar no {NOMES.loja}</small></div><ChevronRight />
           </Ir>
         </li>

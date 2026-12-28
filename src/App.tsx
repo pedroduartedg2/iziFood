@@ -9,6 +9,7 @@ import { enderecoDo, ESTE_APP, NOMES, PAINEL_ANTIGO } from "./lib/apps";
 import { appDoConvite, type Convite, querCriar, textoDoConvite } from "./lib/convite";
 import { acharAviso, doAdmin } from "./lib/destino";
 import { completarConta } from "./lib/entrada";
+import { esquecerIndicacao } from "./lib/indicacao";
 import { chamar, supabase, temSessao } from "./lib/supabase";
 import type { Acesso, Aviso, Papel, Perfil } from "./lib/tipos";
 import { criarLoja } from "./lib/unidades";
@@ -184,6 +185,7 @@ export default function App({ admin = false }: { admin?: boolean }) {
         <FormPerfil usuario={sessao.user.id} perfil={null} comCatalogo tipo={TIPO[ESTE_APP]} aoSalvar={async (perfil, dados) => {
           // Se o catálogo falhar, a loja já existe, e a aba Catálogo oferece criar de novo.
           const loja = perfil.tipo === "empresa" && lojaDoCadastro(dados);
+          if (perfil.tipo === "empresa") esquecerIndicacao();
           if (loja) await criarLoja(perfil, loja).catch(() => {});
           await carregar();
         }} />

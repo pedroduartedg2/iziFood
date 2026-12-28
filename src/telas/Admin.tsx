@@ -12,7 +12,7 @@ import { chamar } from "../lib/supabase";
 import { simples } from "../lib/texto";
 import { type Aviso, type Perfil, type Precos, ROTULO_VEICULO } from "../lib/tipos";
 import { Cobranca, JanelaPreco } from "./AdminCobranca";
-import { Representantes } from "./AdminRepresentantes";
+import { QuemTrouxe, Representantes } from "./AdminRepresentantes";
 import { Hoje } from "./AdminHoje";
 import { BotaoConta } from "./Conta";
 import { JanelaDocumentos } from "./Documentos";
@@ -31,6 +31,8 @@ type Cadastro = Perfil & Precos & {
   avaliacoes: number;
   /** Abre só pelo link, para o representante mostrar. */
   demonstracao: boolean;
+  /** Quem trouxe a loja. email null: a pessoa excluiu a conta. */
+  representante: { email: string | null; nome: string; no_cadastro: boolean } | null;
 };
 
 const ROTULO = { pendente: "Esperando aprovação", aprovado: "Aprovado", bloqueado: "Bloqueado" };
@@ -111,6 +113,7 @@ export function Admin({ usuario }: { usuario: string }) {
           {(c.situacao !== "aprovado" || c.pendencia) && (
             <small className={c.situacao === "bloqueado" ? "erro" : undefined}>{c.pendencia && c.situacao !== "bloqueado" ? "Cadastro incompleto" : ROTULO[c.situacao]}</small>
           )}
+          {c.representante && <small>Trazida por {c.representante.nome}</small>}
           {c.demonstracao && <small>Demonstração, fora da lista</small>}
         </div>
         <ChevronRight />
@@ -135,6 +138,7 @@ export function Admin({ usuario }: { usuario: string }) {
             {c.preco_proprio && ", preço combinado"}.
           </p>
         )}
+        {c.tipo === "empresa" && <QuemTrouxe loja={c} aoMudar={(email) => mudar("admin_marcar_representante", { p_loja: c.id, p_email: email })()} />}
         {c.demonstracao && <p className="observacao">Loja de demonstração. Os clientes não acham na lista nem na busca. Só abre pelo link.</p>}
         {c.nota !== null && <p>Avaliação: <Media nota={c.nota} total={c.avaliacoes} /></p>}
         {c.pendencia && <p className="observacao">Cadastro incompleto. A pessoa vê no app o que falta.</p>}
@@ -170,7 +174,7 @@ export function Admin({ usuario }: { usuario: string }) {
   const paraAprovar = (lista ?? []).filter((c) => c.situacao === "pendente" && !c.pendencia);
   const pendentes = paraAprovar.filter((c) => c.tipo === aba);
   const todos = (lista ?? []).filter((c) => c.tipo === aba && !paraAprovar.includes(c));
-  const achados = todos.filter((c) => simples(`${c.nome} ${c.cidade} ${c.telefone}`).includes(simples(busca.trim())));
+  const achados = todos.filter((c) => simples(`${c.nome} ${c.cidade} ${c.telefone} ${c.representante?.nome ?? ""}`).includes(simples(busca.trim())));
   const lojas = aba === "empresa";
 
   if (entrada === "codigo") return <PedirCodigo aoEntrar={() => void carregar()} />;
@@ -207,7 +211,7 @@ export function Admin({ usuario }: { usuario: string }) {
           </div>
         )}
         {lista && lojas && <Hoje />}
-        {lista && aba === "cobranca" ? <Cobranca /> : lista && aba === "vendas" ? <Representantes /> : !lista ? !erro && <Esqueleto como="cartoes" /> : (
+        {lista && aba === "cobranca" ? <Cobranca /> : lista && aba === "vendas" ? <Representantes lojas={lista.filter((c) => c.representante)} abrir={setAberto} /> : !lista ? !erro && <Esqueleto como="cartoes" /> : (
           <>
             <h1>Para aprovar</h1>
             {pendentes.length
@@ -232,7 +236,7 @@ export function Admin({ usuario }: { usuario: string }) {
               <h2>{lojas ? "Lojas" : "Entregadores"} ({todos.length})</h2>
               <button className="botao secundario pequeno" onClick={() => setSenha(true)}><KeyRound /> Nova senha</button>
             </div>
-            <input type="search" aria-label={lojas ? "Buscar loja" : "Buscar entregador"} placeholder="Buscar por nome, cidade ou telefone" value={busca}
+            <input type="search" aria-label={lojas ? "Buscar loja" : "Buscar entregador"} placeholder={lojas ? "Nome, cidade, telefone ou representante" : "Buscar por nome, cidade ou telefone"} value={busca}
               onChange={(e) => setBusca(e.target.value)} />
             {achados.length
               ? <ul className="linhas grade">{achados.map(linha)}</ul>

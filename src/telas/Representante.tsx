@@ -12,7 +12,8 @@ import { enderecoDo, ESTE_APP } from "../lib/apps";
 import { DEMOS, linkDaDemo, logoDaDemo, TIPOS_DEMO } from "../lib/demonstracao";
 import { chaveDe, nomeDe } from "../lib/cidadeDemo";
 import { completarConta } from "../lib/entrada";
-import { type Area, baixarMaterial, linkDoMaterial, type Material } from "../lib/material";
+import { comCodigo, guardarMeuCodigo } from "../lib/indicacao";
+import { type Area, baixarMaterial, type Fase, linkDoMaterial, type Material } from "../lib/material";
 import { chamar, supabase, temSessao } from "../lib/supabase";
 import type { Conta } from "../lib/tipos";
 import { usePrecos } from "../lib/usePrecos";
@@ -25,6 +26,10 @@ const LINKS = [
   { Icone: Bike, nome: "Cadastrar entregador", para: "De moto ou carro, precisa da CNH digital em PDF", link: `${enderecoDo("entregador")}/?criar=entregador`, texto: "Cadastre-se para fazer entregas com o iziFood" },
   { Icone: UtensilsCrossed, nome: "Loja para testar de verdade", para: "O pedido chega no painel, do começo ao fim", link: `${enderecoDo("cliente")}/izi-burger`, texto: "Veja como fica o cardápio de uma loja no iziFood" },
 ];
+
+const FASES: Record<Fase, string> = {
+  analise: "Esperando aprovação", cardapio: "Falta o cardápio", pronta: "Pronta, ainda sem pedido", vendendo: "Já vende pelo app", bloqueada: "Bloqueada",
+};
 
 /** O último tipo de loja mostrado, neste aparelho. */
 const TIPO = "representante-tipo";
@@ -64,7 +69,9 @@ export function Representante() {
       if (data.session) await completarConta(data.session.user).catch((e) => console.error("conta", e));
       try {
         const nova = await chamar<Area | null>("area_do_representante");
-        if (vivo) setArea(nova);
+        if (!vivo) return;
+        guardarMeuCodigo(nova?.codigo ?? null);
+        setArea(nova);
       } catch {
         if (!vivo) return;
         setFalhou(true);
@@ -110,6 +117,8 @@ function Dentro({ area, email }: { area: Area; email: string }) {
   const daqui = cidades.find((l) => chaveDe(l) === chave) ?? cidades[0];
   /** Para quem recebe o link, só a escolhida. Para o representante, todas, para trocar lá dentro. */
   const mandar = daqui ? [daqui] : [];
+  /** Todo link que sai daqui leva o código: a loja que se cadastrar por ele fica ligada a esta pessoa. */
+  const meu = (link: string) => comCodigo(link, area.codigo);
   const abrir = daqui ? [daqui, ...cidades.filter((l) => l !== daqui)] : [];
   return (
     <div className="painel">
@@ -126,6 +135,20 @@ function Dentro({ area, email }: { area: Area; email: string }) {
           <p>Coloque o nome, o logo e a cor dela, e apresente como se já estivesse pronta.</p>
           <Link className="botao principal" to="/apresentar"><Play /> Preparar visita</Link>
         </section>
+        {area.codigo && (
+          <section className="cartao largo">
+            <h2>Suas lojas{area.lojas.length > 0 && ` (${area.lojas.length})`}</h2>
+            <p className="rp-codigo">Seu código <b className="copiavel">{area.codigo}</b></p>
+            <small>Ele já vai em todos os links desta página. Se o dono se cadastrar sem o link, peça para digitar o código no fim do cadastro.</small>
+            {area.lojas.length > 0 && (
+              <ul className="rp-lojas">
+                {area.lojas.map((l) => (
+                  <li key={l.criado_em + l.nome}><Store aria-hidden /><div><b>{l.nome}</b><small>{nomeDe(l)}, desde {new Date(l.criado_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</small></div><span data-fase={l.fase}>{FASES[l.fase]}</span></li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
         <section className="rp-market">
           <h2>Lojas de demonstração</h2>
           <p>Escolha o tipo da loja. Peça em <b>Cardápio</b> e veja o pedido chegar em <b>Painel</b>, a tela de quem é dono. Nada é enviado.</p>
@@ -138,9 +161,9 @@ function Dentro({ area, email }: { area: Area; email: string }) {
             ))}
           </div>
           <div className="rp-abrir">
-            <a className="botao principal" href={linkDaDemo(`/${tipo}/painel`, abrir)} target="_blank" rel="noreferrer" aria-label={`Painel de ${DEMOS[tipo].tipo}`}>Painel</a>
-            <a className="botao secundario" href={linkDaDemo(`/${tipo}`, abrir)} target="_blank" rel="noreferrer" aria-label={`Cardápio de ${DEMOS[tipo].tipo}`}>Cardápio</a>
-            <a className="botao secundario" href={`https://wa.me/?text=${encodeURIComponent(`Veja como fica o seu cardápio no iziFood: ${linkDaDemo(`/${tipo}`, mandar)}`)}`}
+            <a className="botao principal" href={meu(linkDaDemo(`/${tipo}/painel`, abrir))} target="_blank" rel="noreferrer" aria-label={`Painel de ${DEMOS[tipo].tipo}`}>Painel</a>
+            <a className="botao secundario" href={meu(linkDaDemo(`/${tipo}`, abrir))} target="_blank" rel="noreferrer" aria-label={`Cardápio de ${DEMOS[tipo].tipo}`}>Cardápio</a>
+            <a className="botao secundario" href={`https://wa.me/?text=${encodeURIComponent(`Veja como fica o seu cardápio no iziFood: ${meu(linkDaDemo(`/${tipo}`, mandar))}`)}`}
               target="_blank" rel="noreferrer" aria-label={`Enviar ${DEMOS[tipo].tipo} pelo WhatsApp`}><MessageCircle aria-hidden /> Enviar</a>
           </div>
         </section>
@@ -153,8 +176,8 @@ function Dentro({ area, email }: { area: Area; email: string }) {
           <h2>Marketplace</h2>
           <p>O iziFood como o cliente vê: todas as lojas de demonstração juntas, com busca por loja e por comida.</p>
           <div className="rp-botoes">
-            <a className="botao principal" href={linkDaDemo("", abrir)} target="_blank" rel="noreferrer" aria-label="Abrir o marketplace"><LayoutGrid aria-hidden /> Abrir</a>
-            <a className="botao secundario" href={`https://wa.me/?text=${encodeURIComponent(`Veja como o iziFood mostra as lojas para quem vai pedir: ${linkDaDemo("", mandar)}`)}`}
+            <a className="botao principal" href={meu(linkDaDemo("", abrir))} target="_blank" rel="noreferrer" aria-label="Abrir o marketplace"><LayoutGrid aria-hidden /> Abrir</a>
+            <a className="botao secundario" href={`https://wa.me/?text=${encodeURIComponent(`Veja como o iziFood mostra as lojas para quem vai pedir: ${meu(linkDaDemo("", mandar))}`)}`}
               target="_blank" rel="noreferrer" aria-label="Enviar o marketplace pelo WhatsApp"><MessageCircle aria-hidden /> Enviar</a>
           </div>
           <a className="botao texto" href={enderecoDo("cliente")} target="_blank" rel="noreferrer">Ver as lojas que já estão no iziFood</a>
@@ -173,7 +196,7 @@ function Dentro({ area, email }: { area: Area; email: string }) {
         )}
         <h2>Links para usar na rua</h2>
         <ul className="linhas">
-          {LINKS.map(({ Icone, nome, para, link, texto }) => (
+          {LINKS.map((l) => ({ ...l, link: l.nome === "Cadastrar entregador" ? l.link : meu(l.link) })).map(({ Icone, nome, para, link, texto }) => (
             <li key={nome} className="linha rp-linha">
               <Icone aria-hidden />
               <a href={link} target="_blank" rel="noreferrer"><b>{nome}</b><span>{para}</span></a>

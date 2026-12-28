@@ -6,6 +6,7 @@ import { Ir } from "../componentes/Ir";
 import { PedidoVivo } from "../componentes/PedidoVivo";
 import { Simulador } from "../componentes/Simulador";
 import { reais } from "../lib/formato";
+import { comCodigo } from "../lib/indicacao";
 import { usePrecos } from "../lib/usePrecos";
 import burger from "../imagens/burger.webp";
 import dono from "../imagens/dono.webp";
@@ -19,7 +20,7 @@ import telaNovo from "../imagens/tela-novo.webp";
 import telaOferta from "../imagens/tela-oferta.webp";
 import "./sobre.css";
 
-const CADASTRAR = { app: "loja", to: "/painel?criar=loja" } as const;
+const CADASTRAR = { app: "loja", to: comCodigo("/painel?criar=loja") } as const;
 
 const CONVERSA = ["Tem cardápio?", "Quanto fica a entrega no Centro?", "Fiz o Pix, caiu aí?", "Já saiu?"];
 

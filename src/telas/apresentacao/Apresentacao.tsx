@@ -4,6 +4,7 @@ import { encode } from "uqr";
 import { Marca } from "../../componentes/Base";
 import { Simulador } from "../../componentes/Simulador";
 import { enderecoDo } from "../../lib/apps";
+import { comCodigo, meuCodigo } from "../../lib/indicacao";
 import { useTema } from "../../lib/cores";
 import { porcento, reais } from "../../lib/formato";
 import type { Cenario, Tabela } from "../../lib/simulador";
@@ -38,8 +39,8 @@ export function Apresentacao(props: { visita: Visita; precos: Tabela | null; aoS
   const [atual, setAtual] = useState(0);
   const { hoje, taxa } = v.cenario;
   const e = EXEMPLOS[v.tipo];
-  const cadastro = `${enderecoDo("loja")}/painel?criar=loja`;
-  const recado = `Oi! Aqui está o iziFood que mostrei para ${v.nome}. Para criar a loja: ${cadastro} E para refazer a conta: ${enderecoDo("cliente")}/sobre#simular`;
+  const cadastro = comCodigo(`${enderecoDo("loja")}/painel?criar=loja`, meuCodigo());
+  const recado = `Oi! Aqui está o iziFood que mostrei para ${v.nome}. Para criar a loja: ${cadastro} E para refazer a conta: ${comCodigo(`${enderecoDo("cliente")}/sobre#simular`, meuCodigo())}`;
 
   const telas: [string, string, ReactNode][] = [
     ["Abertura", "capa", (

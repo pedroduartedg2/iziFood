@@ -4,12 +4,13 @@ import { Link } from "react-router";
 import { Carregando, TelaMarca } from "../componentes/Base";
 import { Ir } from "../componentes/Ir";
 import { enderecoDo, NOMES } from "../lib/apps";
+import { comCodigo } from "../lib/indicacao";
 import type { Perfil } from "../lib/tipos";
 
 /** Quem chega em izifood.app/painel escolhe o app dele. criar: já disse o que é e vai direto. */
 export function AbrirApp({ criar }: { criar: Perfil["tipo"] | null }) {
   useEffect(() => {
-    if (criar) window.location.replace(criar === "empresa" ? `${enderecoDo("loja")}/painel?criar=loja` : `${enderecoDo("entregador")}/painel?criar=entregador`);
+    if (criar) window.location.replace(criar === "empresa" ? comCodigo(`${enderecoDo("loja")}/painel?criar=loja`) : `${enderecoDo("entregador")}/painel?criar=entregador`);
   }, [criar]);
   if (criar) return <Carregando />;
   return (

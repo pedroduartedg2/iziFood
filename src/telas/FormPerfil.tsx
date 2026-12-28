@@ -7,6 +7,7 @@ import { CampoDinheiro, CampoTelefone, Escolha } from "../componentes/Campos";
 import { type Etapa, Formulario } from "../componentes/Formulario";
 import { querCriar } from "../lib/convite";
 import { paraCentavos, telefoneValido } from "../lib/formato";
+import { indicacao } from "../lib/indicacao";
 import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
 import { type Loja, type Perfil, type Precos as TabelaPrecos, ROTULO_VEICULO, type Veiculo } from "../lib/tipos";
 import { CATEGORIAS, QUEM_ENTREGA } from "./Ajustes";
@@ -63,6 +64,7 @@ export function FormPerfil(props: Props) {
             p_endereco: texto("endereco"),
             p_cidade: linha.cidade,
             p_uf: linha.uf,
+            ...(texto("indicacao") && { p_indicacao: texto("indicacao") }),
           })
         : tabela.insert({ ...linha, id: props.usuario, tipo }).select().single());
     if (error) setErro(mensagemDeErro(error));
@@ -128,7 +130,7 @@ export function FormPerfil(props: Props) {
         { chave: "onde", titulo: "Onde ele fica?", conteudo: props.comCatalogo ? onde : <>{onde}{fim}</> },
         ...(props.comCatalogo ? [
           { chave: "vende", titulo: "O que você vende?", conteudo: <CamposVenda /> },
-          { chave: "entrega", titulo: "Como são as entregas?", apoio: "Com isso, o link da sua loja já fica pronto.", conteudo: <><CamposEntrega />{fim}</> },
+          { chave: "entrega", titulo: "Como são as entregas?", apoio: "Com isso, o link da sua loja já fica pronto.", conteudo: <><CamposEntrega /><QuemIndicou />{fim}</> },
         ] : []),
       ]
     : [
@@ -177,6 +179,32 @@ export function lojaDoCadastro(dados: FormData): Partial<Loja> | null {
   const taxa = paraCentavos(String(dados.get("taxa") ?? ""));
   return taxa === null ? null
     : { categoria: String(dados.get("categoria")), taxa_centavos: taxa, entrega_propria: dados.get("quem_entrega") === "loja" };
+}
+
+/** Pelo link do representante, já vem pronto. Quem perdeu o link digita o código. */
+function QuemIndicou() {
+  const [codigo, setCodigo] = useState(indicacao);
+  const [nome, setNome] = useState("");
+  const [digitando, setDigitando] = useState(false);
+  useEffect(() => {
+    if (!codigo) return;
+    // Um código que não existe mais não pode impedir o cadastro.
+    chamar<string | null>("quem_indica", { p_codigo: codigo }).then((n) => (n ? setNome(n) : setCodigo(null)), () => {});
+  }, [codigo]);
+  if (codigo) {
+    return (
+      <>
+        {nome && <p className="observacao">Quem apresentou o iziFood para você: <b>{nome}</b>.</p>}
+        <input type="hidden" name="indicacao" value={codigo} />
+      </>
+    );
+  }
+  if (!digitando) return <button type="button" className="ligacao" onClick={() => setDigitando(true)}>Tenho o código de um representante</button>;
+  return (
+    <Campo rotulo="Código do representante (opcional)" dica="É quem apresentou o iziFood para você. Se não tiver, deixe em branco.">
+      {(id) => <input id={id} name="indicacao" className="codigo" autoComplete="off" autoCapitalize="characters" placeholder="BIA482" maxLength={14} autoFocus />}
+    </Campo>
+  );
 }
 
 /** Ninguém se cadastra sem saber quanto custa. */

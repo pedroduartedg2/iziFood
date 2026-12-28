@@ -1,14 +1,51 @@
-import { FileText, MessageCircle, Pencil, Trash2, Upload } from "lucide-react";
+import { ChevronRight, FileText, MessageCircle, Pencil, Trash2, Upload } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { Campo, Janela } from "../componentes/Base";
 import { Esqueleto } from "../componentes/Esqueleto";
 import { EscolherCidades } from "../componentes/EscolherCidades";
 import { AREA_DE_VENDAS } from "../lib/apps";
 import { type Local, nomeDe } from "../lib/cidadeDemo";
+import { quando } from "../lib/formato";
 import { apagarMaterial, type Area, enviarMaterial } from "../lib/material";
 import { chamar } from "../lib/supabase";
 
-interface Pessoa { email: string; nome: string; cidades: Local[]; tem_conta: boolean }
+interface Pessoa { email: string; nome: string; codigo: string; cidades: Local[]; tem_conta: boolean }
+
+interface Trazida extends Local { id: string; nome: string; criado_em: string; representante: { email: string | null; nome: string; no_cadastro: boolean } | null }
+
+/** Na ficha da loja: quem trouxe, e como mudar se o link não foi usado. */
+export function QuemTrouxe({ loja, aoMudar }: { loja: Pick<Trazida, "representante">; aoMudar: (email: string | null) => Promise<void> }) {
+  const [pessoas, setPessoas] = useState<Pessoa[] | null>(null);
+  const [erro, setErro] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const r = loja.representante;
+  if (!pessoas) {
+    return (
+      <div className="rp-trouxe">
+        <p>{r ? <>Trazida por <b>{r.nome}</b>, {r.no_cadastro ? "pelo link ou código no cadastro" : "marcado aqui na administração"}.</> : "Sem representante. A loja veio sozinha."}</p>
+        {erro && <p className="erro" role="alert">{erro}</p>}
+        <button className="ligacao" onClick={() => void chamar<Pessoa[]>("admin_representantes").then(setPessoas, (e: Error) => setErro(e.message))}>{r ? "Mudar" : "Marcar representante"}</button>
+      </div>
+    );
+  }
+  return (
+    <div className="rp-trouxe">
+      <Campo rotulo="Quem trouxe esta loja">
+        {(id) => (
+          <select id={id} disabled={ocupado} value={r ? r.email ?? "saiu" : ""} onChange={(e) => {
+            setOcupado(true);
+            void aoMudar(e.target.value || null).finally(() => { setOcupado(false); setPessoas(null); });
+          }}>
+            <option value="">Ninguém, veio sozinha</option>
+            {r && !pessoas.some((p) => p.email === r.email) && <option value={r.email ?? "saiu"} disabled>{r.nome} (saiu)</option>}
+            {pessoas.map((p) => <option key={p.email} value={p.email}>{p.nome}</option>)}
+          </select>
+        )}
+      </Campo>
+      <button className="ligacao" disabled={ocupado} onClick={() => setPessoas(null)}>Deixar como está</button>
+    </div>
+  );
+}
 
 const convite = (p: Pessoa) => `https://wa.me/?text=${encodeURIComponent(
   `Oi, ${p.nome.split(" ")[0]}! Sua área de representante do iziFood está pronta: ${AREA_DE_VENDAS}\n\n`
@@ -16,7 +53,9 @@ const convite = (p: Pessoa) => `https://wa.me/?text=${encodeURIComponent(
 )}`;
 
 /** Quem pode abrir a área do representante e o que tem lá dentro. */
-export function Representantes() {
+export function Representantes({ lojas, abrir }: { lojas: Trazida[]; abrir: (id: string) => void }) {
+  const [vendo, setVendo] = useState<Pessoa | null>(null);
+  const de = (p: Pessoa) => lojas.filter((l) => l.representante?.email === p.email);
   const [pessoas, setPessoas] = useState<Pessoa[] | null>(null);
   const [area, setArea] = useState<Area | null>(null);
   const [erro, setErro] = useState("");
@@ -68,12 +107,14 @@ export function Representantes() {
         {pessoas.length > 0 && (
           <ul className="linhas">
             {pessoas.map((p) => (
-              <li key={p.email} className="linha rp-linha">
-                <div><b>{p.nome}</b><span className="copiavel">{p.email}</span><small>{p.cidades.map(nomeDe).join(", ") || "Sem cidade ainda"}</small>{!p.tem_conta && <small>Ainda não criou a conta</small>}</div>
+              <li key={p.email} className="linha rp-linha rp-pessoa">
+                <div><b>{p.nome}</b><span className="copiavel">{p.email}</span><small>Código {p.codigo}</small><small>{p.cidades.map(nomeDe).join(", ") || "Sem cidade ainda"}</small>{!p.tem_conta && <small>Ainda não criou a conta</small>}
+                  <button className="botao secundario pequeno" disabled={!de(p).length} onClick={() => setVendo(p)}>{{ 0: "Nenhuma loja ainda", 1: "1 loja" }[de(p).length] ?? `${de(p).length} lojas`}</button>
+                </div>
                 <button className="icone" aria-label={`Mudar ${p.nome}`} onClick={() => setEditando(p)}><Pencil /></button>
                 <a className="icone" href={convite(p)} target="_blank" rel="noreferrer" aria-label={`Enviar o convite de ${p.nome} pelo WhatsApp`}><MessageCircle /></a>
                 <button className="icone" aria-label={`Tirar ${p.nome}`} onClick={() => {
-                  if (window.confirm(`Tirar o acesso de ${p.nome}?`)) void fazer(() => chamar("admin_tirar_representante", { p_email: p.email }));
+                  if (window.confirm(`Tirar o acesso de ${p.nome}? O código para de valer. As lojas que trouxe continuam marcadas.`)) void fazer(() => chamar("admin_tirar_representante", { p_email: p.email }));
                 }}><Trash2 /></button>
               </li>
             ))}
@@ -106,6 +147,17 @@ export function Representantes() {
           }} />
         </label>
       </section>
+      {vendo && (
+        <Janela espacada titulo={`Lojas de ${vendo.nome}`} aoFechar={() => setVendo(null)}>
+          <ul className="linhas">
+            {de(vendo).map((l) => (
+              <li key={l.id}><button className="linha" onClick={() => { setVendo(null); abrir(l.id); }}>
+                <div><b>{l.nome}</b><span>{l.cidade} - {l.uf}</span><small>Cadastro: {quando(l.criado_em)}</small></div><ChevronRight />
+              </button></li>
+            ))}
+          </ul>
+        </Janela>
+      )}
       {editando && (
         <Janela espacada titulo={editando.nome} aoFechar={() => setEditando(null)}>
           <FormPessoa pessoa={editando} salvar={salvar} />

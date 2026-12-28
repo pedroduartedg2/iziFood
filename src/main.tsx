@@ -11,6 +11,7 @@ import { abreNoPainel } from "./lib/aparelho";
 import { AREA_DE_VENDAS, enderecoDo, ESTE_APP, PAINEL_DEMO, SEPARADOS } from "./lib/apps";
 import { lerCidadeDoLink } from "./lib/cidadeDemo";
 import { CHEGADA } from "./lib/google";
+import "./lib/indicacao"; // antes de a página trocar de endereço
 import "./lib/nativo";
 import "./lib/mapa";
 import "./lib/instalar"; // cedo, para não perder o aviso do navegador de que dá para instalar

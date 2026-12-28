@@ -2,7 +2,11 @@ import type { Local } from "./cidadeDemo";
 import { chamar, supabase } from "./supabase";
 
 export interface Material { id: string; titulo: string; arquivo: string }
-export interface Area { nome: string | null; cidades: Local[]; materiais: Material[] }
+/** analise: o iziFood ainda confere. cardapio: aprovada, sem itens. pronta: ainda sem pedido entregue. */
+export type Fase = "analise" | "cardapio" | "pronta" | "vendendo" | "bloqueada";
+export interface LojaTrazida extends Local { nome: string; criado_em: string; fase: Fase }
+/** codigo null: quem opera o iziFood e não é representante. */
+export interface Area { nome: string | null; codigo: string | null; lojas: LojaTrazida[]; cidades: Local[]; materiais: Material[] }
 
 const balde = () => supabase.storage.from("material");
 

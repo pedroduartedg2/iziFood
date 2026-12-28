@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, Outlet } from "react-router";
 import { Janela, Marca, Rodape } from "../../componentes/Base";
 import { enderecoDo } from "../../lib/apps";
+import { comCodigo } from "../../lib/indicacao";
 import { chaveDe, cidadeDaDemo, cidadesDaDemo, nomeDe, trocarCidadeDaDemo } from "../../lib/cidadeDemo";
 import { chaveCidade } from "../../lib/cidades";
 import { TIPOS_DEMO } from "../../lib/demonstracao";
@@ -61,7 +62,7 @@ export function MarketplaceDemo() {
       <Outlet context={area} />
       <div className="aviso-demo">
         <p><b>Demonstração.</b> As lojas são de exemplo, e nenhum pedido é enviado.</p>
-        <a className="botao secundario pequeno" href={`${enderecoDo("loja")}/?criar=loja`}>Quero minha loja aqui</a>
+        <a className="botao secundario pequeno" href={comCodigo(`${enderecoDo("loja")}/?criar=loja`)}>Quero minha loja aqui</a>
       </div>
       <Rodape />
       <BarraSacola demo />
