@@ -115,7 +115,7 @@ input::placeholder { color: color-mix(in srgb, var(--cinza) 80%, #fff); }
 .esqueleto .linha { gap: 14px; }
 .esqueleto .linha > div, .esqueleto .tl-nome > div { flex: 1; gap: 8px; align-content: center; display: grid; }
 .esqueleto .produto { justify-content: space-between; }
-.esqueleto .tl-dado { gap: 6px; }
+.esqueleto .tl-dados { gap: 9px; }
 .osso-secoes { align-items: center; gap: 22px; min-height: 44px; padding-left: 18px; }
 
 .tela-marca {
@@ -653,8 +653,8 @@ a.linha { text-decoration: none; align-items: center; }
 
 /* Topo da página da loja */
 .topo-loja { position: relative; z-index: 3; background: #fff; }
-.tl-capa { position: relative; height: calc(112px + env(safe-area-inset-top)); overflow: hidden; background: linear-gradient(120deg, var(--capa), color-mix(in srgb, var(--capa) 70%, #000)); }
-.tl-capa.lisa { height: calc(76px + env(safe-area-inset-top)); }
+.tl-capa { position: relative; height: calc(132px + env(safe-area-inset-top)); overflow: hidden; background: linear-gradient(120deg, var(--capa), color-mix(in srgb, var(--capa) 70%, #000)); }
+.tl-capa.lisa { height: calc(104px + env(safe-area-inset-top)); }
 .tl-capa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.12); transition: opacity 1.2s ease, transform 7s linear; }
 .tl-capa .atual { opacity: 1; transform: none; }
 .tl-capa::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, color-mix(in srgb, var(--capa) 55%, transparent), transparent 70%); }
@@ -662,46 +662,37 @@ a.linha { text-decoration: none; align-items: center; }
 .tl-redondo { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; height: 44px; padding: 0 11px; border-radius: 999px; background: #fff; color: var(--marca-escura); box-shadow: 0 2px 10px rgb(0 0 0 / .22); font-weight: 600; font-size: .85rem; }
 .tl-redondo svg { width: 21px; height: 21px; }
 .tl-redondo:only-child { margin-left: auto; }
-.tl-corpo { position: relative; max-width: 1112px; margin: auto; padding: 0 16px 8px; display: grid; gap: 8px; }
-.tl-nome { display: flex; align-items: flex-end; gap: 12px; }
-.tl-nome > div { min-width: 0; padding-top: 8px; }
-.tl-nome .foto { width: 76px; height: 76px; margin-top: -28px; border-radius: 18px; border: 4px solid #fff; background: #fff; box-shadow: 0 2px 10px rgb(0 0 0 / .14); }
-.tl-nome h1 { font-size: 1.45rem; line-height: 1.15; overflow-wrap: anywhere; }
-.tl-sobre { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
-.tl-nome p, .tl-sobre { color: var(--cinza); font-size: .92rem; }
-.tl-situacao::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: var(--erro); }
-.tl-situacao b { color: var(--erro); }
+.tl-corpo { position: relative; max-width: 1112px; margin: -34px auto 0; padding: 0 16px 8px; display: grid; gap: 10px; }
+/* Um cartão só, quieto: o que manda é o tamanho e o peso da letra. */
+.tl-cartao { position: relative; display: grid; gap: 12px; padding: 16px; border: 1px solid var(--linha); border-radius: 22px; background: #fff; }
+.tl-nome { display: flex; align-items: center; gap: 12px; }
+.tl-nome > div { flex: 1; min-width: 0; }
+.tl-nome .foto { width: 56px; height: 56px; border-radius: 16px; }
+.tl-nome h1 { font-size: 1.4rem; line-height: 1.15; overflow-wrap: anywhere; }
+.tl-nome p { color: var(--cinza); font-size: .9rem; }
+.tl-situacao::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--erro); }
+.tl-situacao b { color: var(--erro); font-weight: 600; }
 .tl-situacao.aberta::before { background: var(--verde); }
 .tl-situacao.aberta b { color: var(--verde); }
-/* Nota, tempo e entrega: três blocos lado a lado. Cada um cresce conforme o que tem para dizer. */
-.tl-dados { display: flex; gap: 8px; margin: 2px 0; padding: 0; }
-.tl-dado { flex: 1 1 auto; display: grid; justify-items: center; gap: 3px; padding: 10px 8px; border-radius: 14px; background: var(--lilas); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; transition: background .15s; }
-@media (hover: hover) { .tl-dados:hover .tl-dado { background: color-mix(in srgb, var(--lilas) 88%, var(--marca)); } }
-.tl-dado small { display: flex; align-items: center; gap: 5px; font-size: .8rem; }
-.tl-dado svg { width: 16px; height: 16px; color: var(--marca); }
-.tl-dado .cheia { fill: currentColor; }
-.tl-dado b { font-size: 1.02rem; line-height: 1.25; }
-.tl-dado i { font-style: normal; font-weight: 500; font-size: .85em; color: var(--cinza); }
-.tl-nome > div { flex: 1; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; }
-.tl-nome h1 { grid-column: 1 / -1; }
-/* A área de toque é maior que o texto, sem empurrar o que está em volta. */
-.tl-mais { display: flex; align-items: center; margin: -10px -4px -10px 0; padding: 10px 0; font-size: .88rem; font-weight: 600; color: var(--marca); }
-.tl-mais svg { width: 18px; }
+.tl-mais { flex: none; align-self: start; display: grid; margin: 4px -4px 0 0; color: var(--cinza); }
+.tl-mais svg { width: 20px; height: 20px; }
+.tl-mais::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.tl-dados { display: grid; gap: 3px; font-size: .95rem; font-variant-numeric: tabular-nums; }
+.tl-dados b { font-weight: 600; }
+.tl-dados p > span { color: var(--cinza); }
+.tl-dados p > span b { color: var(--tinta); }
+.tl-dados svg { width: 15px; height: 15px; margin-right: 5px; vertical-align: -2px; color: var(--marca); }
+.tl-dados .cheia { fill: currentColor; }
+.tl-itens { display: flex; flex-wrap: wrap; }
+.tl-itens > span:not(:last-child)::after { content: "·"; margin: 0 7px; }
+.tl-extras { font-size: .86rem; }
 @media (max-width: 480px) {
   /* Um botão comprido não alarga a página toda. */
   .painel > main { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 370px) {
-  .tl-dados { gap: 6px; }
-  .tl-nome > div { column-gap: 4px; }
-  .tl-nome p, .tl-mais { font-size: .84rem; }
-  .tl-dado { padding: 9px 4px; }
-  .tl-dado b { font-size: .88rem; }
-}
 .tl-selos { display: flex; gap: 8px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
-.tl-selos span { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--linha); font-size: .84rem; font-weight: 500; }
+.tl-selos span { flex: none; display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--lilas); font-size: .84rem; font-weight: 500; }
 .tl-selos svg { width: 16px; height: 16px; color: var(--marca); }
-.tl-selos .vale { border-color: transparent; background: var(--lilas); font-weight: 600; }
 .tl-tudo { display: grid; gap: 22px; }
 .tl-tudo section { display: grid; gap: 8px; }
 .tl-cidade { display: grid; gap: 4px; }
@@ -1288,12 +1279,10 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
   .cardapio .grupo { scroll-margin-top: 72px; }
   .tl-capa { height: 230px; display: flex; }
   .tl-capa img { position: static; flex: 1 1 0; min-width: 0; opacity: 1; transform: none; }
-  .tl-corpo { padding-bottom: 14px; }
-  .tl-nome .foto { width: 116px; height: 116px; margin-top: -48px; border-radius: 26px; }
-  .tl-nome h1 { font-size: 1.9rem; }
-  .tl-dados { justify-self: start; }
-  .tl-dado { flex: none; min-width: 168px; }
-  .tl-nome > div { flex: none; column-gap: 24px; }
+  .tl-corpo { margin-top: -56px; padding-bottom: 14px; }
+  .tl-cartao { width: 460px; padding: 20px; }
+  .tl-nome .foto { width: 72px; height: 72px; border-radius: 20px; }
+  .tl-nome h1 { font-size: 1.7rem; }
   .tl-selos { flex-wrap: wrap; }
   .cardapio { grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; align-items: start; }
   .cardapio aside { display: grid; position: sticky; top: 68px; max-height: calc(100dvh - 84px); overflow-y: auto; }

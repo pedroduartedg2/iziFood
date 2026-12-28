@@ -1,7 +1,5 @@
-import {
-  ArrowLeft, Bike, CalendarClock, ChevronRight, Clock, CreditCard, Gift, MapPin, QrCode, Share2, ShoppingBag, Star, Store, Ticket,
-} from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { ArrowLeft, ChevronRight, Gift, Share2, Star, Ticket } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Janela } from "../../componentes/Base";
 import { Estrelas, media } from "../../componentes/Estrelas";
@@ -70,10 +68,6 @@ function Compartilhar({ loja }: { loja: Cardapio }) {
   );
 }
 
-const Dado = ({ icone, nome, children }: { icone: ReactNode; nome: string; children: ReactNode }) => (
-  <span className="tl-dado"><small>{icone}{nome}</small><b>{children}</b></span>
-);
-
 export function TopoLoja({ loja, voltar }: { loja: Cardapio; voltar: string | null }) {
   const [aberto, setAberto] = useState(false);
   const { avaliacao, tempo, fidelidade } = loja;
@@ -88,34 +82,42 @@ export function TopoLoja({ loja, voltar }: { loja: Cardapio; voltar: string | nu
         <Compartilhar loja={loja} />
       </div>
       <div className="tl-corpo">
-        <div className="tl-nome">
-          {loja.logo && <Foto caminho={loja.logo} />}
-          <div>
-            <h1>{loja.nome}</h1>
-            <p className={`tl-situacao ${loja.aberta ? "aberta" : ""}`}>
-              <b>{loja.aberta ? "Aberta" : loja.pausada ? "Em pausa" : "Fechada"}</b> {loja.aberta ? fecha && `até ${fecha}` : loja.abre && `${loja.pausada ? "volta" : "abre"} ${loja.abre}`}
-            </p>
-            <button className="tl-mais" onClick={() => setAberto(true)}>Ver mais<span className="so-leitor"> sobre a loja</span><ChevronRight aria-hidden /></button>
+        <section className="tl-cartao">
+          <div className="tl-nome">
+            {loja.logo && <Foto caminho={loja.logo} />}
+            <div>
+              <h1>{loja.nome}</h1>
+              <p className={`tl-situacao ${loja.aberta ? "aberta" : ""}`}>
+                <b>{loja.aberta ? "Aberta" : loja.pausada ? "Em pausa" : "Fechada"}</b> {loja.aberta ? fecha && `até ${fecha}` : loja.abre && `${loja.pausada ? "volta" : "abre"} ${loja.abre}`}
+              </p>
+            </div>
+            {/* A área de toque é o cartão todo. */}
+            <button className="tl-mais" aria-label="Ver mais sobre a loja" onClick={() => setAberto(true)}><ChevronRight aria-hidden /></button>
           </div>
-        </div>
-        {loja.descricao && <p className="tl-sobre">{loja.descricao}</p>}
-        <button className="tl-dados" onClick={() => setAberto(true)}>
-          <Dado icone={<Star aria-hidden className={avaliacao ? "cheia" : ""} />} nome="Avaliação">
-            {avaliacao ? <>{media(avaliacao.media)} <i>({avaliacao.total})</i></> : "Nova"}
-          </Dado>
-          {tempo && <Dado icone={<Clock aria-hidden />} nome="Chega em">{tempo.de} a {tempo.ate} min</Dado>}
-          <Dado icone={<Bike aria-hidden />} nome="Entrega">{taxaResumida(loja)}</Dado>
-        </button>
-        <div className="tl-selos">
-          {loja.tem_cupom && <span className="vale"><Ticket aria-hidden /> Aceita cupom</span>}
-          {fidelidade && <span className="vale"><Gift aria-hidden /> {fidelidade.porcento}% de desconto a cada {fidelidade.pedidos} pedidos</span>}
-          {loja.minimo_centavos > 0 && <span><ShoppingBag aria-hidden /> Mínimo {reais(loja.minimo_centavos)}</span>}
-          {loja.retirada && <span><Store aria-hidden /> Dá para buscar na loja</span>}
-          {loja.agenda && <span><CalendarClock aria-hidden /> Aceita hora marcada</span>}
-          {outras > 0 && <span><MapPin aria-hidden /> Entrega em {outras + 1} cidades</span>}
-          {loja.aceita_pix && <span><QrCode aria-hidden /> Pix</span>}
-          <span><CreditCard aria-hidden /> Cartão</span>
-        </div>
+          <div className="tl-dados">
+            <p>
+              <Star aria-hidden className={avaliacao ? "cheia" : ""} />
+              {avaliacao ? <><b>{media(avaliacao.media)}</b> <span>({avaliacao.total} avaliações)</span></> : <span>Nova no iziFood</span>}
+            </p>
+            <p className="tl-itens">
+              {tempo && <span><b>{tempo.de} a {tempo.ate} min</b></span>}
+              <span>Entrega <b>{taxaResumida(loja).toLowerCase().replaceAll("r$", "R$")}</b></span>
+            </p>
+            <p className="tl-itens tl-extras">
+              {loja.minimo_centavos > 0 && <span>Mínimo {reais(loja.minimo_centavos)}</span>}
+              {loja.retirada && <span>Retirada na loja</span>}
+              {loja.agenda && <span>Hora marcada</span>}
+              {outras > 0 && <span>{outras + 1} cidades</span>}
+              <span>{loja.aceita_pix ? "Pix e cartão" : "Cartão"}</span>
+            </p>
+          </div>
+        </section>
+        {(loja.tem_cupom || fidelidade) && (
+          <div className="tl-selos">
+            {loja.tem_cupom && <span><Ticket aria-hidden /> Aceita cupom</span>}
+            {fidelidade && <span><Gift aria-hidden /> {fidelidade.porcento}% de desconto a cada {fidelidade.pedidos} pedidos</span>}
+          </div>
+        )}
       </div>
       {aberto && <SobreALoja loja={loja} aoFechar={() => setAberto(false)} />}
     </header>
@@ -131,6 +133,7 @@ function SobreALoja({ loja, aoFechar }: { loja: Cardapio; aoFechar: () => void }
   return (
     <Janela titulo={loja.nome} aoFechar={aoFechar}>
       <div className="tl-tudo">
+        {loja.descricao && <p>{loja.descricao}</p>}
         <section>
           <h2>Avaliações</h2>
           {avaliacao ? (
