@@ -1,4 +1,4 @@
-import { createContext, type FormEvent, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import { createContext, type FormEvent, Fragment, type ReactNode, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { paraCentavos, telefoneValido } from "../lib/formato";
 
 /** O que falta em cada campo, pelo id dele. Campo lê daqui e mostra embaixo. */
@@ -13,7 +13,12 @@ export interface Etapa {
   conteudo: ReactNode;
   /** O que os campos sozinhos não sabem dizer. Devolve a mensagem quando falta algo. */
   conferir?: () => string | undefined;
+  /** Antes de passar para a próxima, já com tudo certo nesta. Só passa quando chamar seguir. */
+  aoAvancar?: (dados: FormData, seguir: () => void) => void;
 }
+
+/** Para a seta de voltar, que fica no alto da janela. voltar: false quando já está na primeira etapa. */
+export interface Controle { voltar: () => boolean; irPara: (chave: string) => void }
 
 /** Em palavras simples, o que está errado no campo. Vazio quando está certo. */
 function oQueFalta(campo: Entrada): string {
@@ -41,6 +46,8 @@ const camposDe = (lugar: Element) => [...lugar.querySelectorAll<Entrada>("input,
  * Nada se perde ao voltar: as partes escondidas continuam na página.
  */
 export function Formulario(props: {
+  /** Quem controla de fora já tem a seta: o botão de voltar não aparece embaixo. */
+  controle?: Ref<Controle>;
   etapas?: Etapa[];
   /** Mostra as etapas juntas, uma embaixo da outra. Para tela grande. */
   juntas?: boolean;
@@ -81,6 +88,14 @@ export function Formulario(props: {
     setGeral("");
     setFalhas({});
   }
+
+  useImperativeHandle(props.controle, () => ({
+    voltar: () => {
+      if (passo > 0) ir(passo - 1);
+      return passo > 0;
+    },
+    irPara: (chave) => ir(etapas!.findIndex((e) => e.chave === chave)),
+  }));
 
   // Etapa nova começa do topo, com o foco no título ou, com teclado de verdade, já no primeiro campo.
   const primeira = useRef(true);
@@ -137,7 +152,11 @@ export function Formulario(props: {
       ? [...form.current!.querySelectorAll(".etapa")].map((lugar, numero) => ({ lugar, numero, regra: etapas[numero]?.conferir }))
       : [{ lugar: form.current!, numero: 0, regra: props.conferir }];
     if (!conferir(ultima ? partes : partes.slice(passo, passo + 1))) return;
-    if (!ultima) return ir(passo + 1);
+    if (!ultima) {
+      const seguir = () => ir(passo + 1);
+      const { aoAvancar } = etapas![passo]!;
+      return aoAvancar ? aoAvancar(new FormData(form.current!), seguir) : seguir();
+    }
     const botao = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     void props.aoEnviar(new FormData(form.current!), botao?.value ?? "");
   }
@@ -157,7 +176,7 @@ export function Formulario(props: {
   }
 
   const erro = geral || props.erro;
-  const voltar = passo > 0 && emEtapas ? () => ir(passo - 1) : props.aoVoltar;
+  const voltar = props.controle ? undefined : passo > 0 && emEtapas ? () => ir(passo - 1) : props.aoVoltar;
   return (
     <Falhas value={falhas}>
       <form ref={form} data-partes={props.etapas && !props.juntas ? "" : undefined} className={props.className} noValidate onSubmit={enviar} onInput={(e) => rever(e.target as Element)} onClick={(e) => rever(e.target as Element)}>

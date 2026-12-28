@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import { type ReactNode, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ESTE_APP, NOMES } from "../lib/apps";
@@ -118,15 +118,18 @@ export function despedir(janela: HTMLDialogElement, lugar: Node | null, rolagem:
 /**
  * Fecha no X, tocando fora, puxando para baixo no celular e no voltar do aparelho.
  * espacada: para conteúdo solto, sem um formulário que já cuide dos espaços.
+ * aoVoltar: põe a seta no alto, e o voltar do aparelho passa a valer por ela. Devolve se havia para onde voltar.
+ * soVoltar: fechar e voltar dão no mesmo, então fica só a seta.
  * segura: há algo que daria trabalho refazer e que não está num campo de formulário. Os campos ela confere sozinha.
  */
-export function Janela(props: { titulo: string; espacada?: boolean; segura?: boolean; aoFechar: () => void; children: ReactNode }) {
+export function Janela(props: { titulo: string; espacada?: boolean; segura?: boolean; aoVoltar?: () => boolean; soVoltar?: boolean; aoFechar: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   const [saindo, setSaindo] = useState(false);
   const preenchido = useRef<() => boolean>(null);
   /** Todo jeito de sair que pode ser sem querer passa por aqui. O X não: quem toca nele quer sair. */
   const sair = () => (props.segura || preenchido.current!() ? setSaindo(true) : props.aoFechar());
+  const recuar = () => { if (!props.aoVoltar?.()) sair(); };
   const sairAgora = useRef(sair);
   useLayoutEffect(() => void (sairAgora.current = sair));
   useLayoutEffect(() => {
@@ -153,14 +156,17 @@ export function Janela(props: { titulo: string; espacada?: boolean; segura?: boo
         // Chega aqui também o de uma janela aberta por cima e o de quem desistiu de escolher uma foto.
         if (e.target !== e.currentTarget) return;
         e.preventDefault();
-        sair();
+        recuar();
       }}
     >
       <header>
+        {props.aoVoltar && <button type="button" className="icone" aria-label="Voltar" onClick={recuar}><ArrowLeft /></button>}
         <h2 id={id}>{props.titulo}</h2>
-        <button type="button" className="icone" aria-label="Fechar" onClick={props.aoFechar}>
-          <X />
-        </button>
+        {!props.soVoltar && (
+          <button type="button" className="icone" aria-label="Fechar" onClick={props.aoFechar}>
+            <X />
+          </button>
+        )}
       </header>
       {props.children}
       {saindo && (

@@ -1,9 +1,9 @@
-import { X } from "lucide-react";
+import { MapPin, X } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { BotaoAcao, Campo, Janela } from "../../componentes/Base";
 import { CampoDinheiro, Escolha } from "../../componentes/Campos";
-import { Formulario } from "../../componentes/Formulario";
+import { type Controle, Formulario } from "../../componentes/Formulario";
 import { adiantarMapa } from "../../componentes/MapaDoPino";
 import { ListaDeItens } from "../../componentes/ListaDeItens";
 import {
@@ -34,7 +34,11 @@ const nomeDoDia = (dia: string) => {
 };
 /** O que a pessoa preencheu, para dar a última olhada antes de enviar. destino: null para quem vai buscar. */
 type Revisao = { contato: { nome: string; telefone: string }; destino: Endereco | null; troco: number | null; longe: Longe | null };
+/** Falta marcar no mapa para seguir. seguir: null quando a pessoa só quis acertar o local. */
+type Marcando = { destino: Endereco; contato: Revisao["contato"] | null; seguir: (() => void) | null };
 type Vagas = { dia: string; horas: string[] }[];
+/** O que a pessoa já escolheu em cada loja. Fechar a sacola e abrir de novo não volta tudo para o começo. */
+const lembradas = new Map<string, { pagamento: Pagar; retirada: boolean; cupom: CupomUsado | null }>();
 
 export function Sacola(props: {
   loja: Cardapio;
@@ -51,9 +55,16 @@ export function Sacola(props: {
   const navegar = useNavigate();
   const [cliente] = useState(lerCliente);
   const [finalizando, setFinalizando] = useState(props.direto);
-  const [pagamento, setPagamento] = useState<Pagar>(loja.aceita_pix ? "pix" : "cartao");
-  const [retirada, setRetirada] = useState(false);
-  const [cupom, setCupom] = useState<CupomUsado | null>(null);
+  // Depois de aberto, continua montado: voltar para os itens não apaga o que foi preenchido.
+  const [abriu, setAbriu] = useState(props.direto);
+  const [antes] = useState(() => lembradas.get(loja.slug));
+  const [pagamento, setPagamento] = useState<Pagar>(() => {
+    const serve = antes && (antes.pagamento === "pix" ? loja.aceita_pix : antes.pagamento !== "credito" || loja.aceita_credito);
+    return serve ? antes.pagamento : loja.aceita_pix ? "pix" : "cartao";
+  });
+  const [retirada, setRetirada] = useState(Boolean(antes?.retirada && loja.retirada));
+  const [cupom, setCupom] = useState<CupomUsado | null>(antes?.cupom ?? null);
+  useEffect(() => void lembradas.set(loja.slug, { pagamento, retirada, cupom }), [loja.slug, pagamento, retirada, cupom]);
   const [querMarcar, setMarcar] = useState(false);
   const marcar = loja.agenda && (querMarcar || !loja.aberta);
   const [vagas, setVagas] = useState<Vagas | null>(null);
@@ -79,14 +90,14 @@ export function Sacola(props: {
   const [idNovo] = useState(() => incompleto?.id ?? crypto.randomUUID());
   /** O que a pessoa marcou no mapa, enquanto o endereço não é guardado. */
   const [pino, setPino] = useState<Endereco>();
-  const [marcando, setMarcando] = useState<Revisao | null>(null);
+  const [marcando, setMarcando] = useState<Marcando | null>(null);
   const [trocando, setTrocando] = useState(false);
   // Quem já pediu só confere os dados.
   const [mudandoContato, setMudandoContato] = useState(false);
   const pedeContato = mudandoContato || !(cliente.nome && cliente.telefone);
-  const preenche = pedeContato || (!retirada && !escolhido);
-  // Na primeira compra, o endereço e o pagamento vêm um de cada vez.
-  const [porEtapas] = useState(preenche);
+  const etapas = useRef<Controle>(null);
+  const corpo = useRef<HTMLDivElement>(null);
+  useEffect(() => void corpo.current?.closest("dialog")?.scrollTo(0, 0), [finalizando]);
   // Só com a localização já permitida: aqui não é hora de abrir a pergunta do navegador.
   const [aqui, setAqui] = useState<Aqui | null>(null);
   useEffect(() => {
@@ -141,25 +152,39 @@ export function Sacola(props: {
 
   const trocoCurto = (troco: number | null) => troco !== null && troco < total && `O troco precisa ser para um valor maior que ${reais(total)}.`;
 
+  /** O que está preenchido na etapa do endereço. */
+  function lerEntrega(dados: FormData) {
+    const contato = pedeContato ? lerContato(dados) : { nome: cliente.nome!, telefone: cliente.telefone! };
+    // Quem vai buscar não digita endereço, e o que já estava guardado continua.
+    const escrito = retirada ? null
+      : !escolhido ? lerEndereco(dados, { id: idNovo, cidade, bairro })
+        : { ...escolhido, cidade, bairro: mesmoNome(escolhido.bairro, bairro) ? escolhido.bairro : bairro };
+    return { contato, destino: escrito && comPino(escrito) };
+  }
+  const comPino = (e: Endereco): Endereco => (pino && mesmaRua(pino, e) ? { ...e, ponto: pino.ponto, leva: true } : e);
+
+  /** Já fica no aparelho: se a pessoa sair daqui, não precisa digitar de novo. */
+  function guardar(contato: Revisao["contato"], destino: Endereco | null) {
+    if (loja.demonstracao) return; // o endereço da pessoa não muda
+    if (destino) lembrarEndereco(destino, contato);
+    else gravarCliente({ ...lerCliente(), ...contato });
+  }
+
+  function avancar(dados: FormData, seguir: () => void) {
+    const { contato, destino } = lerEntrega(dados);
+    guardar(contato, destino);
+    // Uma vez por endereço, a pessoa mostra no mapa onde fica.
+    if (destino && faltaPino(destino)) return setMarcando({ destino, contato, seguir });
+    seguir();
+  }
+
   async function revisar(dados: FormData) {
     const texto = String(dados.get("troco") ?? "").trim();
     const troco = texto ? paraCentavos(texto) : null;
     const curto = trocoCurto(troco);
     if (curto) return setErro(curto);
     setErro("");
-    const contato = pedeContato ? lerContato(dados) : { nome: cliente.nome!, telefone: cliente.telefone! };
-    // Quem vai buscar não digita endereço, e o que já estava guardado continua.
-    const escrito = retirada ? null
-      : !escolhido ? lerEndereco(dados, { id: idNovo, cidade, bairro })
-        : { ...escolhido, cidade, bairro: mesmoNome(escolhido.bairro, bairro) ? escolhido.bairro : bairro };
-    const destino = escrito && pino && mesmaRua(pino, escrito) ? { ...escrito, ponto: pino.ponto, leva: true } : escrito;
-    // Uma vez por endereço, a pessoa mostra no mapa onde fica.
-    if (destino && faltaPino(destino)) return setMarcando({ contato, destino, troco, longe: null });
-    await conferir({ contato, destino, troco, longe: null });
-  }
-
-  async function conferir({ contato, destino, troco }: Revisao) {
-    setMarcando(null);
+    const { contato, destino } = lerEntrega(dados);
     const longe = destino && aqui && !marcar && !loja.demonstracao
       ? await estaLonge(aqui, destino, cliente.enderecos.filter((e) => localDoEndereco(e, cidades))).catch(() => null) : null;
     setRevisao({ contato, destino, troco, longe });
@@ -177,8 +202,7 @@ export function Sacola(props: {
         pagamento, troco, retirada, taxa: taxa ?? 0, total,
       });
     }
-    if (destino) lembrarEndereco(destino, contato);
-    else gravarCliente({ ...lerCliente(), ...contato });
+    guardar(contato, destino);
     const sacola = JSON.stringify(itens);
     if (token.current.sacola !== sacola) token.current = { sacola, valor: crypto.randomUUID() };
     setErro("");
@@ -216,19 +240,10 @@ export function Sacola(props: {
       token: token.current.valor, loja: loja.nome, slug: loja.slug, quando: new Date().toISOString(), itens,
     });
     void guardarEntrega();
+    lembradas.delete(slug);
     if (cupom?.codigo === lerPremio(slug)) gravarPremio(slug, "");
     props.mudarItens([]);
     void navegar(`/pedido/${token.current.valor}`);
-  }
-
-  if (!finalizando) {
-    return (
-      <Janela titulo="Sua sacola" aoFechar={aoFechar}>
-        <ItensDaSacola loja={loja} itens={itens} mudarItens={props.mudarItens} aoContinuar={() => setFinalizando(true)}>
-          <button className="botao texto" onClick={aoFechar}>Adicionar mais itens</button>
-        </ItensDaSacola>
-      </Janela>
-    );
   }
 
   const contato = pedeContato ? <CamposContato cliente={cliente} /> : (
@@ -261,6 +276,9 @@ export function Sacola(props: {
               <b>{nomeDoLugar(escolhido)}</b>
               {escolhido.apelido && <span>{escolhido.endereco}{escolhido.complemento && `, ${escolhido.complemento}`}</span>}
               <span>{!escolhido.apelido && escolhido.complemento && `${escolhido.complemento}, `}{bairro || escolhido.bairro}, {atual?.cidade}</span>
+              <button type="button" className="ligacao" onClick={() => setMarcando({ destino: comPino(escolhido), contato: null, seguir: null })}>
+                <MapPin aria-hidden /> {comPino(escolhido).leva ? "Ver no mapa" : "Marcar no mapa"}
+              </button>
             </div>
             <button type="button" className="botao secundario pequeno" onClick={() => setTrocando(true)}>Trocar</button>
           </div>
@@ -273,28 +291,6 @@ export function Sacola(props: {
             cidade={cidade} bairro={bairro} aoMudarLugar={(c, b) => { setCidade(c); setBairro(b); }} />
         </>
       )}
-      {contato}
-    </>
-  );
-  const nomes: Record<Pagar, string> = {
-    pix: "Pix", credito: "Cartão no app", cartao: retirada ? "Cartão na loja" : "Cartão na entrega", dinheiro: "Dinheiro",
-  };
-  // Pix automático e cartão: o pedido só vai para a loja depois do pagamento.
-  const pagaAgora = total > 0 && (pagamento === "credito" || (pagamento === "pix" && loja.pix_automatico));
-  const quandoPaga = pagamento === "credito" ? "Crédito, à vista. O valor fica reservado e só é cobrado se a loja aceitar."
-    : pagamento !== "pix" ? ""
-    : pagaAgora ? "Você paga agora, e o pedido vai para a loja. Se ela não aceitar, o Pix volta sozinho." : "Você paga quando a loja aceitar o pedido.";
-  const contas = (
-    <dl className="contas">
-      <div><dt>Subtotal</dt><dd>{reais(subtotal)}</dd></div>
-      {desconto > 0 && <div><dt>Cupom {cupom!.codigo}</dt><dd>- {reais(desconto)}</dd></div>}
-      <div><dt>{retirada ? "Retirada" : "Entrega"}</dt><dd>{taxa === null ? `Escolha ${atual ? "o bairro" : "a cidade"}` : taxa ? reais(taxa) : "Grátis"}</dd></div>
-      <div><dt>Total</dt><dd>{reais(total)}</dd></div>
-    </dl>
-  );
-  const naoPode = falta > 0 || !podePedir(loja) || Boolean(cupom && !desconto);
-  const pagar = (
-    <>
       {loja.agenda && loja.aberta && (
         <Escolha rotulo="Para quando?" valor={marcar ? "marcar" : "agora"} aoMudar={(v) => setMarcar(v === "marcar")}
           opcoes={[["agora", "O quanto antes"], ["marcar", "Marcar horário"]]} />
@@ -318,7 +314,29 @@ export function Sacola(props: {
           </Campo>
         </div>
       )}
-      <Escolha rotulo={porEtapas ? "Forma de pagamento" : "Como vai pagar?"} valor={pagamento} aoMudar={setPagamento} opcoes={[
+      {contato}
+    </>
+  );
+  const nomes: Record<Pagar, string> = {
+    pix: "Pix", credito: "Cartão no app", cartao: retirada ? "Cartão na loja" : "Cartão na entrega", dinheiro: "Dinheiro",
+  };
+  // Pix automático e cartão: o pedido só vai para a loja depois do pagamento.
+  const pagaAgora = total > 0 && (pagamento === "credito" || (pagamento === "pix" && loja.pix_automatico));
+  const quandoPaga = pagamento === "credito" ? "Crédito, à vista. O valor fica reservado e só é cobrado se a loja aceitar."
+    : pagamento !== "pix" ? ""
+    : pagaAgora ? "Você paga agora, e o pedido vai para a loja. Se ela não aceitar, o Pix volta sozinho." : "Você paga quando a loja aceitar o pedido.";
+  const contas = (
+    <dl className="contas">
+      <div><dt>Subtotal</dt><dd>{reais(subtotal)}</dd></div>
+      {desconto > 0 && <div><dt>Cupom {cupom!.codigo}</dt><dd>- {reais(desconto)}</dd></div>}
+      <div><dt>{retirada ? "Retirada" : "Entrega"}</dt><dd>{taxa === null ? `Escolha ${atual ? "o bairro" : "a cidade"}` : taxa ? reais(taxa) : "Grátis"}</dd></div>
+      <div><dt>Total</dt><dd>{reais(total)}</dd></div>
+    </dl>
+  );
+  const naoPode = falta > 0 || !podePedir(loja) || Boolean(cupom && !desconto);
+  const pagar = (
+    <>
+      <Escolha rotulo="Forma de pagamento" valor={pagamento} aoMudar={setPagamento} opcoes={[
         ...(loja.aceita_pix ? ([["pix", nomes.pix]] as const) : []),
         ...(loja.aceita_credito ? ([["credito", nomes.credito]] as const) : []),
         ["cartao", nomes.cartao],
@@ -332,39 +350,63 @@ export function Sacola(props: {
       {contas}
     </>
   );
-  const ondeEComo = loja.retirada ? "Como quer receber?" : escolhido ? "Entregar aqui?" : "Onde entregar?";
+  const troco = revisao?.troco;
 
   return (
-    <Janela titulo={porEtapas ? "Seu pedido" : ondeEComo} aoFechar={aoFechar}>
-      <Formulario erro={revisao ? "" : erro} aoEnviar={revisar}
-        etapas={porEtapas ? [
-          { chave: "receber", titulo: ondeEComo, conteudo: receber },
-          { chave: "pagar", titulo: marcar ? "Quando e como pagar?" : "Como vai pagar?", conteudo: pagar },
-        ] : undefined}
-        final={(
-          <button className="botao principal" disabled={naoPode}>
-            Revisar pedido {taxa !== null && <b>{reais(total)}</b>}
-          </button>
+    <Janela titulo={finalizando ? "Seu pedido" : "Sua sacola"} aoFechar={aoFechar}
+      aoVoltar={finalizando ? () => {
+        if (etapas.current?.voltar()) return true;
+        if (!props.direto) setFinalizando(false);
+        return !props.direto;
+      } : undefined}>
+      <div ref={corpo} className="parte" hidden={finalizando}>
+        {!props.direto && (
+          <ItensDaSacola loja={loja} itens={itens} mudarItens={props.mudarItens} aoContinuar={() => { setAbriu(true); setFinalizando(true); }}>
+            <button className="botao texto" onClick={aoFechar}>Adicionar mais itens</button>
+          </ItensDaSacola>
         )}
-        voltar={props.direto ? "Voltar para o cardápio" : "Voltar para a sacola"}
-        aoVoltar={() => (props.direto ? aoFechar() : setFinalizando(false))}>
-        {!porEtapas && <>{receber}{pagar}</>}
-      </Formulario>
+      </div>
+      <div className="parte" hidden={!finalizando}>
+        {abriu && (
+          <Formulario controle={etapas} erro={revisao ? "" : erro} aoEnviar={revisar}
+            etapas={[
+              { chave: "receber", titulo: loja.retirada ? "Como quer receber?" : escolhido ? "Entregar aqui?" : "Onde entregar?", conteudo: receber, aoAvancar: avancar },
+              { chave: "pagar", titulo: "Como vai pagar?", conteudo: pagar },
+            ]}
+            final={(
+              <button className="botao principal" disabled={naoPode}>
+                Revisar pedido {taxa !== null && <b>{reais(total)}</b>}
+              </button>
+            )} />
+        )}
+      </div>
       {trocando && <TrocarEndereco loja={daqui} atual={escolhido?.id} aoEscolher={escolher} aoFechar={() => setTrocando(false)} />}
-      {marcando?.destino && (
+      {marcando && (
         <PinoDoEndereco endereco={marcando.destino} aoFechar={() => setMarcando(null)}
-          aoMarcar={async (e) => { setPino(e); await conferir({ ...marcando, destino: e }); }}
-          aoPular={revisao ? undefined : () => { dispensarPino(marcando.destino!); void conferir(marcando); }} />
+          aoMarcar={(e) => {
+            setPino(e);
+            if (marcando.contato) guardar(marcando.contato, e);
+            setMarcando(null);
+            marcando.seguir?.();
+          }}
+          aoPular={marcando.seguir ? () => { dispensarPino(marcando.destino); setMarcando(null); marcando.seguir!(); } : undefined} />
       )}
       {revisao && (
-        <ConferirPedido {...revisao} loja={loja} itens={itens} preco={preco} cidade={atual?.cidade} contas={contas} total={total}
+        <ConferirPedido loja={loja} destino={revisao.destino} longe={revisao.longe} quantos={itens.reduce((soma, i) => soma + i.quantidade, 0)}
+          cidade={atual?.cidade} variasCidades={cidades.length > 1}
           marcado={marcar ? marcado(`${dia}T${hora}`) : null}
-          previsao={!retirada && loja.tempo ? `${loja.tempo.de} a ${loja.tempo.ate} min` : null}
-          pagamento={{ forma: pagamento, nome: nomes[pagamento], detalhe: pagamento !== "dinheiro" ? quandoPaga : revisao.troco ? `Troco para ${reais(revisao.troco)}` : "Sem troco" }}
-          erro={erro} ocupado={ocupado} bloqueado={naoPode} pagaAgora={pagaAgora && !loja.demonstracao}
+          previsao={loja.tempo ? `${loja.tempo.de} a ${loja.tempo.ate} min` : null}
+          cupom={cupom && desconto ? { codigo: cupom.codigo, desconto } : null}
+          pagamento={{
+            forma: pagamento,
+            texto: pagamento === "pix" ? (pagaAgora ? "Pix, agora" : "Pix, quando a loja aceitar")
+              : pagamento === "credito" ? "Crédito, cobrado só se a loja aceitar"
+              : pagamento === "cartao" ? "Cartão" : troco ? `Dinheiro, troco para ${reais(troco)}` : "Dinheiro, sem troco",
+          }}
+          total={total} erro={erro} ocupado={ocupado} bloqueado={naoPode} pagaAgora={pagaAgora && !loja.demonstracao}
           aoTrocarPara={escolher}
-          aoTrocar={() => { setRevisao(null); if (escolhido) setTrocando(true); }}
-          aoMarcar={() => setMarcando(revisao)}
+          aoTrocar={() => { setRevisao(null); etapas.current!.irPara("receber"); if (escolhido) setTrocando(true); }}
+          aoAlterar={() => { setRevisao(null); setErro(""); etapas.current!.irPara("receber"); }}
           aoConfirmar={() => void enviar(revisao)}
           aoFechar={() => { setRevisao(null); setErro(""); }} />
       )}
