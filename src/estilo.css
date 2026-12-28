@@ -734,6 +734,7 @@ dialog .demo-passos .feito { opacity: 1; }
 button.linha { width: 100%; text-align: left; align-items: center; }
 .produto > div { flex: 1; gap: 2px; }
 .produto .foto { width: 88px; height: 88px; }
+.produto > div > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } /* inteira ao abrir o item */
 /* Fotos prontas: a galeria, as que combinam com o item e os itens ainda sem foto. */
 .galeria { display: grid; gap: 14px; align-content: start; min-height: 70dvh; }
 .galeria section, .sem-foto { display: grid; gap: 10px; }
