@@ -77,7 +77,7 @@ const FORMAS = {
         <div className="tl-corpo">
           <div className="tl-nome"><span className="osso foto" /><div><Osso l={170} a={22} /><Osso l={110} /></div></div>
           <Osso l={200} />
-          <div className="tl-dados">{vezes(3, (i) => <div key={i} className="tl-dado"><Osso l={20} a={20} redondo /><Osso l={56} a={14} /><Osso l={44} a={10} /></div>)}</div>
+          <div className="tl-dados">{vezes(3, (i) => <div key={i} className="tl-dado"><Osso l={56} a={12} /><Osso l={64} a={16} /></div>)}</div>
         </div>
       </div>
       <div className="fixo"><div className="procurar"><Osso l="100%" a={44} /></div><div className="linha-secoes"><div className="secoes osso-secoes">{vezes(3, (i) => <Osso key={i} l={64 + i * 12} />)}</div></div></div>

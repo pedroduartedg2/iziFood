@@ -673,21 +673,30 @@ a.linha { text-decoration: none; align-items: center; }
 .tl-situacao b { color: var(--erro); }
 .tl-situacao.aberta::before { background: var(--verde); }
 .tl-situacao.aberta b { color: var(--verde); }
-/* Nota, tempo e entrega numa linha só: o cardápio começa logo abaixo. */
-.tl-dados { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; min-height: 48px; padding: 6px 12px; border: 1px solid var(--linha); border-radius: var(--raio); background: #fff; text-align: left; transition: background .15s; }
-@media (hover: hover) { .tl-dados:hover { background: var(--lilas); } }
-.tl-dado { display: flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
-.tl-dado svg { width: 18px; height: 18px; color: var(--marca); }
+/* Nota, tempo e entrega: três blocos lado a lado. Cada um cresce conforme o que tem para dizer. */
+.tl-dados { display: flex; gap: 8px; margin: 2px 0; padding: 0; }
+.tl-dado { flex: 1 1 auto; display: grid; justify-items: center; gap: 3px; padding: 10px 8px; border-radius: 14px; background: var(--lilas); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; transition: background .15s; }
+@media (hover: hover) { .tl-dados:hover .tl-dado { background: color-mix(in srgb, var(--lilas) 88%, var(--marca)); } }
+.tl-dado small { display: flex; align-items: center; gap: 5px; font-size: .8rem; }
+.tl-dado svg { width: 16px; height: 16px; color: var(--marca); }
 .tl-dado .cheia { fill: currentColor; }
-.tl-mais { display: flex; align-items: center; margin-left: auto; font-size: .88rem; font-weight: 600; color: var(--marca); }
+.tl-dado b { font-size: 1.02rem; line-height: 1.25; }
+.tl-dado i { font-style: normal; font-weight: 500; font-size: .85em; color: var(--cinza); }
+.tl-nome > div { flex: 1; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; }
+.tl-nome h1 { grid-column: 1 / -1; }
+/* A área de toque é maior que o texto, sem empurrar o que está em volta. */
+.tl-mais { display: flex; align-items: center; margin: -10px -4px -10px 0; padding: 10px 0; font-size: .88rem; font-weight: 600; color: var(--marca); }
 .tl-mais svg { width: 18px; }
 @media (max-width: 480px) {
   /* Um botão comprido não alarga a página toda. */
   .painel > main { grid-template-columns: minmax(0, 1fr); }
-  .tl-dados { position: relative; gap: 2px 10px; min-height: 44px; padding-right: 30px; font-size: .93rem; }
-  .tl-mais { position: absolute; right: 8px; top: calc(50% - 10px); }
-  /* Fica só a seta, para tudo caber numa linha. O texto continua para o leitor de tela. */
-  .tl-mais span { position: absolute; clip-path: inset(50%); }
+}
+@media (max-width: 370px) {
+  .tl-dados { gap: 6px; }
+  .tl-nome > div { column-gap: 4px; }
+  .tl-nome p, .tl-mais { font-size: .84rem; }
+  .tl-dado { padding: 9px 4px; }
+  .tl-dado b { font-size: .88rem; }
 }
 .tl-selos { display: flex; gap: 8px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
 .tl-selos span { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--linha); font-size: .84rem; font-weight: 500; }
@@ -1284,6 +1293,7 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
   .tl-nome h1 { font-size: 1.9rem; }
   .tl-dados { justify-self: start; }
   .tl-dado { flex: none; min-width: 168px; }
+  .tl-nome > div { flex: none; column-gap: 24px; }
   .tl-selos { flex-wrap: wrap; }
   .cardapio { grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; align-items: start; }
   .cardapio aside { display: grid; position: sticky; top: 68px; max-height: calc(100dvh - 84px); overflow-y: auto; }

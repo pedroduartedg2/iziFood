@@ -70,8 +70,8 @@ function Compartilhar({ loja }: { loja: Cardapio }) {
   );
 }
 
-const Dado = ({ icone, valor, texto }: { icone: ReactNode; valor: ReactNode; texto: ReactNode }) => (
-  <span className="tl-dado">{icone}<b>{valor}</b>{texto}</span>
+const Dado = ({ icone, nome, children }: { icone: ReactNode; nome: string; children: ReactNode }) => (
+  <span className="tl-dado"><small>{icone}{nome}</small><b>{children}</b></span>
 );
 
 export function TopoLoja({ loja, voltar }: { loja: Cardapio; voltar: string | null }) {
@@ -95,15 +95,16 @@ export function TopoLoja({ loja, voltar }: { loja: Cardapio; voltar: string | nu
             <p className={`tl-situacao ${loja.aberta ? "aberta" : ""}`}>
               <b>{loja.aberta ? "Aberta" : loja.pausada ? "Em pausa" : "Fechada"}</b> {loja.aberta ? fecha && `até ${fecha}` : loja.abre && `${loja.pausada ? "volta" : "abre"} ${loja.abre}`}
             </p>
+            <button className="tl-mais" onClick={() => setAberto(true)}>Ver mais<span className="so-leitor"> sobre a loja</span><ChevronRight aria-hidden /></button>
           </div>
         </div>
         {loja.descricao && <p className="tl-sobre">{loja.descricao}</p>}
         <button className="tl-dados" onClick={() => setAberto(true)}>
-          <Dado icone={<Star aria-hidden className={avaliacao ? "cheia" : ""} />} valor={avaliacao ? media(avaliacao.media) : "Nova"}
-            texto={avaliacao && <small>({avaliacao.total})<span className="so-leitor"> avaliações</span></small>} />
-          {tempo && <Dado icone={<Clock aria-hidden />} valor={`${tempo.de} a ${tempo.ate} min`} texto={<span className="so-leitor">para chegar</span>} />}
-          <Dado icone={<Bike aria-hidden />} valor={taxaResumida(loja)} texto={<span className="so-leitor">de entrega</span>} />
-          <span className="tl-mais"><span>Ver mais</span><ChevronRight aria-hidden /></span>
+          <Dado icone={<Star aria-hidden className={avaliacao ? "cheia" : ""} />} nome="Avaliação">
+            {avaliacao ? <>{media(avaliacao.media)} <i>({avaliacao.total})</i></> : "Nova"}
+          </Dado>
+          {tempo && <Dado icone={<Clock aria-hidden />} nome="Chega em">{tempo.de} a {tempo.ate} min</Dado>}
+          <Dado icone={<Bike aria-hidden />} nome="Entrega">{taxaResumida(loja)}</Dado>
         </button>
         <div className="tl-selos">
           {loja.tem_cupom && <span className="vale"><Ticket aria-hidden /> Aceita cupom</span>}
