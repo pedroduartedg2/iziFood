@@ -7,7 +7,7 @@ import { Esqueleto } from "../../componentes/Esqueleto";
 import { Media } from "../../componentes/Estrelas";
 import { ConviteInstalar } from "../../componentes/Instalar";
 import { comoPaga, etapas, faltaPagar, mensagem, oQueVolta, previsao, resumoDoPedido } from "../../lib/acompanhamento";
-import { gravarPremio, gravarSacola, lerPedidos } from "../../lib/aparelho";
+import { gravarPremio, lerPedidos } from "../../lib/aparelho";
 import { useTema } from "../../lib/cores";
 import { dia, linkWhatsApp, marcado, quando, reais } from "../../lib/formato";
 import { linkMapa } from "../../lib/rota";
@@ -114,10 +114,8 @@ export function Acompanhar() {
   const interrompido = pedido.status === "cancelado" || pedido.status === "nao_entregue";
 
   function repetir() {
-    // O cardápio confere os itens e descarta o que não existe mais.
-    const feito = lerPedidos().find((p) => p.token === token);
-    if (feito?.itens.length) gravarSacola(feito.slug, feito.itens);
-    void navegar(`/${pedido!.loja_slug}`, { state: { sacola: Boolean(feito?.itens.length) } });
+    // A loja confere os itens, descarta o que não existe mais e põe na sacola.
+    void navegar(`/${pedido!.loja_slug}`, { state: { repetir: lerPedidos().find((p) => p.token === token)?.itens } });
   }
 
   async function agir(funcao: string) {

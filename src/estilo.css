@@ -771,8 +771,6 @@ button.linha { width: 100%; text-align: left; align-items: center; }
 /* Com a sacola à vista, o convite para instalar espera. */
 .barra-sacola ~ .convite-instalar { display: none; }
 .painel:has(> .barra-sacola) > .rodape { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-.sacolas li { display: flex; align-items: center; padding-right: 6px; }
-.sacolas .foto { width: 48px; height: 48px; }
 .escolher { display: grid; gap: 16px; }
 .abre-foto { position: relative; display: block; width: 100%; padding: 0; }
 .abre-foto .foto { width: 100%; height: min(300px, 40dvh); }
@@ -969,6 +967,7 @@ input[type="checkbox"], input[type="radio"] { width: 22px; min-height: 0; height
 .endereco > svg { flex: none; color: var(--marca); }
 .endereco > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .endereco > .botao { flex: none; }
+.trocar-sacola .foto { flex: none; width: 48px; height: 48px; border-radius: 12px; }
 button.linha:disabled { opacity: .55; }
 button.linha:disabled:hover { background: none; }
 .atalhos { display: flex; flex-wrap: wrap; gap: 8px; }

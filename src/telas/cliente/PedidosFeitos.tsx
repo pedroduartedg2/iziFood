@@ -2,19 +2,15 @@ import { ChevronRight, RotateCcw } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { Foto } from "../../componentes/Foto";
 import { etapas, mensagem } from "../../lib/acompanhamento";
-import { gravarSacola } from "../../lib/aparelho";
 import { ehHoje, quando, reais } from "../../lib/formato";
 import type { MeuPedido } from "../../lib/tipos";
 
 const resumo = (p: MeuPedido) => p.itens.map((i) => `${i.quantidade}x ${i.nome}`).join(", ");
 
-/** Coloca os mesmos itens na sacola e abre a loja nela. O cardápio descarta o que não existe mais. */
+/** Abre a loja com os mesmos itens. Ela põe na sacola, pergunta se já houver outra, e descarta o que não existe mais. */
 export function useRepetir() {
   const navegar = useNavigate();
-  return (p: MeuPedido) => {
-    if (p.sacola?.length) gravarSacola(p.loja_slug!, p.sacola);
-    void navegar(`/${p.loja_slug}`, { state: { sacola: Boolean(p.sacola?.length) } });
-  };
+  return (p: MeuPedido) => void navegar(`/${p.loja_slug}`, { state: { repetir: p.sacola } });
 }
 
 /** Pedido andando: diz o que está acontecendo e quanto falta. */

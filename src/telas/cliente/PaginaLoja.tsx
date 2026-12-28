@@ -1,12 +1,14 @@
 import { Gift, Pizza, Search, ShoppingBag, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { Rodape, TelaMarca, Vazio } from "../../componentes/Base";
 import { Esqueleto } from "../../componentes/Esqueleto";
 import { EscolherProduto } from "../../componentes/EscolherProduto";
 import { Foto } from "../../componentes/Foto";
 import { ConviteInstalar } from "../../componentes/Instalar";
-import { gravarPremio, gravarSacola, type ItemSacola, lembrarSacola, lerSacola } from "../../lib/aparelho";
+import {
+  esvaziarOutras, gravarPremio, gravarSacola, type ItemSacola, lembrarSacola, lerSacola, ouvirSacola, outraSacola, type SacolaAberta,
+} from "../../lib/aparelho";
 import { useSessao } from "../../lib/conta";
 import { useTema } from "../../lib/cores";
 import { cardapioAtual, daDemonstracao, mandarPedido } from "../../lib/estadoDemo";
@@ -15,10 +17,11 @@ import { visitou } from "../../lib/origem";
 import { comPartes, daParaMontar, precoDoItem, somarItem } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
 import { acha } from "../../lib/texto";
-import { type Acompanhamento, type Cardapio, finalizado, type MeuPedido } from "../../lib/tipos";
+import { type Acompanhamento, type Cardapio, finalizado } from "../../lib/tipos";
 import { useLargo } from "../../lib/useLargo";
 import { usePedidos } from "../../lib/usePedidos";
 import { BarraSacola } from "./BarraSacola";
+import { TrocarSacola } from "./TrocarSacola";
 import { CartaoFeito, EmAndamento, paraRepetir } from "./PedidosFeitos";
 import { PedidoDeDemonstracao } from "./PedidoDeDemonstracao";
 import { ItensDaSacola, Sacola } from "./Sacola";
@@ -65,7 +68,7 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
   /** Veio da busca de um item, ou de "Pedir de novo". */
   const [chegada] = useState({
     produto: new URLSearchParams(lugar.search).get("produto"),
-    sacola: Boolean((lugar.state as { sacola?: boolean } | null)?.sacola),
+    ...(lugar.state as { sacola?: boolean; repetir?: ItemSacola[] } | null),
   });
   const [aviso, setAviso] = useState("");
   const [loja, setLoja] = useState<Cardapio | null | undefined>();
@@ -73,6 +76,8 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
   const [itens, setItens] = useState<ItemSacola[]>(() => lerSacola(slug));
   const [escolhido, setEscolhido] = useState<ProdutoDaLoja | null>(null);
   const [sacolaAberta, setSacolaAberta] = useState(false);
+  /** Quer pôr algo daqui, mas a sacola é de outra loja. */
+  const [trocando, setTrocando] = useState<{ outra: SacolaAberta; novos: ItemSacola[]; abrir: boolean } | null>(null);
   const [demonstrado, setDemonstrado] = useState(false);
   const [busca, setBusca] = useState("");
   const fixo = useRef<HTMLDivElement>(null);
@@ -82,6 +87,27 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
     setItens(novos);
     gravarSacola(slug, novos);
   }, [slug]);
+  useEffect(() => ouvirSacola(slug, () => setItens(lerSacola(slug))), [slug]);
+
+  function colocar(novos: ItemSacola[], abrir: boolean) {
+    esvaziarOutras(slug);
+    mudarItens(novos.reduce(somarItem, itens));
+    setTrocando(null);
+    setEscolhido(null);
+    if (abrir && !largo) setSacolaAberta(true);
+  }
+  /** Tudo que entra na sacola passa por aqui. abrir: já mostra a sacola. */
+  function por(novos: ItemSacola[], abrir: boolean) {
+    const outra = outraSacola(slug);
+    if (outra) setTrocando({ outra, novos, abrir });
+    else colocar(novos, abrir);
+  }
+  function refazer(aLoja: Cardapio, sacola: ItemSacola[]) {
+    const ainda = aindaTem(aLoja, sacola);
+    setAviso(ainda.length < sacola.length || !sacola.length ? SAIU : "");
+    if (ainda.length) por(ainda, true);
+  }
+  const refazerNaChegada = useEffectEvent(refazer);
 
   const carregar = useCallback(async () => {
     setErro("");
@@ -114,9 +140,10 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
   useEffect(() => {
     if (!loja || abriu.current) return;
     abriu.current = true;
-    if (!chegada.produto && !chegada.sacola) return;
+    if (!chegada.produto && !chegada.sacola && !chegada.repetir) return;
     setEscolhido(loja.produtos.find((p) => p.id === chegada.produto) ?? null);
     if (chegada.sacola && !largo && lerSacola(slug).length) setSacolaAberta(true);
+    if (chegada.repetir?.length) refazerNaChegada(loja, chegada.repetir);
     void navegar(lugar.pathname, { replace: true });
   }, [loja, chegada, largo, slug, navegar, lugar.pathname]);
 
@@ -185,19 +212,6 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
     if (window.scrollY > inicio) window.scrollTo({ top: inicio, behavior: "instant" });
   }
 
-  function adicionar(novo: ItemSacola) {
-    mudarItens(somarItem(itens, novo));
-    setEscolhido(null);
-  }
-
-  function repetir({ sacola }: MeuPedido) {
-    const ainda = aindaTem(loja!, sacola ?? []);
-    setAviso(ainda.length < (sacola?.length ?? 0) || !sacola ? SAIU : "");
-    if (!ainda.length) return;
-    mudarItens(ainda.reduce(somarItem, itens));
-    if (!largo) setSacolaAberta(true);
-  }
-
   const quantos = (p: ProdutoDaLoja) => itens.filter((x) => x.produto_id === p.id).reduce((n, x) => n + x.quantidade, 0);
   const cartoes = (produtos: ProdutoDaLoja[]) => (
     <ul className="faixa-rola destaques">
@@ -257,7 +271,7 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
           {!buscando && feitos.length > 0 && (
             <section className="grupo">
               <h2>Seus últimos pedidos aqui</h2>
-              <div className="faixa-rola">{feitos.map((p) => <CartaoFeito key={p.token} semLoja pedido={p} aoRepetir={repetir} />)}</div>
+              <div className="faixa-rola">{feitos.map((p) => <CartaoFeito key={p.token} semLoja pedido={p} aoRepetir={(feito) => refazer(loja, feito.sacola ?? [])} />)}</div>
             </section>
           )}
           {!buscando && doCartao && <p className="faixa"><Gift aria-hidden /> <span>{doCartao}</span></p>}
@@ -301,7 +315,10 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
       {veioDaLista && demo === undefined && !quantidade && <ConviteInstalar para="cliente" />}
       {escolhido && (
         <EscolherProduto produto={escolhido} aviso={loja.aberta ? undefined : textoFechada(loja)} bloqueado={!podePedir(loja)}
-          aoFechar={() => setEscolhido(null)} aoAdicionar={adicionar} />
+          aoFechar={() => setEscolhido(null)} aoAdicionar={(novo) => por([novo], false)} />
+      )}
+      {trocando && (
+        <TrocarSacola outra={trocando.outra} aoTrocar={() => colocar(trocando.novos, trocando.abrir)} aoFechar={() => setTrocando(null)} />
       )}
       {sacolaAberta && (
         <Sacola loja={loja} itens={itens} mudarItens={mudarItens} recarregar={carregar} direto={largo} aoFechar={() => setSacolaAberta(false)}

@@ -99,16 +99,41 @@ export interface SacolaAberta {
   quando: number;
 }
 const SEMANA = 7 * 24 * 60 * 60 * 1000;
-/** Da mexida por último para a mais antiga. Depois de uma semana parada, some da barra, mas continua na loja. */
-export const lerSacolas = () =>
-  ler<SacolaAberta[]>("sacolas", []).filter((s) => Date.now() - s.quando < SEMANA && lerSacola(s.slug).length);
+/** As de demonstração não se misturam com as de verdade. */
+const demonstra = (slug: string) => slug.startsWith("demo/");
+/** Uma só de cada tipo: a mexida por último. Depois de uma semana parada, some da barra. */
+const lerSacolas = () => {
+  const vivas = ler<SacolaAberta[]>("sacolas", []).filter((s) => Date.now() - s.quando < SEMANA && lerSacola(s.slug).length);
+  return vivas.filter((s, i) => vivas.findIndex((x) => demonstra(x.slug) === demonstra(s.slug)) === i);
+};
+export const lerSacolaAberta = (demo: boolean) => lerSacolas().find((s) => demonstra(s.slug) === demo) ?? null;
 export const lembrarSacola = (sacola: Omit<SacolaAberta, "quando">) => gravar("sacolas", [
   ...(sacola.quantidade ? [{ ...sacola, quando: Date.now() }] : []), ...lerSacolas().filter((s) => s.slug !== sacola.slug),
 ]);
-export function esquecerSacola(slug: string) {
-  gravarSacola(slug, []);
-  gravar("sacolas", lerSacolas());
+
+/** A sacola é de uma loja por vez. Aqui, a de outra loja que precisa sair para entrar algo desta. */
+export function outraSacola(slug: string) {
+  const aberta = lerSacolaAberta(demonstra(slug));
+  return aberta && aberta.slug !== slug ? aberta : null;
 }
+/** Fica só a desta loja. A do balcão é da loja, e não de quem pede. */
+export function esvaziarOutras(slug: string) {
+  try {
+    const inicio = `${LUGAR}sacola:`;
+    for (const chave of Object.keys(localStorage)) {
+      const dela = chave.slice(inicio.length);
+      if (chave.startsWith(inicio) && !dela.startsWith("balcao:") && dela !== slug && demonstra(dela) === demonstra(slug)) localStorage.removeItem(chave);
+    }
+  } catch { /* sem acesso, também não há o que esvaziar */ }
+}
+/** Avisa quando a sacola desta loja muda em outra aba. */
+export function ouvirSacola(slug: string, aoMudar: () => void) {
+  const ouvir = (e: StorageEvent) => { if (e.key === `${LUGAR}sacola:${slug}`) aoMudar(); };
+  window.addEventListener("storage", ouvir);
+  return () => window.removeEventListener("storage", ouvir);
+}
+// De quando cada loja tinha a sua: fica a última mexida.
+for (const { slug } of lerSacolas()) esvaziarOutras(slug);
 
 export const mesmaRua = (a: Pick<Endereco, "endereco" | "cidade">, b: Pick<Endereco, "endereco" | "cidade">) =>
   mesmoNome(a.endereco, b.endereco) && (!a.cidade || !b.cidade || a.cidade === b.cidade);
