@@ -40,7 +40,7 @@ export interface PedidoDemo {
   total: number;
 }
 
-const VERSAO = 5;
+const VERSAO = 6;
 const DURA = 12 * 3600_000;
 // Cada cidade tem a sua: trocar de cidade não mistura os pedidos nem o que mudou no painel.
 const daqui = (tipo: string) => `${tipo}:${chaveDe(cidadeDaDemo())}`;
@@ -97,6 +97,8 @@ export function cardapioAtual(tipo: string): Cardapio | null {
   const produtos = (estado.tabelas.produtos as unknown as (Produto & { loja_id: string })[]).filter((p) => p.loja_id === loja.id && p.disponivel);
   const destaques = loja.destaques_modo === "auto" ? { nome: "Mais pedidos", produtos: maisPedidosDaDemo(produtos) }
     : loja.destaques_modo === "escolhidos" ? { nome: loja.destaques_nome, produtos: loja.destaques } : null;
+  const oferta = loja.oferta_modo === "nenhum" ? null
+    : { titulo: loja.oferta_titulo, auto: loja.oferta_modo === "auto", produtos: loja.oferta_modo === "auto" ? [] : loja.oferta };
   return {
     ...base,
     nome: String(perfil.nome), cidade: String(perfil.cidade), uf: String(perfil.uf), endereco: loja.retirada ? String(perfil.endereco) : null,
@@ -105,6 +107,6 @@ export function cardapioAtual(tipo: string): Cardapio | null {
     entrega_propria: loja.entrega_propria, aceita_pix: loja.chave_pix !== null, pix_automatico: loja.chave_pix !== null && Boolean(estado.mercadoPago), meio_secoes: loja.meio_secoes, meio_preco: loja.meio_preco,
     fidelidade: loja.fidelidade_pedidos ? { pedidos: loja.fidelidade_pedidos, porcento: loja.fidelidade_porcento! } : null,
     aberta: loja.aberta && !pausada, pausada, abre: pausada ? `hoje às ${quando(loja.pausada_ate!).slice(-5)}` : null,
-    produtos, destaques,
+    produtos, destaques, oferta,
   };
 }

@@ -18,12 +18,13 @@ import { JanelaImpressao } from "./Impressao";
 import { JanelaMeio, resumoMeio } from "./MeioAMeio";
 import { Compartilhar, type Mostrar } from "./MeuCatalogo";
 import { JanelaMercadoPago } from "./MercadoPago";
+import { JanelaOferta, resumoOferta } from "./Oferta";
 import { JanelaQrLocal } from "./QrLocal";
 import { JanelaBloqueados, JanelaEquipe, JanelaFixos } from "./Pessoas";
 import { JanelaPlano, situacaoFatura } from "./Plano";
 import { JanelaWhatsApp, resumoWhatsApp, type WhatsAppDaLoja } from "./WhatsApp";
 
-type Aberta = Ajuste | "mercado-pago" | "perfil" | "cupons" | "fidelidade" | "meio" | "impressao" | "fixos" | "equipe" | "bloqueados" | "unidade" | "plano" | "whatsapp" | "qr" | "qr-local" | "sair" | null;
+type Aberta = Ajuste | "mercado-pago" | "perfil" | "cupons" | "fidelidade" | "meio" | "oferta" | "impressao" | "fixos" | "equipe" | "bloqueados" | "unidade" | "plano" | "whatsapp" | "qr" | "qr-local" | "sair" | null;
 
 /** Tudo o que se ajusta de vez em quando. O dia a dia fica em Pedidos e Catálogo. */
 export function MinhaLoja(props: {
@@ -72,7 +73,7 @@ export function MinhaLoja(props: {
   if (loja === undefined && !catalogo.falhou) return <Esqueleto />;
 
   const faturaAberta = plano?.faturas.find((f) => !f.paga_em);
-  const cobra = plano && (plano.comissao_bps || plano.mensalidade_centavos || plano.faturas.length);
+  const cobra = plano && plano.comissao_bps + plano.mensalidade_centavos + plano.faturas.length > 0;
 
   const linha = (qual: Exclude<Aberta, null>, titulo: string, resumo: string) => (
     <li key={qual}>
@@ -131,6 +132,7 @@ export function MinhaLoja(props: {
         </div>
         <div className="grupo assuntos">
           {grupo("Vender mais", [
+            loja && gerente && catalogo.produtos.length > 1 && linha("oferta", "Oferecer mais ao fechar", resumoOferta(loja)),
             loja && gerente && linha("cupons", "Cupons de desconto", "Crie um código para divulgar"),
             loja && gerente && linha("fidelidade", "Cartão fidelidade", resumoFidelidade(loja)),
             loja && gerente && zap && linha("whatsapp", "Avisos no WhatsApp", resumoWhatsApp(zap)),
@@ -181,6 +183,13 @@ export function MinhaLoja(props: {
       )}
       {aberta === "meio" && loja && (
         <JanelaMeio loja={loja} produtos={catalogo.produtos} aoFechar={fechar} aoSalvar={(nova) => {
+          catalogo.setLoja(nova);
+          fechar();
+          mostrar({ titulo: "Salvo" });
+        }} />
+      )}
+      {aberta === "oferta" && loja && (
+        <JanelaOferta loja={loja} produtos={catalogo.produtos} aoFechar={fechar} aoSalvar={(nova) => {
           catalogo.setLoja(nova);
           fechar();
           mostrar({ titulo: "Salvo" });

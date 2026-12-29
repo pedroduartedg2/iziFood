@@ -214,5 +214,6 @@ export function cardapioDaDemo(tipo: string): Cardapio | null {
     avaliacao: { media: Math.round((notas.reduce((soma, n, i) => soma + n * (5 - i), 0) / total) * 10) / 10, total }, notas,
     tempo: { de: modelo.tempo[0], ate: modelo.tempo[1] }, produtos,
     destaques: { nome: "Mais pedidos", produtos: maisPedidosDaDemo(produtos) },
+    oferta: { titulo: "Que tal levar também?", auto: true, produtos: [] },
   };
 }

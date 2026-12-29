@@ -225,7 +225,7 @@ function comecar(): EstadoDemo {
 
 const LOJA_NOVA: Omit<Loja, "id" | "slug"> = {
   descricao: null, categoria: "Lanches", taxa_centavos: 500, minimo_centavos: 0, bairros: [], cidades: [], horarios: null, chave_pix: null, logo: null, cor: null,
-  retirada: false, no_local: false, mesas: null, entrega_propria: false, agenda: false, fidelidade_pedidos: null, fidelidade_porcento: null, meio_secoes: [], meio_preco: "media", destaques_modo: "auto", destaques: [], destaques_nome: "Destaques", aberta: false, pausada_ate: null,
+  retirada: false, no_local: false, mesas: null, entrega_propria: false, agenda: false, fidelidade_pedidos: null, fidelidade_porcento: null, meio_secoes: [], meio_preco: "media", destaques_modo: "auto", destaques: [], destaques_nome: "Destaques", oferta_modo: "auto", oferta: [], oferta_titulo: "Que tal levar também?", aberta: false, pausada_ate: null,
 };
 const CUPOM_NOVO = { minimo_centavos: 0, um_por_cliente: true, limite: null, valido_ate: null, ativo: true, usos: 0, vale: true };
 const NOVOS: Record<string, () => Linha> = {

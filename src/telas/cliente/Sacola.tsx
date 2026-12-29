@@ -1,5 +1,5 @@
 import { MapPin, Utensils, X } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { BotaoAcao, Campo, Janela } from "../../componentes/Base";
 import { CampoDinheiro, Escolha } from "../../componentes/Campos";
@@ -15,6 +15,7 @@ import type { PedidoDemo } from "../../lib/estadoDemo";
 import { formatarTelefone, marcado, paraCentavos, reais } from "../../lib/formato";
 import { type Aqui, estaLonge, type Longe } from "../../lib/longe";
 import { anotarPedido } from "../../lib/origem";
+import { oferecer } from "../../lib/oferta";
 import { type CupomUsado, descontoDoCupom, descreverItens, ondeEntrega, precoDoItem, taxaDeEntrega, taxasDe } from "../../lib/preco";
 import { chamar } from "../../lib/supabase";
 import { mesmoNome } from "../../lib/texto";
@@ -23,6 +24,7 @@ import { ConferirPedido } from "./ConferirPedido";
 import {
   bairroNaLoja, CamposContato, CamposDoEndereco, Icone, lerContato, lerEndereco, localDoEndereco, nomeDoLugar, PinoDoEndereco, SelectBairro, TrocarEndereco,
 } from "./Enderecos";
+import { OferecerMais } from "./OferecerMais";
 import { podePedir, textoFechada } from "./PaginaLoja";
 import { taxaResumida } from "./TopoLoja";
 
@@ -41,6 +43,8 @@ type Marcando = { destino: Endereco; contato: Revisao["contato"] | null; seguir:
 type Vagas = { dia: string; horas: string[] }[];
 /** O que a pessoa já escolheu em cada loja. Fechar a sacola e abrir de novo não volta tudo para o começo. */
 const lembradas = new Map<string, { pagamento: Pagar; como: Como; mesa: string; cupom: CupomUsado | null }>();
+/** Em que lojas já oferecemos mais itens para este pedido: uma vez basta. */
+const jaOfereceu = new Set<string>();
 
 export function Sacola(props: {
   loja: Cardapio;
@@ -59,6 +63,12 @@ export function Sacola(props: {
   const [finalizando, setFinalizando] = useState(props.direto);
   // Depois de aberto, continua montado: voltar para os itens não apaga o que foi preenchido.
   const [abriu, setAbriu] = useState(props.direto);
+  // O que oferecer fica como estava ao abrir: adicionar um item não troca os outros de lugar.
+  const oQueOferecer = () => (jaOfereceu.has(loja.slug) ? [] : oferecer(loja, itens));
+  const [oferta, setOferta] = useState<Cardapio["produtos"]>([]);
+  // Só depois de montar: uma janela que já nasce aberta fica atrás desta.
+  const aoAbrir = useEffectEvent(() => { if (props.direto) setOferta(oQueOferecer()); });
+  useEffect(() => aoAbrir(), []);
   const [antes] = useState(() => lembradas.get(loja.slug));
   const [pagamento, setPagamento] = useState<Pagar>(() => {
     const serve = antes && (antes.pagamento === "pix" ? loja.aceita_pix : antes.pagamento !== "credito" || loja.aceita_credito);
@@ -207,6 +217,7 @@ export function Sacola(props: {
     if (curto) return setErro(curto);
     // Na demonstração, o pedido só vai para o painel de exemplo deste aparelho. O endereço da pessoa não muda.
     if (loja.demonstracao) {
+      jaOfereceu.delete(slug);
       return props.aoDemonstrar({
         id: crypto.randomUUID(), quando: new Date().toISOString(), itens, texto: descreverItens(itens, produtos), ...contato,
         endereco: destino?.endereco ?? null, bairro: bairro.trim(), complemento: destino?.complemento ?? null,
@@ -253,6 +264,7 @@ export function Sacola(props: {
     });
     if (contato.telefone) void guardarEntrega();
     lembradas.delete(slug);
+    jaOfereceu.delete(slug);
     if (cupom?.codigo === lerPremio(slug)) gravarPremio(slug, "");
     props.mudarItens([]);
     void navegar(`/pedido/${token.current.valor}`);
@@ -389,7 +401,7 @@ export function Sacola(props: {
       } : undefined}>
       <div ref={corpo} className="parte" hidden={finalizando}>
         {!props.direto && (
-          <ItensDaSacola loja={loja} itens={itens} mudarItens={props.mudarItens} aoContinuar={() => { setAbriu(true); setFinalizando(true); }}>
+          <ItensDaSacola loja={loja} itens={itens} mudarItens={props.mudarItens} aoContinuar={() => { setOferta(oQueOferecer()); setAbriu(true); setFinalizando(true); }}>
             <button className="botao texto" onClick={aoFechar}>Adicionar mais itens</button>
           </ItensDaSacola>
         )}
@@ -408,6 +420,10 @@ export function Sacola(props: {
             )} />
         )}
       </div>
+      {oferta.length > 0 && (
+        <OferecerMais titulo={loja.oferta!.titulo} produtos={oferta} itens={itens} mudarItens={props.mudarItens}
+          aoSeguir={() => { jaOfereceu.add(slug); setOferta([]); }} />
+      )}
       {trocando && <TrocarEndereco loja={daqui} atual={escolhido?.id} aoEscolher={escolher} aoFechar={() => setTrocando(false)} />}
       {marcando && (
         <PinoDoEndereco endereco={marcando.destino} aoFechar={() => setMarcando(null)}

@@ -788,6 +788,11 @@ dialog.foto-inteira.saindo[open] { animation-name: sumir; }
 .quantidade .icone:disabled { cursor: default; opacity: .35; }
 .itens-sacola li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--linha); }
 .itens-sacola li > div { display: grid; }
+.oferta { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.oferta li { display: flex; align-items: center; gap: 12px; padding: 10px; border: 1.5px solid var(--linha); border-radius: 16px; }
+.oferta li > div { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.oferta em { font-style: normal; font-size: .85rem; font-weight: 600; color: var(--marca-escura); }
+.oferta .mais { flex: none; background: var(--limao); color: var(--sobre-limao); }
 .contas { display: grid; gap: 4px; padding: 12px 0; }
 .contas div, .resumo-itens li { display: flex; justify-content: space-between; gap: 12px; }
 .contas dd { margin: 0; font-variant-numeric: tabular-nums; }
@@ -1071,7 +1076,6 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
 .convite { display: grid; gap: 10px; padding: 14px; border-radius: 12px; background: var(--lilas); }
 .condicoes { display: grid; gap: 10px; padding: 14px; border-radius: 12px; background: var(--lilas); font-size: .92rem; }
 .escolher-destaques > div { display: grid; margin-top: 8px; }
-.escolher-destaques .marcar { border-bottom: 1px solid var(--linha); }
 .escolher-destaques .marcar > span { flex: 1; min-width: 0; }
 .escolher-destaques em { display: grid; place-items: center; min-width: 26px; height: 26px; border-radius: 999px; background: var(--marca); color: #fff; font-style: normal; font-weight: 700; font-size: .85rem; }
 .escolher-destaques .botao { justify-self: start; }

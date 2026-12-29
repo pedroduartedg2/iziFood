@@ -324,6 +324,11 @@ export interface Loja {
   /** Só no modo escolhidos, na ordem em que aparecem. */
   destaques: string[];
   destaques_nome: string;
+  /** O que oferecer quando o cliente fecha a sacola. auto: o app escolhe o que combina. */
+  oferta_modo: "auto" | "escolhidos" | "nenhum";
+  /** Só no modo escolhidos, na ordem em que aparecem. */
+  oferta: string[];
+  oferta_titulo: string;
   aberta: boolean;
   /** Aberta, mas sem receber até esta hora. */
   pausada_ate: string | null;
@@ -421,7 +426,7 @@ export interface LojaResumo {
 export type MediaPublica = { media: number; total: number } | null;
 
 /** Loja aberta pelo cliente, só com os produtos disponíveis. */
-export interface Cardapio extends Omit<Loja, "id" | "pausada_ate" | "chave_pix" | "fidelidade_pedidos" | "fidelidade_porcento" | `destaques${string}`> {
+export interface Cardapio extends Omit<Loja, "id" | "pausada_ate" | "chave_pix" | "fidelidade_pedidos" | "fidelidade_porcento" | `destaques${string}` | `oferta${string}`> {
   fidelidade: { pedidos: number; porcento: number } | null;
   avaliacao: MediaPublica;
   /** Quantas de 5, 4, 3, 2 e 1 estrela. null com menos de 5 notas. */
@@ -430,6 +435,8 @@ export interface Cardapio extends Omit<Loja, "id" | "pausada_ate" | "chave_pix" 
   tempo?: { de: number; ate: number } | null;
   /** A seção no topo do cardápio. null: a loja desligou, ou ainda não vendeu o bastante. */
   destaques?: { nome: string; produtos: string[] } | null;
+  /** O que oferecer ao fechar a sacola. No auto, produtos são os que mais saem. null: a loja desligou. */
+  oferta?: { titulo: string; auto: boolean; produtos: string[] } | null;
   /** Loja de exemplo, em /demo: nada é enviado. */
   demonstracao?: boolean;
   aceita_pix: boolean;

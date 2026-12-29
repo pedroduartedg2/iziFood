@@ -146,7 +146,7 @@ export function nomeDoItem(produto: Pick<Produto, "nome" | "metades">, item: Pic
   return outro ? `Meio a meio: ${produto.nome} + ${outro.nome}` : produto.nome;
 }
 
-const mesmoItem = (a: ItemSacola, b: ItemSacola) =>
+export const mesmoItem = (a: ItemSacola, b: ItemSacola) =>
   a.produto_id === b.produto_id && a.observacao === b.observacao && a.tamanho === b.tamanho && a.metade === b.metade &&
   a.adicionais.join() === b.adicionais.join() && (a.escolhas ?? []).join() === (b.escolhas ?? []).join();
 

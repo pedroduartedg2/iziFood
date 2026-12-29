@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Campo, Janela } from "../componentes/Base";
 import { Escolha } from "../componentes/Campos";
+import { EscolherItens } from "../componentes/EscolherItens";
 import { Formulario } from "../componentes/Formulario";
 import { chamar, mensagemDeErro, supabase } from "../lib/supabase";
-import { acha } from "../lib/texto";
 import type { Loja, Produto } from "../lib/tipos";
 
 const MAXIMO = 12;
@@ -24,7 +24,6 @@ export function JanelaDestaques({ loja, produtos, aoFechar, aoSalvar }: {
   const [modo, setModo] = useState(loja.destaques_modo);
   const [nome, setNome] = useState(loja.destaques_nome);
   const [escolhidos, setEscolhidos] = useState(() => loja.destaques.filter((id) => produtos.some((p) => p.id === id)));
-  const [busca, setBusca] = useState("");
   /** O que o automático mostra hoje. */
   const [vendidos, setVendidos] = useState<string[] | null>(null);
   const [erro, setErro] = useState("");
@@ -35,7 +34,6 @@ export function JanelaDestaques({ loja, produtos, aoFechar, aoSalvar }: {
 
   const nomes = (ids: string[]) => ids.flatMap((id) => produtos.find((p) => p.id === id)?.nome ?? []);
   const secoes = [...new Set(produtos.map((p) => p.categoria))];
-  const achados = produtos.filter((p) => !busca.trim() || acha(busca, `${p.nome} ${p.categoria}`));
 
   async function salvar() {
     setErro("");
@@ -71,34 +69,11 @@ export function JanelaDestaques({ loja, produtos, aoFechar, aoSalvar }: {
             <Campo rotulo="Nome da seção" dica={/mais pedid|mais vendid/i.test(nome) ? "Use este nome só se forem mesmo os que mais saem." : "Exemplo: Queridinhos da casa"}>
               {(id) => <input id={id} value={nome} required minLength={2} maxLength={30} onChange={(e) => setNome(e.target.value)} />}
             </Campo>
-            <fieldset className="campo escolher-destaques">
-              <legend>Quais itens? ({escolhidos.length} de {MAXIMO})</legend>
-              <small>{escolhidos.length ? "Aparecem na ordem dos números. Para mudar a ordem, desmarque e marque de novo." : "Aparecem na ordem em que você marcar."}</small>
+            <EscolherItens produtos={produtos} escolhidos={escolhidos} aoMudar={setEscolhidos} maximo={MAXIMO}>
               {!escolhidos.length && vendidos && vendidos.length > 0 && (
                 <button type="button" className="botao secundario pequeno" onClick={() => setEscolhidos(vendidos)}>Começar pelos mais pedidos</button>
               )}
-              {produtos.length > 12 && (
-                <input type="search" autoComplete="off" enterKeyHint="search" aria-label="Buscar item" placeholder="Buscar item" value={busca}
-                  onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }} />
-              )}
-              {secoes.filter((s) => achados.some((p) => p.categoria === s)).map((s) => (
-                <div key={s}>
-                  <b>{s}</b>
-                  {achados.filter((p) => p.categoria === s).map((p) => {
-                    const lugar = escolhidos.indexOf(p.id) + 1;
-                    return (
-                      <label key={p.id} className="marcar">
-                        <input type="checkbox" checked={lugar > 0} disabled={!lugar && escolhidos.length >= MAXIMO}
-                          onChange={(e) => setEscolhidos(e.target.checked ? [...escolhidos, p.id] : escolhidos.filter((x) => x !== p.id))} />
-                        <span>{p.nome}{!p.disponivel && <small> (em falta)</small>}</span>
-                        {lugar > 0 && <em aria-hidden>{lugar}</em>}
-                      </label>
-                    );
-                  })}
-                </div>
-              ))}
-              {!achados.length && <small>Nenhum item com "{busca.trim()}".</small>}
-            </fieldset>
+            </EscolherItens>
           </>
         )}
       </Formulario>

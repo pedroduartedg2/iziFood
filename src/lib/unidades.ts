@@ -45,6 +45,8 @@ export async function copiarCatalogo(loja: Loja, produtos: Produto[], para: Perf
     // Os escolhidos à mão entram no fim, já apontando para os produtos da unidade nova.
     destaques_modo: loja.destaques_modo,
     destaques_nome: loja.destaques_nome,
+    oferta_modo: loja.oferta_modo,
+    oferta_titulo: loja.oferta_titulo,
     logo: await copiarFoto(loja.logo, para.id),
   });
   const linhaDe = async (p: Produto) => ({
@@ -79,8 +81,8 @@ export async function copiarCatalogo(loja: Loja, produtos: Produto[], para: Perf
       if (novo) novos.set(p.id, novo.id);
     }
   }
-  const destaques = loja.destaques.flatMap((id) => novos.get(id) ?? []);
-  if (!destaques.length) return;
-  const { error: faltou } = await supabase.from("lojas").update({ destaques }).eq("id", para.id);
+  const [destaques, oferta] = [loja.destaques, loja.oferta].map((ids) => ids.flatMap((id) => novos.get(id) ?? []));
+  if (!destaques!.length && !oferta!.length) return;
+  const { error: faltou } = await supabase.from("lojas").update({ destaques, oferta }).eq("id", para.id);
   if (faltou) throw new Error(mensagemDeErro(faltou));
 }
