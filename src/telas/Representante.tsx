@@ -11,6 +11,7 @@ import { CartaoInstalar } from "../componentes/Instalar";
 import { enderecoDo, ESTE_APP } from "../lib/apps";
 import { DEMOS, linkDaDemo, logoDaDemo, TIPOS_DEMO } from "../lib/demonstracao";
 import { chaveDe, nomeDe } from "../lib/cidadeDemo";
+import { lerConviteDoLink } from "../lib/convite";
 import { completarConta } from "../lib/entrada";
 import { comCodigo, guardarMeuCodigo } from "../lib/indicacao";
 import { type Area, baixarMaterial, type Fase, linkDoMaterial, type Material } from "../lib/material";
@@ -46,6 +47,9 @@ export function Representante() {
   const [area, setArea] = useState<Area | null | undefined>();
   const [falhou, setFalhou] = useState(false);
   const usuario = sessao?.user.id;
+  const [convite] = useState(lerConviteDoLink);
+  // Já entrou: o convite sai do endereço.
+  useEffect(() => { if (usuario && convite) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search); }, [usuario, convite]);
 
   useEffect(() => {
     const antes = document.title;
@@ -87,7 +91,8 @@ export function Representante() {
   if (!sessao) {
     return (
       <TelaMarca>
-        <FormEntrar aviso="Área do representante. Entre com o e-mail que o iziFood liberou." inicial="entrar" volta={window.location.pathname} />
+        <FormEntrar email={convite?.email} inicial={convite?.criar ? "criar" : "entrar"}
+          aviso={convite?.criar ? "Seu acesso de representante está liberado. Escolha uma senha para começar." : "Área do representante. Entre com o e-mail que o iziFood liberou."} volta={window.location.pathname} />
       </TelaMarca>
     );
   }

@@ -154,6 +154,10 @@ export interface Pedido {
   so_fixos: boolean;
   /** O cliente busca no balcão: sem entregador e sem taxa. */
   retirada: boolean;
+  /** Pediu pelo QR Code da loja, para comer lá. Também vem como retirada, porque ninguém entrega. */
+  no_local?: boolean;
+  /** null: a loja chama pelo nome. */
+  mesa?: number | null;
   /** A própria loja leva, ou disse ao criar que vai levar. */
   entrega_propria: boolean;
   /** Quem da loja levou, quando ela disse. */
@@ -267,8 +271,11 @@ export function rotuloParaLoja(p: Pedido) {
   if (!p.confirmado_em) return "Pedido novo";
   if (faltaPagar(p)) return p.pagamento === "pix" ? "Esperando o Pix" : "Esperando o cartão";
   if (paraDepois(p)) return "Marcado";
-  return p.retirada && p.pronto ? "Pronto para retirar" : "Em preparo";
+  return p.retirada && p.pronto ? (p.no_local ? "Pronto para servir" : "Pronto para retirar") : "Em preparo";
 }
+
+/** "Mesa 5", ou só que a pessoa está lá, quando a loja chama pelo nome. */
+export const ondeCome = (p: { mesa?: number | null }) => (p.mesa ? `Mesa ${p.mesa}` : "Comer no local");
 
 export interface CidadeAtendida {
   cidade: string;
@@ -297,6 +304,10 @@ export interface Loja {
   /** "#c62828". null: o roxo do iziFood. */
   cor: string | null;
   retirada: boolean;
+  /** Aceita pedido de quem está na loja e leu o QR Code. */
+  no_local: boolean;
+  /** Quantas mesas têm número. null: a loja chama pelo nome. */
+  mesas: number | null;
   /** A loja não usa os entregadores do iziFood. Só pode chamar os que ela convidou. */
   entrega_propria: boolean;
   /** Aceita pedido com hora marcada. Precisa do horário automático. */
@@ -438,7 +449,7 @@ export interface Cardapio extends Omit<Loja, "id" | "pausada_ate" | "chave_pix" 
   produtos: Omit<Produto, "disponivel">[];
 }
 
-export interface Acompanhamento extends Pick<Pedido, "previsao_minutos" | "previsto_para" | "motivo" | "tirados" | "mudanca_aceita" | "devolucao_centavos" | "devolucao_pela_loja"> {
+export interface Acompanhamento extends Pick<Pedido, "previsao_minutos" | "previsto_para" | "motivo" | "tirados" | "mudanca_aceita" | "devolucao_centavos" | "devolucao_pela_loja" | "no_local" | "mesa"> {
   numero: number;
   status: Status;
   confirmado: boolean;

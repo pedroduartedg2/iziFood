@@ -44,8 +44,8 @@ export const Entrar = ({ aviso }: { aviso?: string }) => (
   </TelaMarca>
 );
 
-/** volta: página que abre pelo link do e-mail. */
-export function FormEntrar({ aviso, inicial, volta, children }: { aviso?: string; inicial: Modo; volta: string; children?: ReactNode }) {
+/** volta: página que abre pelo link do e-mail. email: de quem recebeu um convite. */
+export function FormEntrar({ aviso, inicial, volta, email: convidado = "", children }: { aviso?: string; email?: string; inicial: Modo; volta: string; children?: ReactNode }) {
   const [modo, setModo] = useState(inicial);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState(() => (voltouComErro() ? traduzir() : ""));
@@ -54,7 +54,7 @@ export function FormEntrar({ aviso, inicial, volta, children }: { aviso?: string
   const [comProvedor, setComProvedor] = useState(false);
   const aoTer = useCallback(() => setComProvedor(true), []);
   // Continua escrito ao trocar entre entrar, criar conta e recuperar a senha.
-  const [digitado, setEmail] = useState("");
+  const [digitado, setEmail] = useState(convidado);
   const email = digitado.trim();
 
   /** Conta criada, falta abrir o link. O número é de quantos segundos até poder pedir outro. */

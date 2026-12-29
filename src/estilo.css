@@ -1325,11 +1325,11 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
 }
 
 /* ---------- comanda: no papel sai só ela ---------- */
-.comanda { display: none; }
+.comanda, .folhas { display: none; }
 @media print {
   html { overflow: visible !important; }
   @page { margin: 3mm; }
-  body > :not(.comanda) { display: none !important; }
+  body > :not(.comanda, .folhas) { display: none !important; }
   .comanda { display: block; width: 100%; max-width: 72mm; color: #000; background: #fff; font: 500 12pt/1.35 "Inter Variable", system-ui, sans-serif; overflow-wrap: anywhere; }
   .comanda header { display: flex; justify-content: space-between; gap: 3mm; font-size: 9pt; }
   .comanda h1 { font-size: 22pt; line-height: 1.2; }
@@ -1338,6 +1338,11 @@ dialog > .adicionar, .ler-cardapio > .adicionar { position: sticky; bottom: -20p
   .comanda li { padding: 1mm 0; font-size: 14pt; font-weight: 700; line-height: 1.25; break-inside: avoid; }
   .comanda p { margin-top: 2mm; }
   .comanda footer { font-size: 11pt; }
+  .folhas { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 94mm; color: #000; background: #fff; font: 500 10pt/1.3 "Inter Variable", system-ui, sans-serif; text-align: center; }
+  .folhas article { display: grid; justify-items: center; align-content: center; gap: 1.5mm; padding: 3mm 8mm; border: 1px dashed #999; break-inside: avoid; overflow: hidden; }
+  .folhas b { max-width: 100%; font-size: 11pt; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .folhas h1 { font-size: 21pt; line-height: 1.1; }
+  .folhas .qr { width: 52mm; height: 52mm; padding: 0; border: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .esqueleto::after { display: none; }

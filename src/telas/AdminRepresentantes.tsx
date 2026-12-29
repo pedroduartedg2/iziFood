@@ -8,6 +8,7 @@ import { type Local, nomeDe } from "../lib/cidadeDemo";
 import { quando } from "../lib/formato";
 import { apagarMaterial, type Area, enviarMaterial } from "../lib/material";
 import { chamar } from "../lib/supabase";
+import { linkDoConvite } from "../lib/convite";
 
 interface Pessoa { email: string; nome: string; codigo: string; cidades: Local[]; tem_conta: boolean }
 
@@ -48,8 +49,9 @@ export function QuemTrouxe({ loja, aoMudar }: { loja: Pick<Trazida, "representan
 }
 
 const convite = (p: Pessoa) => `https://wa.me/?text=${encodeURIComponent(
-  `Oi, ${p.nome.split(" ")[0]}! Sua área de representante do iziFood está pronta: ${AREA_DE_VENDAS}\n\n`
-  + (p.tem_conta ? `Entre com o e-mail ${p.email}.` : `Toque em Criar conta e use o e-mail ${p.email}. Se for Gmail, pode continuar com Google.`),
+  `Oi, ${p.nome.split(" ")[0]}! Sua área de representante do iziFood está pronta: ${linkDoConvite(AREA_DE_VENDAS, p.email, !p.tem_conta)}\n\n`
+  + (p.tem_conta ? `Entre com o e-mail ${p.email}.`
+    : `Toque no link, escolha uma senha e abra o e-mail que vai chegar em ${p.email} para confirmar. Se não achar, olhe no spam.`),
 )}`;
 
 /** Quem pode abrir a área do representante e o que tem lá dentro. */
@@ -108,7 +110,7 @@ export function Representantes({ lojas, abrir }: { lojas: Trazida[]; abrir: (id:
           <ul className="linhas">
             {pessoas.map((p) => (
               <li key={p.email} className="linha rp-linha rp-pessoa">
-                <div><b>{p.nome}</b><span className="copiavel">{p.email}</span><small>Código {p.codigo}</small><small>{p.cidades.map(nomeDe).join(", ") || "Sem cidade ainda"}</small>{!p.tem_conta && <small>Ainda não criou a conta</small>}
+                <div><b>{p.nome}</b><span className="copiavel">{p.email}</span><small>Código {p.codigo}</small><small>{p.cidades.map(nomeDe).join(", ") || "Sem cidade ainda"}</small>{!p.tem_conta && <small>Ainda não criou a conta. Toque no balão para mandar o convite.</small>}
                   <button className="botao secundario pequeno" disabled={!de(p).length} onClick={() => setVendo(p)}>{{ 0: "Nenhuma loja ainda", 1: "1 loja" }[de(p).length] ?? `${de(p).length} lojas`}</button>
                 </div>
                 <button className="icone" aria-label={`Mudar ${p.nome}`} onClick={() => setEditando(p)}><Pencil /></button>

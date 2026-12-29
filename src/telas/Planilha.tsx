@@ -11,6 +11,7 @@ interface Linha {
   quando: string;
   origem: keyof typeof ORIGEM;
   retirada: boolean;
+  no_local?: boolean;
   pagamento: Pagamento;
   total: number;
   taxa: number;
@@ -28,7 +29,7 @@ const COLUNAS = [
 function montar(linhas: Linha[]) {
   const corpo = linhas.map((l) => [
     dataCompleta(l.quando), l.quando.slice(11), l.numero, ORIGEM[l.origem],
-    l.retirada ? "Retirada" : "Entrega", PAGAMENTO[l.pagamento],
+    l.no_local ? "No local" : l.retirada ? "Retirada" : "Entrega", PAGAMENTO[l.pagamento],
     ...[l.total - l.taxa + l.desconto, l.desconto, l.taxa, l.total, l.comissao].map(editavel),
   ]);
   return "\uFEFF" + [COLUNAS, ...corpo].map((c) => c.join(";")).join("\r\n");

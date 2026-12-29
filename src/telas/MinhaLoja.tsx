@@ -18,11 +18,12 @@ import { JanelaImpressao } from "./Impressao";
 import { JanelaMeio, resumoMeio } from "./MeioAMeio";
 import { Compartilhar, type Mostrar } from "./MeuCatalogo";
 import { JanelaMercadoPago } from "./MercadoPago";
+import { JanelaQrLocal } from "./QrLocal";
 import { JanelaBloqueados, JanelaEquipe, JanelaFixos } from "./Pessoas";
 import { JanelaPlano, situacaoFatura } from "./Plano";
 import { JanelaWhatsApp, resumoWhatsApp, type WhatsAppDaLoja } from "./WhatsApp";
 
-type Aberta = Ajuste | "mercado-pago" | "perfil" | "cupons" | "fidelidade" | "meio" | "impressao" | "fixos" | "equipe" | "bloqueados" | "unidade" | "plano" | "whatsapp" | "qr" | "sair" | null;
+type Aberta = Ajuste | "mercado-pago" | "perfil" | "cupons" | "fidelidade" | "meio" | "impressao" | "fixos" | "equipe" | "bloqueados" | "unidade" | "plano" | "whatsapp" | "qr" | "qr-local" | "sair" | null;
 
 /** Tudo o que se ajusta de vez em quando. O dia a dia fica em Pedidos e Catálogo. */
 export function MinhaLoja(props: {
@@ -115,6 +116,7 @@ export function MinhaLoja(props: {
           {grupo("Dia a dia", [
             loja && gerente && ajustar("horario"),
             loja && gerente && ajustar("entrega"),
+            loja && gerente && ajustar("local"),
             linha("fixos", "Meus entregadores", fixos.length ? fixos.map((f) => f.nome.split(" ")[0]).join(", ") : "Convide quem já entrega para você"),
             linha("impressao", "Impressão da comanda", props.imprimeSozinha ? "Sai sozinha neste aparelho" : "Você toca na impressora de cada pedido"),
           ])}
@@ -145,13 +147,17 @@ export function MinhaLoja(props: {
         </div>
       </div>
 
-      {loja && aberta && ["entrega", "horario", "pix", "dados"].includes(aberta) && (
+      {loja && aberta && ["entrega", "local", "horario", "pix", "dados"].includes(aberta) && (
         <JanelaAjuste qual={aberta as Ajuste} loja={loja} local={perfil} aoFechar={fechar} aoSalvar={(nova) => {
           catalogo.setLoja(nova);
-          fechar();
+          // Ligou para comer no local: o próximo passo é imprimir.
+          setAberta(aberta === "local" && nova.no_local ? "qr-local" : null);
           mostrar({ titulo: "Salvo" });
-        }} />
+        }} extra={aberta === "local" && loja.no_local && (
+          <button type="button" className="botao secundario" onClick={() => setAberta("qr-local")}><IconeQr /> Ver e imprimir os QR Codes</button>
+        )} />
       )}
+      {aberta === "qr-local" && loja && <JanelaQrLocal loja={loja} nome={perfil.nome} aoFechar={fechar} />}
       {aberta === "bloqueados" && <JanelaBloqueados perfil={perfil} aoFechar={fechar} />}
       {aberta === "mercado-pago" && loja && (
         <JanelaMercadoPago loja={loja} conta={contaMp} aoFechar={fechar} aoMudar={props.recarregarContaMp} />
@@ -240,7 +246,7 @@ function JanelaQr({ loja, nome, aoFechar }: { loja: Loja; nome: string; aoFechar
   const link = linkDaLoja(loja);
   return (
     <Janela espacada titulo="QR Code da loja" aoFechar={aoFechar}>
-      <p>Imprima e deixe no balcão, na mesa ou na embalagem.</p>
+      <p>Imprima e deixe no balcão ou na embalagem. Para pedir na mesa, use o ajuste Comer no local.</p>
       <QrCode texto={link} />
       <button className="botao principal" onClick={() => baixarCartaz(link, nome, loja.cor)}><Download /> Baixar para imprimir</button>
     </Janela>

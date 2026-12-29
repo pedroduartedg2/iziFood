@@ -2,7 +2,7 @@ import { encode } from "uqr";
 import { tema } from "./cores";
 
 /** Desenha um cartaz simples, pronto para imprimir e colar no balcão ou na embalagem. */
-export function baixarCartaz(link: string, nome: string, cor: string | null, sobre = "") {
+export function baixarCartaz(link: string, nome: string, cor: string | null, sobre = "", frase = "Aponte a câmera e faça seu pedido") {
   const tinta = cor ? tema(cor)["--marca-escura"]! : "#4e0880";
   // No papel, o endereço vai sem o que vem depois da interrogação.
   const endereco = link.replace(/^https?:\/\/|\?.*$/g, "");
@@ -18,7 +18,7 @@ export function baixarCartaz(link: string, nome: string, cor: string | null, sob
   c.font = "800 68px 'Cairo Variable', sans-serif";
   c.fillText(nome, 500, 120, 900);
   c.font = "500 40px 'Inter Variable', sans-serif";
-  c.fillText("Aponte a câmera e faça seu pedido", 500, 190, 900);
+  c.fillText(frase, 500, 190, 900);
   const lado = Math.floor(760 / size);
   const x0 = (1000 - lado * size) / 2;
   c.fillStyle = "#000";

@@ -144,7 +144,7 @@ function novoPedido(e: EstadoDemo, dados: Partial<Omit<PedidoGuardado, "cliente"
   const criado = dados.criado_em ?? agora();
   const pedido: PedidoGuardado = {
     id: crypto.randomUUID(), origem: "catalogo", pago_em: null, confirmado_em: null, pix_informado_em: null, pix_confirmado_em: null, pix_automatico: false, reservado: false,
-    numero: ++e.numero, status: "recebido", pronto: false, so_fixos: false, retirada: false, entrega_propria: false, empresa_id: LOJA,
+    numero: ++e.numero, status: "recebido", pronto: false, so_fixos: false, retirada: false, no_local: false, mesa: null, entrega_propria: false, empresa_id: LOJA,
     loja_nome: perfil.nome, loja_telefone: perfil.telefone, loja_endereco: perfil.endereco ?? "", destino_bairro: "", agendado_para: null, lembrado_em: null,
     taxa_centavos: 0, pagamento: "pix", entregador_id: null, entregador_nome: null, entregador_telefone: null, entregador_veiculo: null, entregador_placa: null,
     entregador_nota: null, troco_da_loja: null, devolver_centavos: null, devolvido_em: null, contestado_em: null, acertado_em: null,
@@ -183,7 +183,7 @@ function avisar(e: EstadoDemo, pedido: Pick<Pedido, "id">, tipo: string, titulo:
   avisos.push(aviso as unknown as Linha);
 }
 const avisarNovo = (e: EstadoDemo, p: Pedido) => avisar(e, p, "novo_pedido", `Novo pedido: ${reais(p.cliente!.valor_centavos)}`,
-  `Pedido nº ${p.numero}: ${p.cliente!.nome}, ${p.retirada ? "vai buscar no balcão" : p.destino_bairro}.${p.pix_confirmado_em ? " Já está pago." : ""}`, p.criado_em);
+  `Pedido nº ${p.numero}: ${p.cliente!.nome}, ${p.mesa ? `mesa ${p.mesa}` : p.no_local ? "vai comer aí" : p.retirada ? "vai buscar no balcão" : p.destino_bairro}.${p.pix_confirmado_em ? " Já está pago." : ""}`, p.criado_em);
 
 function comecar(): EstadoDemo {
   const e = novoEstado();
@@ -196,7 +196,7 @@ function comecar(): EstadoDemo {
     lojas: [{
       ...LOJA_NOVA, id: LOJA, slug: BASE.nome.toLowerCase().replaceAll("ç", "c").replaceAll("í", "i").replaceAll(" ", "-"), descricao: BASE.descricao, categoria: BASE.categoria,
       taxa_centavos: BASE.taxa_centavos, minimo_centavos: BASE.minimo_centavos, bairros: BASE.bairros, horarios: BASE.horarios, logo: BASE.logo, cor: BASE.cor,
-      chave_pix: "demonstracao@izifood.app", retirada: true, fidelidade_pedidos: BASE.fidelidade!.pedidos, fidelidade_porcento: BASE.fidelidade!.porcento,
+      chave_pix: "demonstracao@izifood.app", retirada: true, no_local: true, mesas: 10, fidelidade_pedidos: BASE.fidelidade!.pedidos, fidelidade_porcento: BASE.fidelidade!.porcento,
       meio_secoes: BASE.meio_secoes, meio_preco: BASE.meio_preco, aberta: true,
     }],
     produtos: produtos.map((p, i) => ({ ...p, loja_id: LOJA, disponivel: true, criado_em: new Date(Date.UTC(2026, 0, 1, 0, 0, i)).toISOString() })),
@@ -225,7 +225,7 @@ function comecar(): EstadoDemo {
 
 const LOJA_NOVA: Omit<Loja, "id" | "slug"> = {
   descricao: null, categoria: "Lanches", taxa_centavos: 500, minimo_centavos: 0, bairros: [], cidades: [], horarios: null, chave_pix: null, logo: null, cor: null,
-  retirada: false, entrega_propria: false, agenda: false, fidelidade_pedidos: null, fidelidade_porcento: null, meio_secoes: [], meio_preco: "media", destaques_modo: "auto", destaques: [], destaques_nome: "Destaques", aberta: false, pausada_ate: null,
+  retirada: false, no_local: false, mesas: null, entrega_propria: false, agenda: false, fidelidade_pedidos: null, fidelidade_porcento: null, meio_secoes: [], meio_preco: "media", destaques_modo: "auto", destaques: [], destaques_nome: "Destaques", aberta: false, pausada_ate: null,
 };
 const CUPOM_NOVO = { minimo_centavos: 0, um_por_cliente: true, limite: null, valido_ate: null, ativo: true, usos: 0, vale: true };
 const NOVOS: Record<string, () => Linha> = {
@@ -753,7 +753,7 @@ function comEstado<T>(acao: (e: EstadoDemo) => T): T {
       linhas = somar(p.itens, cardapio(e, LOJA)).linhas;
     } catch { /* o cardápio mudou depois do pedido: vale o texto */ }
     avisarNovo(e, novoPedido(e, {
-      id: p.id, criado_em: p.quando, retirada: p.retirada, destino_bairro: p.retirada ? "Retirada" : p.bairro, taxa_centavos: p.taxa, pagamento: p.pagamento, linhas,
+      id: p.id, criado_em: p.quando, retirada: p.retirada, no_local: p.no_local, mesa: p.mesa, destino_bairro: p.no_local ? "No local" : p.retirada ? "Retirada" : p.bairro, taxa_centavos: p.taxa, pagamento: p.pagamento, linhas,
       ...(p.pagamento === "pix" && e.mercadoPago && { pix_informado_em: p.quando, pix_confirmado_em: p.quando, pix_automatico: true }),
       cliente: {
         nome: p.nome, telefone: p.telefone, endereco: p.endereco && [p.endereco, p.bairro].filter(Boolean).join(", "), complemento: p.complemento, itens: p.texto,

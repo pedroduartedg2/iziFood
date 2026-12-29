@@ -23,7 +23,7 @@ export const paraSlug = (nome: string) =>
 
 export const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
-export type Ajuste = "entrega" | "horario" | "pix" | "dados";
+export type Ajuste = "entrega" | "local" | "horario" | "pix" | "dados";
 
 /** Uma linha por assunto, já mostrando como está. */
 export function resumoAjustes(loja: Loja): [Ajuste, string, string][] {
@@ -36,6 +36,8 @@ export function resumoAjustes(loja: Loja): [Ajuste, string, string][] {
       + (outras ? `, e mais ${outras} ${outras === 1 ? "cidade" : "cidades"}` : "")
       + (loja.minimo_centavos ? `, mínimo ${reais(loja.minimo_centavos)}` : "")
       + (loja.retirada ? ", ou retirada na loja" : "")],
+    ["local", "Comer no local", !loja.no_local ? "Quem está na loja pede pelo QR Code"
+      : loja.mesas ? `Ligado, ${loja.mesas === 1 ? "1 mesa" : `${loja.mesas} mesas`}` : "Ligado, você chama pelo nome"],
     ["horario", "Horário", loja.horarios ? `Abre e fecha sozinha${loja.agenda ? ", aceita hora marcada" : ""}` : "Você abre e fecha à mão"],
     ["pix", "Pix", loja.chave_pix ? `Chave ${loja.chave_pix}` : "Não aceita ainda"],
     ["dados", "Logo, cor e link", loja.logo ? `/${loja.slug}` : "Coloque o logo da loja"],
@@ -48,17 +50,20 @@ interface Props {
   local: { cidade: string; uf: string };
   aoFechar: () => void;
   aoSalvar: (loja: Loja) => void;
+  /** Um atalho no fim do formulário. */
+  extra?: ReactNode;
 }
 
 const TITULOS: Record<Ajuste, string> = {
   entrega: "Entrega e retirada",
+  local: "Comer no local",
   horario: "Horário de funcionamento",
   pix: "Receber por Pix",
   dados: "Logo, cor e link",
 };
 
 export function JanelaAjuste({ qual, ...props }: Props & { qual: Ajuste }) {
-  const Formulario = { entrega: Entrega, horario: Horario, pix: Pix, dados: Dados }[qual];
+  const Formulario = { entrega: Entrega, local: Local, horario: Horario, pix: Pix, dados: Dados }[qual];
   return <Janela titulo={TITULOS[qual]} aoFechar={props.aoFechar}><Formulario {...props} /></Janela>;
 }
 
@@ -79,7 +84,7 @@ function FormAjuste(props: Props & { montar: (dados: FormData) => Partial<Loja> 
       setOcupado(false);
     }
   }
-  return <Formulario fixo erro={erro} ocupado={ocupado} botao="Salvar" aoEnviar={salvar}>{props.children}</Formulario>;
+  return <Formulario fixo erro={erro} ocupado={ocupado} botao="Salvar" aoEnviar={salvar}>{props.children}{props.extra}</Formulario>;
 }
 
 function Entrega(props: Props) {
@@ -135,6 +140,38 @@ function Entrega(props: Props) {
         <label className="marcar"><input type="checkbox" name="retirada" defaultChecked={loja.retirada} /> O cliente também pode buscar na loja</label>
         <small>Sem entregador e sem taxa. O endereço da loja aparece para quem pede.</small>
       </div>
+    </FormAjuste>
+  );
+}
+
+const SIM_NAO = [["sim", "Aceitar"], ["nao", "Não aceitar"]] as const;
+
+function Local(props: Props) {
+  const { loja } = props;
+  const [aceita, setAceita] = useState<"sim" | "nao">(loja.no_local ? "sim" : "nao");
+  const [como, setComo] = useState<"mesa" | "nome">(loja.no_local && !loja.mesas ? "nome" : "mesa");
+  return (
+    <FormAjuste {...props} montar={(dados) => {
+      if (aceita === "nao") return { no_local: false };
+      if (como === "nome") return { no_local: true, mesas: null };
+      const mesas = Number(dados.get("mesas"));
+      if (!Number.isInteger(mesas) || mesas < 1 || mesas > 200) throw new Error("Digite quantas mesas a loja tem, de 1 a 200.");
+      return { no_local: true, mesas };
+    }}>
+      <p>A pessoa senta, aponta a câmera para o QR Code e pede pelo celular, sem chamar ninguém.</p>
+      <Escolha rotulo="Pedidos para comer no local" valor={aceita} aoMudar={setAceita} opcoes={SIM_NAO} />
+      {aceita === "sim" && (
+        <>
+          <Escolha rotulo="Como o pedido chega na pessoa" valor={como} aoMudar={setComo}
+            opcoes={[["mesa", "Levamos na mesa"], ["nome", "Chamamos pelo nome"]]} />
+          {como === "mesa" && (
+            <Campo rotulo="Quantas mesas?" dica="Cada mesa ganha o seu QR Code, com o número. O pedido já chega dizendo de onde é.">
+              {(id) => <input id={id} name="mesas" type="number" inputMode="numeric" min={1} max={200} defaultValue={loja.mesas ?? ""} placeholder="Ex.: 10" required />}
+            </Campo>
+          )}
+          <small>Sem taxa e sem pedido mínimo. A opção só aparece para quem leu o QR Code.</small>
+        </>
+      )}
     </FormAjuste>
   );
 }

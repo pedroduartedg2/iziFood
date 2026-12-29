@@ -13,7 +13,7 @@ import { temPrecisao } from "../lib/longe";
 import { linksDaRota, ordenar, type Parada as Lugar, previsoes, sairAte, sugerir } from "../lib/rota";
 import { chamar, supabase } from "../lib/supabase";
 import { simples } from "../lib/texto";
-import { faltaPagar, paraDepois, type Pedido, rotuloParaLoja } from "../lib/tipos";
+import { faltaPagar, ondeCome, paraDepois, type Pedido, rotuloParaLoja } from "../lib/tipos";
 import { comoPagou, daParaBaixar, quantos, somar, valor } from "./BaixaEmVarios";
 
 const VISTAS = [["quadro", "Quadro", Columns3], ["lista", "Lista", List], ["saidas", "Saídas", Route]] as const;
@@ -37,7 +37,7 @@ const Barra = ({ marcados, detalhe, limpar, children }: { marcados: Pedido[]; de
   </div>
 );
 
-const onde = (p: Pedido) => (p.origem === "balcao" ? "balcão" : p.retirada ? "vai buscar" : p.destino_bairro);
+const onde = (p: Pedido) => (p.origem === "balcao" ? "balcão" : p.no_local ? ondeCome(p).toLowerCase() : p.retirada ? "vai buscar" : p.destino_bairro);
 /** Só a rua: o bairro já é o título, e a cidade não ajuda quem está saindo. */
 const rua = (p: Pedido) => p.cliente?.endereco?.split(`, ${p.destino_bairro}`)[0];
 const quemLeva = (p: Pedido) => p.entregador_nome ?? p.levado_por;

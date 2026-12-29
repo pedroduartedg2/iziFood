@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { gravarImpressos, lerImpressos } from "../lib/aparelho";
 import { formatarTelefone, marcado, reais } from "../lib/formato";
-import { faltaPagar, paraDepois, type Pedido } from "../lib/tipos";
+import { faltaPagar, ondeCome, paraDepois, type Pedido } from "../lib/tipos";
 import { cobranca } from "./CartaoPedido";
 
 /** Guarda o pedido escolhido e abre a janela de impressão do aparelho quando a comanda já está na página. */
@@ -54,7 +54,7 @@ export function Comanda({ pedido: p }: { pedido: Pedido }) {
         <span>{new Date(p.criado_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
       </header>
       <h1>Pedido {p.numero}</h1>
-      <h2>{p.origem === "balcao" ? cliente.nome : p.retirada ? "Retirada no balcão" : "Entrega"}{p.agendado_para && `, para ${marcado(p.agendado_para)}`}</h2>
+      <h2>{p.origem === "balcao" ? cliente.nome : p.no_local ? ondeCome(p) : p.retirada ? "Retirada no balcão" : "Entrega"}{p.agendado_para && `, para ${marcado(p.agendado_para)}`}</h2>
       <ul>{cliente.itens.split("\n").map((item, i) => <li key={i}>{item}</li>)}</ul>
       {cliente.observacao && <p><b>Atenção: {cliente.observacao}</b></p>}
       <footer>

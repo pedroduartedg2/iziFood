@@ -174,6 +174,15 @@ const semPino = (e: Endereco) => `${e.id} ${e.endereco}`;
 export const faltaPino = (e: Endereco) => !(e.ponto && e.leva) && !ler<string[]>("sem-pino", []).includes(semPino(e));
 export const dispensarPino = (e: Endereco) => gravar("sem-pino", [semPino(e), ...ler<string[]>("sem-pino", [])].slice(0, 30));
 
+/** A pessoa leu o QR Code da loja: por umas horas, ela está lá. mesa null: o código não dizia qual. */
+export interface NoLocal { mesa: number | null }
+const FICA = 3 * 60 * 60 * 1000;
+export const lerNoLocal = (slug: string): NoLocal | null => {
+  const g = ler<(NoLocal & { quando: number }) | null>(`no-local:${slug}`, null);
+  return g && Date.now() - g.quando < FICA ? { mesa: g.mesa } : null;
+};
+export const gravarNoLocal = (slug: string, mesa: number | null) => gravar(`no-local:${slug}`, { mesa, quando: Date.now() });
+
 /** Prêmio do cartão fidelidade, que entra sozinho na próxima sacola desta loja. */
 export const lerPremio = (slug: string) => ler(`premio:${slug}`, "");
 export const gravarPremio = (slug: string, codigo: string) => gravar(`premio:${slug}`, codigo);

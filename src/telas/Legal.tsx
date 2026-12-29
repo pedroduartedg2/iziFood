@@ -250,7 +250,7 @@ export function Privacidade() {
         )],
         ["O que fica no seu aparelho", (
           <p>
-            A sacola, seu nome, celular e endereços, os últimos 10 pedidos, o prêmio do cartão fidelidade, a cidade escolhida, por qual link você chegou a cada loja e o login ficam guardados no seu navegador,
+            A sacola, seu nome, celular e endereços, os últimos 10 pedidos, o prêmio do cartão fidelidade, a cidade escolhida, a mesa em que você está quando lê o QR Code de uma loja, por qual link você chegou a cada loja e o login ficam guardados no seu navegador,
             para você não digitar tudo de novo. Para apagar, limpe os dados do site no navegador.
           </p>
         )],

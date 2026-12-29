@@ -27,18 +27,20 @@ export interface PedidoDemo {
   itens: ItemSacola[];
   texto: string;
   nome: string;
-  telefone: string;
+  telefone: string | null;
   endereco: string | null;
   bairro: string;
   complemento: string | null;
   pagamento: Pagamento;
   troco: number | null;
   retirada: boolean;
+  no_local: boolean;
+  mesa: number | null;
   taxa: number;
   total: number;
 }
 
-const VERSAO = 4;
+const VERSAO = 5;
 const DURA = 12 * 3600_000;
 // Cada cidade tem a sua: trocar de cidade não mistura os pedidos nem o que mudou no painel.
 const daqui = (tipo: string) => `${tipo}:${chaveDe(cidadeDaDemo())}`;
@@ -99,7 +101,7 @@ export function cardapioAtual(tipo: string): Cardapio | null {
     ...base,
     nome: String(perfil.nome), cidade: String(perfil.cidade), uf: String(perfil.uf), endereco: loja.retirada ? String(perfil.endereco) : null,
     descricao: loja.descricao, categoria: loja.categoria, logo: loja.logo, cor: loja.cor, taxa_centavos: loja.taxa_centavos,
-    minimo_centavos: loja.minimo_centavos, bairros: loja.bairros, cidades: loja.cidades, horarios: loja.horarios, retirada: loja.retirada,
+    minimo_centavos: loja.minimo_centavos, bairros: loja.bairros, cidades: loja.cidades, horarios: loja.horarios, retirada: loja.retirada, no_local: loja.no_local, mesas: loja.mesas,
     entrega_propria: loja.entrega_propria, aceita_pix: loja.chave_pix !== null, pix_automatico: loja.chave_pix !== null && Boolean(estado.mercadoPago), meio_secoes: loja.meio_secoes, meio_preco: loja.meio_preco,
     fidelidade: loja.fidelidade_pedidos ? { pedidos: loja.fidelidade_pedidos, porcento: loja.fidelidade_porcento! } : null,
     aberta: loja.aberta && !pausada, pausada, abre: pausada ? `hoje às ${quando(loja.pausada_ate!).slice(-5)}` : null,

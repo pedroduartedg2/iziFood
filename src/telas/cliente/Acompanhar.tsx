@@ -1,4 +1,4 @@
-import { Check, Clock, Gift, MapPin, MessageCircle } from "lucide-react";
+import { Check, Clock, Gift, MapPin, MessageCircle, Utensils } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Avatar } from "../../componentes/Avatar";
@@ -13,7 +13,7 @@ import { dia, linkWhatsApp, marcado, quando, reais } from "../../lib/formato";
 import { linkMapa } from "../../lib/rota";
 import { tocar } from "../../lib/notificacoes";
 import { chamar } from "../../lib/supabase";
-import { type Acompanhamento, finalizado, ROTULO_VEICULO } from "../../lib/tipos";
+import { type Acompanhamento, finalizado, ondeCome, ROTULO_VEICULO } from "../../lib/tipos";
 import { Avaliar } from "./Avaliar";
 import { AvisosDoPedido } from "./AvisosDoPedido";
 import { BarraSacola } from "./BarraSacola";
@@ -205,7 +205,13 @@ export function Acompanhar() {
               <strong aria-label={pedido.codigo.split("").join(" ")}>{pedido.codigo}</strong>
             </div>
           )}
-          {pedido.retirada && !encerrado && (
+          {pedido.no_local && !encerrado && (
+            <div className="endereco">
+              <Utensils aria-hidden />
+              <div><b>{ondeCome(pedido)}</b><span>{pedido.mesa ? "A loja leva até você" : "A loja chama pelo seu nome"}</span></div>
+            </div>
+          )}
+          {pedido.retirada && !pedido.no_local && !encerrado && (
             <div className="endereco">
               <div><span>Buscar em</span><b className="copiavel">{pedido.loja_endereco}</b></div>
               <a className="icone" href={linkMapa(pedido.loja_endereco!)} target="_blank" rel="noreferrer" aria-label="Abrir no mapa"><MapPin /></a>
@@ -253,7 +259,7 @@ export function Acompanhar() {
             {pedido.desconto_centavos > 0 && (
               <div><dt>Cupom {pedido.cupom}</dt><dd>- {reais(pedido.desconto_centavos)}</dd></div>
             )}
-            <div><dt>{pedido.retirada ? "Retirada" : "Entrega"}</dt><dd>{pedido.taxa_centavos ? reais(pedido.taxa_centavos) : "Grátis"}</dd></div>
+            {!pedido.no_local && <div><dt>{pedido.retirada ? "Retirada" : "Entrega"}</dt><dd>{pedido.taxa_centavos ? reais(pedido.taxa_centavos) : "Grátis"}</dd></div>}
             <div><dt>Total</dt><dd>{reais(pedido.total_centavos)}</dd></div>
           </dl>
           <p>

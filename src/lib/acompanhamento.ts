@@ -1,5 +1,5 @@
 import { marcado, porVolta, quando, reais } from "./formato";
-import { type Acompanhamento, MOTIVOS } from "./tipos";
+import { type Acompanhamento, MOTIVOS, ondeCome } from "./tipos";
 
 /** Pix ou cartão no app: é hora de pagar, ao fechar o pedido ou depois que a loja aceita. */
 export const faltaPagar = (p: Acompanhamento) =>
@@ -18,7 +18,7 @@ export const resumoDoPedido = (p: Acompanhamento) => [
   "",
   ...p.itens.map((i) => `${i.quantidade}x ${[i.nome, i.opcoes, i.observacao].filter(Boolean).join(" - ")}`),
   "",
-  p.retirada ? "Vou buscar na loja" : `Entrega: ${p.taxa_centavos ? reais(p.taxa_centavos) : "grátis"}`,
+  p.no_local ? (p.mesa ? `Estou na mesa ${p.mesa}` : "Vou comer no local") : p.retirada ? "Vou buscar na loja" : `Entrega: ${p.taxa_centavos ? reais(p.taxa_centavos) : "grátis"}`,
   ...(p.agendado_para ? [`Para ${marcado(p.agendado_para)}`] : []),
   `*Total: ${reais(p.total_centavos)}*`,
   comoPaga(p),
@@ -68,7 +68,9 @@ function momento(p: Acompanhamento): { titulo: string; texto: string } {
   }
   switch (p.status) {
     case "recebido":
-      if (p.retirada && p.pronto) return { titulo: "Pedido pronto", texto: `Pode buscar em ${p.loja_nome}.` };
+      if (p.retirada && p.pronto) {
+        return { titulo: "Pedido pronto", texto: p.mesa ? `${p.loja_nome} já leva até a mesa ${p.mesa}.` : p.no_local ? "Pode pegar no balcão." : `Pode buscar em ${p.loja_nome}.` };
+      }
       if (p.confirmado && p.para_depois) {
         return { titulo: "Pedido marcado", texto: `${p.loja_nome} prepara no horário que você escolheu.` };
       }
@@ -89,7 +91,7 @@ function momento(p: Acompanhamento): { titulo: string; texto: string } {
       return { titulo: "Saiu para entrega", texto: p.antes ? `${p.antes === 1 ? "Falta 1 parada" : `Faltam ${p.antes} paradas`} antes da sua.`
         : p.parada ? `${entregador} saiu com mais de uma entrega. A sua é a ${p.parada === 1 ? "primeira" : `${p.parada}ª`} parada.` : `${entregador} está indo até você.` };
     case "entregue":
-      return { titulo: p.retirada ? "Pedido retirado" : "Pedido entregue", texto: p.sem_codigo
+      return { titulo: p.retirada && !p.no_local ? "Pedido retirado" : "Pedido entregue", texto: p.sem_codigo
         ? "Quem levou disse que entregou, mas sem o seu código. Se você não recebeu, fale com a loja agora." : "Bom apetite!" };
     case "nao_entregue":
       return { titulo: "Não conseguimos entregar", texto: "Fale com a loja para resolver." };
@@ -123,7 +125,7 @@ export function etapas(p: Acompanhamento) {
   const comeco = pix && p.pagou_antes ? [pago, "Pedido enviado", "Loja aceitou"] : ["Pedido enviado", "Loja aceitou", ...(pix ? [pago] : [])];
   const enviado = pix && p.pagou_antes ? 2 : 1;
   if (p.retirada) {
-    const nomes = [...comeco, "Pronto para buscar", "Retirado"];
+    const nomes = [...comeco, ...(p.no_local ? ["Pronto", p.mesa ? `Entregue na ${ondeCome(p).toLowerCase()}` : "Entregue"] : ["Pronto para buscar", "Retirado"])];
     const feitas = p.status === "entregue" ? nomes.length : p.pronto ? nomes.length - 1 : !p.confirmado ? enviado : p.pix_confirmado ? 3 : 2;
     return { nomes, feitas };
   }

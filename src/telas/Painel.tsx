@@ -562,9 +562,9 @@ export function Painel(props: {
               acao: () => executar("entregar_no_balcao", id),
             });
           }}>
-            {balcao && !p.pago_em ? "Receber e entregar" : "Cliente retirou"}
+            {balcao && !p.pago_em ? "Receber e entregar" : p.mesa ? `Entreguei na mesa ${p.mesa}` : p.no_local ? "Cliente recebeu" : "Cliente retirou"}
           </button>
-        ) : <BotaoAcao classe="principal" acao={() => executar("marcar_pronto", id)}>Pronto para retirar</BotaoAcao>,
+        ) : <BotaoAcao classe="principal" acao={() => executar("marcar_pronto", id)}>{p.no_local ? "Pronto para servir" : "Pronto para retirar"}</BotaoAcao>,
         mais: cancelamento,
       };
     }

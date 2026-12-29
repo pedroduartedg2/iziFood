@@ -1,4 +1,4 @@
-import { MapPin, X } from "lucide-react";
+import { MapPin, Utensils, X } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { BotaoAcao, Campo, Janela } from "../../componentes/Base";
@@ -7,7 +7,7 @@ import { type Controle, Formulario } from "../../componentes/Formulario";
 import { adiantarMapa } from "../../componentes/MapaDoPino";
 import { ListaDeItens } from "../../componentes/ListaDeItens";
 import {
-  dispensarPino, type Endereco, faltaPino, gravarCliente, gravarPremio, type ItemSacola, lembrarEndereco, lembrarPedido, lerCidade, lerCliente, lerPremio, mesmaRua,
+  dispensarPino, type Endereco, faltaPino, gravarCliente, gravarPremio, type ItemSacola, lembrarEndereco, lembrarPedido, lerCidade, lerCliente, lerNoLocal, lerPremio, mesmaRua,
 } from "../../lib/aparelho";
 import { chaveCidade, permissaoDeLocalizacao, posicaoDoAparelho } from "../../lib/cidades";
 import { guardarEntrega } from "../../lib/conta";
@@ -26,19 +26,21 @@ import {
 import { podePedir, textoFechada } from "./PaginaLoja";
 import { taxaResumida } from "./TopoLoja";
 
+/** aqui: está na loja e vai comer lá. */
+type Como = "aqui" | "entregar" | "retirar";
 type Pagar = "pix" | "credito" | "cartao" | "dinheiro";
 /** "Hoje", "Amanhã" ou "Sex, 25/12". */
 const nomeDoDia = (dia: string) => {
   const nome = marcado(`${dia}T12:00`).slice(0, -", 12:00".length);
   return nome.charAt(0).toUpperCase() + nome.slice(1);
 };
-/** O que a pessoa preencheu, para dar a última olhada antes de enviar. destino: null para quem vai buscar. */
-type Revisao = { contato: { nome: string; telefone: string }; destino: Endereco | null; troco: number | null; longe: Longe | null };
+/** O que a pessoa preencheu, para dar a última olhada antes de enviar. destino: null para quem vai buscar ou já está lá. */
+type Revisao = { contato: { nome: string; telefone: string | null }; destino: Endereco | null; troco: number | null; longe: Longe | null };
 /** Falta marcar no mapa para seguir. seguir: null quando a pessoa só quis acertar o local. */
 type Marcando = { destino: Endereco; contato: Revisao["contato"] | null; seguir: (() => void) | null };
 type Vagas = { dia: string; horas: string[] }[];
 /** O que a pessoa já escolheu em cada loja. Fechar a sacola e abrir de novo não volta tudo para o começo. */
-const lembradas = new Map<string, { pagamento: Pagar; retirada: boolean; cupom: CupomUsado | null }>();
+const lembradas = new Map<string, { pagamento: Pagar; como: Como; mesa: string; cupom: CupomUsado | null }>();
 
 export function Sacola(props: {
   loja: Cardapio;
@@ -62,11 +64,18 @@ export function Sacola(props: {
     const serve = antes && (antes.pagamento === "pix" ? loja.aceita_pix : antes.pagamento !== "credito" || loja.aceita_credito);
     return serve ? antes.pagamento : loja.aceita_pix ? "pix" : "cartao";
   });
-  const [retirada, setRetirada] = useState(Boolean(antes?.retirada && loja.retirada));
+  const [presente] = useState(() => estaNaLoja(loja));
+  const [como, setComo] = useState<Como>(() => {
+    if (antes && (antes.como === "aqui" ? presente : antes.como === "entregar" || loja.retirada)) return antes.como;
+    return presente ? "aqui" : "entregar";
+  });
+  const aqui = como === "aqui";
+  const retirada = como !== "entregar";
+  const [mesa, setMesa] = useState(() => antes?.mesa || String((presente?.mesa ?? 0) <= (loja.mesas ?? 0) && presente?.mesa || ""));
   const [cupom, setCupom] = useState<CupomUsado | null>(antes?.cupom ?? null);
-  useEffect(() => void lembradas.set(loja.slug, { pagamento, retirada, cupom }), [loja.slug, pagamento, retirada, cupom]);
+  useEffect(() => void lembradas.set(loja.slug, { pagamento, como, mesa, cupom }), [loja.slug, pagamento, como, mesa, cupom]);
   const [querMarcar, setMarcar] = useState(false);
-  const marcar = loja.agenda && (querMarcar || !loja.aberta);
+  const marcar = !aqui && loja.agenda && (querMarcar || !loja.aberta);
   const [vagas, setVagas] = useState<Vagas | null>(null);
   const [dia, setDia] = useState("");
   const [hora, setHora] = useState("");
@@ -94,14 +103,14 @@ export function Sacola(props: {
   const [trocando, setTrocando] = useState(false);
   // Quem já pediu só confere os dados.
   const [mudandoContato, setMudandoContato] = useState(false);
-  const pedeContato = mudandoContato || !(cliente.nome && cliente.telefone);
+  const pedeContato = mudandoContato || !(cliente.nome && (cliente.telefone || aqui));
   const etapas = useRef<Controle>(null);
   const corpo = useRef<HTMLDivElement>(null);
   useEffect(() => void corpo.current?.closest("dialog")?.scrollTo(0, 0), [finalizando]);
   // Só com a localização já permitida: aqui não é hora de abrir a pergunta do navegador.
-  const [aqui, setAqui] = useState<Aqui | null>(null);
+  const [posicao, setPosicao] = useState<Aqui | null>(null);
   useEffect(() => {
-    void permissaoDeLocalizacao().then(async (p) => p === "granted" && setAqui(await posicaoDoAparelho(true))).catch(() => {});
+    void permissaoDeLocalizacao().then(async (p) => p === "granted" && setPosicao(await posicaoDoAparelho(true))).catch(() => {});
   }, []);
   const [revisao, setRevisao] = useState<Revisao | null>(null);
   const vaiMarcar = finalizando && !retirada && (!escolhido || faltaPino(escolhido));
@@ -117,7 +126,8 @@ export function Sacola(props: {
   const taxa = retirada ? 0 : taxaDeEntrega(atual, bairro);
   const desconto = descontoDoCupom(cupom, subtotal);
   const total = subtotal - desconto + (taxa ?? 0);
-  const falta = loja.minimo_centavos - subtotal;
+  // O mínimo é para a entrega valer a pena.
+  const falta = aqui ? 0 : loja.minimo_centavos - subtotal;
 
   useEffect(() => {
     if (!itens.length) aoFechar();
@@ -154,7 +164,7 @@ export function Sacola(props: {
 
   /** O que está preenchido na etapa do endereço. */
   function lerEntrega(dados: FormData) {
-    const contato = pedeContato ? lerContato(dados) : { nome: cliente.nome!, telefone: cliente.telefone! };
+    const contato = pedeContato ? lerContato(dados) : { nome: cliente.nome!, telefone: cliente.telefone ?? null };
     // Quem vai buscar não digita endereço, e o que já estava guardado continua.
     const escrito = retirada ? null
       : !escolhido ? lerEndereco(dados, { id: idNovo, cidade, bairro })
@@ -166,8 +176,9 @@ export function Sacola(props: {
   /** Já fica no aparelho: se a pessoa sair daqui, não precisa digitar de novo. */
   function guardar(contato: Revisao["contato"], destino: Endereco | null) {
     if (loja.demonstracao) return; // o endereço da pessoa não muda
-    if (destino) lembrarEndereco(destino, contato);
-    else gravarCliente({ ...lerCliente(), ...contato });
+    const { nome, telefone } = contato;
+    if (destino) lembrarEndereco(destino, { nome, telefone: telefone! });
+    else gravarCliente({ ...lerCliente(), nome, ...(telefone && { telefone }) });
   }
 
   function avancar(dados: FormData, seguir: () => void) {
@@ -185,8 +196,8 @@ export function Sacola(props: {
     if (curto) return setErro(curto);
     setErro("");
     const { contato, destino } = lerEntrega(dados);
-    const longe = destino && aqui && !marcar && !loja.demonstracao
-      ? await estaLonge(aqui, destino, cliente.enderecos.filter((e) => localDoEndereco(e, cidades))).catch(() => null) : null;
+    const longe = destino && posicao && !marcar && !loja.demonstracao
+      ? await estaLonge(posicao, destino, cliente.enderecos.filter((e) => localDoEndereco(e, cidades))).catch(() => null) : null;
     setRevisao({ contato, destino, troco, longe });
   }
 
@@ -199,7 +210,7 @@ export function Sacola(props: {
       return props.aoDemonstrar({
         id: crypto.randomUUID(), quando: new Date().toISOString(), itens, texto: descreverItens(itens, produtos), ...contato,
         endereco: destino?.endereco ?? null, bairro: bairro.trim(), complemento: destino?.complemento ?? null,
-        pagamento, troco, retirada, taxa: taxa ?? 0, total,
+        pagamento, troco, retirada, no_local: aqui, mesa: aqui && mesa ? Number(mesa) : null, taxa: taxa ?? 0, total,
       });
     }
     guardar(contato, destino);
@@ -222,6 +233,7 @@ export function Sacola(props: {
         p_pagamento: pagamento,
         p_troco_centavos: troco,
         p_retirada: retirada,
+        ...(aqui && { p_no_local: true, p_mesa: mesa ? Number(mesa) : null }),
         p_cupom: cupom?.codigo ?? null,
         p_agendado: marcar ? `${dia}T${hora}` : null,
         p_paga_antes: true,
@@ -239,16 +251,16 @@ export function Sacola(props: {
     lembrarPedido({
       token: token.current.valor, loja: loja.nome, slug: loja.slug, quando: new Date().toISOString(), itens,
     });
-    void guardarEntrega();
+    if (contato.telefone) void guardarEntrega();
     lembradas.delete(slug);
     if (cupom?.codigo === lerPremio(slug)) gravarPremio(slug, "");
     props.mudarItens([]);
     void navegar(`/pedido/${token.current.valor}`);
   }
 
-  const contato = pedeContato ? <CamposContato cliente={cliente} /> : (
+  const contato = pedeContato ? <CamposContato cliente={cliente} semCelular={aqui} /> : (
     <div className="endereco">
-      <div><b>{cliente.nome}</b><span>{formatarTelefone(cliente.telefone!)}</span></div>
+      <div><b>{cliente.nome}</b>{cliente.telefone && <span>{formatarTelefone(cliente.telefone)}</span>}</div>
       <button type="button" className="botao secundario pequeno" onClick={() => setMudandoContato(true)}>Editar</button>
     </div>
   );
@@ -256,12 +268,28 @@ export function Sacola(props: {
 
   const receber = (
     <>
-      {loja.retirada && (
-        <Escolha rotulo="Entrega ou retirada" valor={retirada ? "retirar" : "entregar"}
-          aoMudar={(v) => setRetirada(v === "retirar")}
-          opcoes={[["entregar", "Entregar para mim"], ["retirar", "Buscar na loja"]]} />
+      {(presente || loja.retirada) && (
+        <Escolha rotulo={presente ? "Onde vai comer?" : "Entrega ou retirada"} valor={como} aoMudar={setComo}
+          opcoes={[
+            ...(presente ? [["aqui", "Comer aqui"]] as const : []),
+            ...(presente && loja.retirada ? [["retirar", "Levar embora"]] as const : []),
+            ["entregar", presente ? "Entregar em casa" : "Entregar para mim"],
+            ...(!presente && loja.retirada ? [["retirar", "Buscar na loja"]] as const : []),
+          ]} />
       )}
-      {retirada ? (
+      {presente && falta > 0 && <p className="faixa">Para {como === "retirar" ? "levar" : "entrega"}, faltam {reais(falta)} para o pedido mínimo.</p>}
+      {aqui ? (loja.mesas ? (
+        <Campo rotulo="Sua mesa" dica="A loja leva até você.">
+          {(id) => (
+            <select id={id} value={mesa} onChange={(e) => setMesa(e.target.value)} required>
+              <option value="" disabled>Escolha o número</option>
+              {Array.from({ length: loja.mesas! }, (_, i) => <option key={i} value={i + 1}>Mesa {i + 1}</option>)}
+            </select>
+          )}
+        </Campo>
+      ) : (
+        <div className="endereco"><Utensils aria-hidden /><div><b>Comer no local</b><span>A loja chama pelo seu nome</span></div></div>
+      )) : retirada ? (
         <div className="endereco">
           <div>
             <b>{loja.endereco}</b>
@@ -291,7 +319,7 @@ export function Sacola(props: {
             cidade={cidade} bairro={bairro} aoMudarLugar={(c, b) => { setCidade(c); setBairro(b); }} />
         </>
       )}
-      {loja.agenda && loja.aberta && (
+      {loja.agenda && loja.aberta && !aqui && (
         <Escolha rotulo="Para quando?" valor={marcar ? "marcar" : "agora"} aoMudar={(v) => setMarcar(v === "marcar")}
           opcoes={[["agora", "O quanto antes"], ["marcar", "Marcar horário"]]} />
       )}
@@ -329,7 +357,7 @@ export function Sacola(props: {
     <dl className="contas">
       <div><dt>Subtotal</dt><dd>{reais(subtotal)}</dd></div>
       {desconto > 0 && <div><dt>Cupom {cupom!.codigo}</dt><dd>- {reais(desconto)}</dd></div>}
-      <div><dt>{retirada ? "Retirada" : "Entrega"}</dt><dd>{taxa === null ? `Escolha ${atual ? "o bairro" : "a cidade"}` : taxa ? reais(taxa) : "Grátis"}</dd></div>
+      {!aqui && <div><dt>{retirada ? "Retirada" : "Entrega"}</dt><dd>{taxa === null ? `Escolha ${atual ? "o bairro" : "a cidade"}` : taxa ? reais(taxa) : "Grátis"}</dd></div>}
       <div><dt>Total</dt><dd>{reais(total)}</dd></div>
     </dl>
   );
@@ -370,7 +398,7 @@ export function Sacola(props: {
         {abriu && (
           <Formulario controle={etapas} erro={revisao ? "" : erro} aoEnviar={revisar}
             etapas={[
-              { chave: "receber", titulo: loja.retirada ? "Como quer receber?" : escolhido ? "Entregar aqui?" : "Onde entregar?", conteudo: receber, aoAvancar: avancar },
+              { chave: "receber", titulo: loja.retirada || presente ? "Como quer receber?" : escolhido ? "Entregar aqui?" : "Onde entregar?", conteudo: receber, aoAvancar: avancar },
               { chave: "pagar", titulo: "Como vai pagar?", conteudo: pagar },
             ]}
             final={(
@@ -392,7 +420,7 @@ export function Sacola(props: {
           aoPular={marcando.seguir ? () => { dispensarPino(marcando.destino); setMarcando(null); marcando.seguir!(); } : undefined} />
       )}
       {revisao && (
-        <ConferirPedido loja={loja} destino={revisao.destino} longe={revisao.longe} quantos={itens.reduce((soma, i) => soma + i.quantidade, 0)}
+        <ConferirPedido loja={loja} noLocal={aqui ? { mesa: Number(mesa) || null } : null} destino={revisao.destino} longe={revisao.longe} quantos={itens.reduce((soma, i) => soma + i.quantidade, 0)}
           cidade={atual?.cidade} variasCidades={cidades.length > 1}
           marcado={marcar ? marcado(`${dia}T${hora}`) : null}
           previsao={loja.tempo ? `${loja.tempo.de} a ${loja.tempo.ate} min` : null}
@@ -413,6 +441,9 @@ export function Sacola(props: {
     </Janela>
   );
 }
+
+/** Leu o QR Code, e a loja está aberta e aceita quem come lá. */
+export const estaNaLoja = (loja: Cardapio) => (loja.no_local && loja.aberta ? lerNoLocal(loja.slug) : null);
 
 /** A entrega no endereço que a sacola vai sugerir. null: a pessoa ainda não disse onde, ou a loja cobra por bairro e não atende o dela. */
 function taxaProvavel(loja: Cardapio) {
@@ -438,13 +469,14 @@ export function ItensDaSacola(props: {
   const produtos = new Map(loja.produtos.map((p) => [p.id, p]));
   const preco = (i: ItemSacola) => precoDoItem(produtos.get(i.produto_id), i) ?? 0;
   const subtotal = itens.reduce((soma, i) => soma + preco(i) * i.quantidade, 0);
-  const falta = loja.minimo_centavos - subtotal;
-  const taxa = taxaProvavel(loja);
+  const presente = estaNaLoja(loja);
+  const falta = presente ? 0 : loja.minimo_centavos - subtotal;
+  const taxa = presente ? null : taxaProvavel(loja);
   return (
     <>
       <ListaDeItens produtos={loja.produtos} itens={itens} mudarItens={props.mudarItens} />
       <dl className="contas">
-        {taxa ? (
+        {presente ? <div><dt>Total</dt><dd>{reais(subtotal)}</dd></div> : taxa ? (
           <>
             <div><dt>Subtotal</dt><dd>{reais(subtotal)}</dd></div>
             <div><dt>Entrega{taxa.lugar && ` em ${taxa.lugar}`}</dt><dd>{taxa.centavos ? reais(taxa.centavos) : "Grátis"}</dd></div>

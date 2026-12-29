@@ -209,7 +209,7 @@ export function cardapioDaDemo(tipo: string): Cardapio | null {
     demonstracao: true, slug: `demo/${tipo}`, nome: modelo.nome, descricao: modelo.sobre, categoria: modelo.tipo, logo: logoDaDemo(tipo as TipoDemo), cor: modelo.cor,
     ...cidadeDaDemo(), taxa_centavos: 500, minimo_centavos: modelo.minimo ?? 0, cidades: [], horarios: HORARIOS,
     bairros: opcoes([["Centro", 500], ["Bela Vista", 600], ["São José", 700]]),
-    aceita_pix: true, pix_automatico: true, aceita_credito: false, retirada: true, endereco: "Rua de exemplo, 100, Centro", entrega_propria: false,
+    aceita_pix: true, pix_automatico: true, aceita_credito: false, retirada: true, no_local: true, mesas: 10, endereco: "Rua de exemplo, 100, Centro", entrega_propria: false,
     tem_cupom: false, agenda: false, fidelidade: { pedidos: 10, porcento: 15 }, aberta: true, abre: null, meio_secoes: modelo.meio ?? [], meio_preco: "media",
     avaliacao: { media: Math.round((notas.reduce((soma, n, i) => soma + n * (5 - i), 0) / total) * 10) / 10, total }, notas,
     tempo: { de: modelo.tempo[0], ate: modelo.tempo[1] }, produtos,

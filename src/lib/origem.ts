@@ -63,6 +63,8 @@ export function lerChegada(busca: string, referencia: string, agente: string): O
   const campanha = cheio(tem("utm_campaign", "campanha"));
   const fonte = cheio(tem("utm_source", "ref", "src")) ?? clique ?? doSite(referencia) ?? doNavegador(agente) ?? (q.has("fbclid") ? "facebook" : null)
     ?? (campanha ? "link" : null);
+  // O QR Code para comer no local.
+  if (!fonte && q.has("local")) return { fonte: "mesa" };
   if (!fonte) return null;
   return {
     fonte: arrumar(fonte), campanha, meio: cheio(tem("utm_medium")) ?? (clique ? "cpc" : undefined),
@@ -75,7 +77,7 @@ const daqui = /^\/(?:loja\/)?([^/]+)\/?$/.exec(window.location.pathname)?.[1];
 let chegada: { slug: string; origem: Origem | null } | null = daqui
   ? { slug: decodeURIComponent(daqui), origem: lerChegada(window.location.search, document.referrer, navigator.userAgent) } : null;
 
-const soVisita = (o: Origem) => o.fonte === "direto" || o.fonte === "izifood";
+const soVisita = (o: Origem) => o.fonte === "direto" || o.fonte === "izifood" || o.fonte === "mesa";
 const mesma = (a: Origem, b: Origem) => a.fonte === b.fonte && a.campanha === b.campanha && a.anuncio === b.anuncio && a.meio === b.meio;
 
 /** Anota a visita à loja. Quem volta direto não apaga a campanha em que clicou antes. */
@@ -85,8 +87,9 @@ export function visitou(slug: string) {
   const agora = Date.now();
   const nova: Origem = peloLink?.origem ?? { fonte: peloLink ? "direto" : "izifood" };
   const antes = lerOrigem(slug);
-  if (antes && agora - antes.visto < MESMA && (soVisita(nova) || mesma(nova, antes))) return;
-  const fica = antes && soVisita(nova) && !soVisita(antes) && agora - antes.quando < VALE;
+  const sentou = nova.fonte === "mesa" && antes?.fonte !== "mesa";
+  if (antes && !sentou && agora - antes.visto < MESMA && (soVisita(nova) || mesma(nova, antes))) return;
+  const fica = antes && nova.fonte !== "mesa" && soVisita(nova) && !soVisita(antes) && agora - antes.quando < VALE;
   gravarOrigem(slug, fica ? { ...antes, visto: agora } : { ...nova, quando: agora, visto: agora });
   void chamar("visitar_loja", { p_slug: slug, p_origem: nova }).catch(() => {});
 }

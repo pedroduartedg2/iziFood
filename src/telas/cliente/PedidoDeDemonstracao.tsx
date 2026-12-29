@@ -1,4 +1,4 @@
-import { Bike, Check, CookingPot, House, ReceiptText } from "lucide-react";
+import { Bike, Check, CookingPot, House, ReceiptText, Utensils } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Janela } from "../../componentes/Base";
 import { enderecoDo } from "../../lib/apps";
@@ -13,8 +13,15 @@ const PASSOS = [
   { Icone: House, titulo: "Entregue", texto: "O cliente diz um código de 4 números, dá a nota, e o pedido entra nas vendas da loja." },
 ];
 
+const NO_LOCAL = [
+  { ...PASSOS[0]!, texto: "Toca na hora no celular da loja, com os itens, a mesa e o pagamento." },
+  PASSOS[1]!,
+  { Icone: Utensils, titulo: "Pronto", texto: "O cliente é avisado, e a loja leva até a mesa." },
+  { Icone: Check, titulo: "Entregue na mesa", texto: "O cliente dá a nota, e o pedido entra nas vendas da loja." },
+];
+
 /** Na loja de exemplo nada é enviado: mostra o que aconteceria em uma de verdade. */
-export function PedidoDeDemonstracao({ tipo, aoFechar }: { tipo: string; aoFechar: () => void }) {
+export function PedidoDeDemonstracao({ tipo, local, aoFechar }: { tipo: string; local: boolean; aoFechar: () => void }) {
   const [feitos, setFeitos] = useState(1);
   useEffect(() => {
     if (feitos >= PASSOS.length) return;
@@ -24,7 +31,7 @@ export function PedidoDeDemonstracao({ tipo, aoFechar }: { tipo: string; aoFecha
   return (
     <Janela espacada titulo="Como seria o seu pedido" aoFechar={aoFechar}>
       <ol className="demo-passos">
-        {PASSOS.map(({ Icone, titulo, texto }, i) => (
+        {(local ? NO_LOCAL : PASSOS).map(({ Icone, titulo, texto }, i) => (
           <li key={titulo} className={i < feitos ? "feito" : ""}>
             <span>{i < feitos - 1 ? <Check aria-hidden /> : <Icone aria-hidden />}</span>
             <div><b>{titulo}</b><p>{texto}</p></div>

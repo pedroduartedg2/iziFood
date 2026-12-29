@@ -152,7 +152,7 @@ update pedidos set atualizado_em = '2026-10-31 23:30-03' where id = ped('21');
 update pedidos set atualizado_em = '2026-11-01 00:10-03' where id = ped('25');
 select entrar('0a');
 select is((select jsonb_agg(x - 'numero') from jsonb_array_elements(planilha_vendas(i('a1'), '2026-10-15')) x),
-  '[{"quando": "2026-10-31T23:30", "origem": "catalogo", "retirada": true, "pagamento": "cartao", "total": 5010, "taxa": 0, "desconto": 0, "comissao": 501}]',
+  '[{"quando": "2026-10-31T23:30", "origem": "catalogo", "retirada": true, "no_local": false, "pagamento": "cartao", "total": 5010, "taxa": 0, "desconto": 0, "comissao": 501}]',
   'o mês é o da loja, com o valor e a comissão');
 select is((select jsonb_agg(x -> 'desconto') from jsonb_array_elements(planilha_vendas(i('a1'), '2026-11-01')) x), '[1002]', 'e o desconto');
 select * from finish();

@@ -25,3 +25,11 @@ export function querCriar() {
   const tipo = new URLSearchParams(window.location.search).get("criar");
   return tipo === "loja" ? "empresa" : tipo === "entregador" ? "entregador" : null;
 }
+
+/** O e-mail já vai preenchido. Fica depois do #, que o navegador não manda para nenhum servidor. */
+export const linkDoConvite = (area: string, email: string, criar: boolean) => `${area}#${criar ? "criar" : "entrar"}=${encodeURIComponent(email)}`;
+export function lerConviteDoLink() {
+  const q = new URLSearchParams(window.location.hash.slice(1));
+  const email = q.get("criar") ?? q.get("entrar");
+  return email ? { email, criar: q.has("criar") } : null;
+}

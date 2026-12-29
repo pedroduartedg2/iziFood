@@ -48,7 +48,7 @@ export interface CampanhaInteira extends Soma {
 const FONTES: Record<string, readonly [nome: string, icone: ComponentType<{ "aria-hidden"?: boolean }>]> = {
   instagram: ["Instagram", Camera], facebook: ["Facebook", ThumbsUp], whatsapp: ["WhatsApp", MessageCircle], google: ["Google", Search],
   tiktok: ["TikTok", Music2], youtube: ["YouTube", Play], email: ["E-mail", Mail], panfleto: ["Panfleto", IconeQr], izifood: ["Lista de lojas do iziFood", ShoppingBag],
-  direto: ["Link direto", Link2], outros: ["Outros lugares", Globe], bing: ["Bing", Search], x: ["X", Globe], telegram: ["Telegram", MessageCircle],
+  direto: ["Link direto", Link2], mesa: ["QR Code no local", IconeQr], outros: ["Outros lugares", Globe], bing: ["Bing", Search], x: ["X", Globe], telegram: ["Telegram", MessageCircle],
   linktree: ["Linktree", Link2], link: ["Link da campanha", Link2],
 };
 const nomeDaFonte = (fonte: string, pago = false) => {

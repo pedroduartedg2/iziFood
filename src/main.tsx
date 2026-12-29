@@ -106,12 +106,14 @@ const doPainel = (
     <Route path="*" element={<NoAppDoCliente />} />
   </>
 );
+/** O convite leva o e-mail no fim do endereço, e ele não pode se perder no caminho. */
+const comConvite = `/inicio${/^#(criar|entrar)=/.test(window.location.hash) ? window.location.hash : ""}`;
 const deVendas = (
   <>
     <Route path="/inicio" element={<Representante />} />
     <Route path="/apresentar" element={<Apresentar />} />
-    <Route path="/" element={<Navigate to="/inicio" replace />} />
-    <Route path="/representante" element={<Navigate to="/inicio" replace />} />
+    <Route path="/" element={<Navigate to={comConvite} replace />} />
+    <Route path="/representante" element={<Navigate to={comConvite} replace />} />
     <Route path="*" element={<NoAppDoCliente />} />
   </>
 );

@@ -6,7 +6,7 @@ import { linkMapa, noMapa } from "../lib/rota";
 import { Avatar } from "./Avatar";
 import { Media } from "./Estrelas";
 import { type Feito, Selo } from "./Movimento";
-import { MOTIVOS, type Pedido, type Perfil, ROTULO_STATUS, ROTULO_VEICULO, rotuloParaLoja } from "../lib/tipos";
+import { MOTIVOS, ondeCome, type Pedido, type Perfil, ROTULO_STATUS, ROTULO_VEICULO, rotuloParaLoja } from "../lib/tipos";
 
 export function Contato({ nome, telefone }: { nome: string; telefone: string }) {
   return (
@@ -127,7 +127,7 @@ export function CartaoLoja(props: {
   const { texto, cobrar } = noApp
     ? { texto: situacaoNoApp(p, props.pixAutomatico), cobrar: Boolean(p.pix_informado_em && !p.pix_confirmado_em) }
     : cobranca(p);
-  const onde = p.origem === "balcao" ? "Balcão" : p.retirada ? "Vai buscar" : p.destino_bairro;
+  const onde = p.origem === "balcao" ? "Balcão" : p.no_local ? ondeCome(p) : p.retirada ? "Vai buscar" : p.destino_bairro;
   return (
     <article id={`pedido-${p.id}`} data-cartao={p.id} className={novo ? "cartao compacto novo" : "cartao compacto"}>
       <header>
@@ -167,7 +167,7 @@ export function CartaoLoja(props: {
             {p.origem !== "balcao" && <Avatar medio nome={cliente.nome} foto={props.foto} />}
             <div>
               {inteiro && <b>{cliente.nome}</b>}
-              <span className="copiavel">{p.origem === "balcao" ? "Pediu no balcão" : p.retirada ? "Vai buscar no balcão" : cliente.endereco}{cliente.complemento && ` (${cliente.complemento})`}</span>
+              <span className="copiavel">{p.origem === "balcao" ? "Pediu no balcão" : p.no_local ? (p.mesa ? `Está na mesa ${p.mesa}` : "Está na loja, chame pelo nome") : p.retirada ? "Vai buscar no balcão" : cliente.endereco}{cliente.complemento && ` (${cliente.complemento})`}</span>
             </div>
             {cliente.telefone && <Contato nome={cliente.nome} telefone={cliente.telefone} />}
           </div>
@@ -280,7 +280,7 @@ export function LinhaHistorico({ pedido: p, papel, aoAbrir }: { pedido: Pedido; 
         <b>{empresa ? (p.cliente?.nome ?? p.destino_bairro) : `${p.loja_nome} → ${p.destino_bairro}`}</b>
         <small>
           nº {p.numero}, {quando(p.atualizado_em)}
-          {empresa && (p.origem === "balcao" ? ", balcão" : p.retirada ? ", retirada" : p.entrega_propria ? (p.levado_por ? `, com ${p.levado_por}` : ", entrega da loja") : p.entregador_nome && `, com ${p.entregador_nome}`)}
+          {empresa && (p.origem === "balcao" ? ", balcão" : p.no_local ? `, ${ondeCome(p).toLowerCase()}` : p.retirada ? ", retirada" : p.entrega_propria ? (p.levado_por ? `, com ${p.levado_por}` : ", entrega da loja") : p.entregador_nome && `, com ${p.entregador_nome}`)}
           {p.devolver_centavos && !p.acertado_em && ", falta acertar o dinheiro"}
           {empresa && p.cliente?.nota && <>. Nota <span className="nota"><Star aria-hidden /> {p.cliente.nota}<span className="so-leitor"> de 5</span></span></>}
         </small>

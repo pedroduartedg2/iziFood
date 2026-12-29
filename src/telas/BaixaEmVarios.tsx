@@ -3,7 +3,7 @@ import { BotaoAcao, Janela } from "../componentes/Base";
 import { Escolha } from "../componentes/Campos";
 import { esperaDesde, trocoALevar } from "../componentes/CartaoPedido";
 import { duracao, minutosDesde, reais } from "../lib/formato";
-import { faltaPagar, paraDepois, type Pedido } from "../lib/tipos";
+import { faltaPagar, ondeCome, paraDepois, type Pedido } from "../lib/tipos";
 import { FORMAS } from "./Balcao";
 
 /** Aceito, com o pagamento em ordem e sem entregador do app a caminho da loja: dá para encerrar direto. */
@@ -38,7 +38,8 @@ export function BaixaEmVarios(props: {
   const escolhidos = props.pedidos.filter((p) => marcados.includes(p.id));
   const grupos = ([
     ["A caminho", (p: Pedido) => p.status === "coletado"],
-    ["Para retirar", (p: Pedido) => p.status !== "coletado" && p.retirada],
+    ["Para comer no local", (p: Pedido) => Boolean(p.no_local)],
+    ["Para retirar", (p: Pedido) => p.status !== "coletado" && p.retirada && !p.no_local],
     ["Em preparo", (p: Pedido) => p.status !== "coletado" && !p.retirada],
   ] as const).map(([nome, cabe]) => [nome, props.pedidos.filter(cabe)] as const).filter(([, lista]) => lista.length);
   const marcar = (ids: string[], sim: boolean) => setMarcados((atuais) => [...atuais.filter((id) => !ids.includes(id)), ...(sim ? ids : [])]);
@@ -109,7 +110,7 @@ export function BaixaEmVarios(props: {
                     <input type="checkbox" checked={marcados.includes(p.id)} onChange={(e) => marcar([p.id], e.target.checked)} />
                     <span>
                       <b>{p.cliente?.nome}</b>
-                      <small>nº {p.numero}, {p.origem === "balcao" ? "balcão" : p.retirada ? "vai buscar" : p.destino_bairro}, há {duracao(Math.max(1, minutosDesde(esperaDesde(p))))}</small>
+                      <small>nº {p.numero}, {p.origem === "balcao" ? "balcão" : p.no_local ? ondeCome(p).toLowerCase() : p.retirada ? "vai buscar" : p.destino_bairro}, há {duracao(Math.max(1, minutosDesde(esperaDesde(p))))}</small>
                       {(p.entregador_nome ?? p.levado_por) && <small>Com {p.entregador_nome ?? p.levado_por}</small>}
                     </span>
                     <span><b>{reais(valor(p))}</b><small>{comoPagou(p)}</small></span>

@@ -31,13 +31,14 @@ export function Icone({ de }: { de: Endereco }) {
   return <Desenho aria-hidden />;
 }
 
-export function CamposContato({ cliente }: { cliente: Cliente }) {
+/** semCelular: quem está na loja só precisa dizer o nome. */
+export function CamposContato({ cliente, semCelular }: { cliente: Cliente; semCelular?: boolean }) {
   return (
     <div className="lado-a-lado">
       <Campo rotulo="Seu nome">
         {(id) => <input id={id} name="nome" autoComplete="name" defaultValue={cliente.nome} minLength={2} maxLength={80} required />}
       </Campo>
-      <CampoTelefone rotulo="Seu celular" inicial={cliente.telefone} />
+      <CampoTelefone key={String(semCelular)} rotulo={semCelular ? "Seu celular (opcional)" : "Seu celular"} obrigatorio={!semCelular} inicial={cliente.telefone} />
     </div>
   );
 }

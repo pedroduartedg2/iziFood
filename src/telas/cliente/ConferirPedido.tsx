@@ -1,4 +1,4 @@
-import { Banknote, Bike, CreditCard, MapPin, QrCode, Store, Ticket } from "lucide-react";
+import { Banknote, Bike, CreditCard, MapPin, QrCode, Store, Ticket, Utensils } from "lucide-react";
 import type { ReactNode } from "react";
 import { Aceite, Janela } from "../../componentes/Base";
 import type { Endereco } from "../../lib/aparelho";
@@ -21,7 +21,9 @@ const Linha = (props: { icone: ReactNode; titulo: ReactNode; texto?: ReactNode; 
 export function ConferirPedido(props: {
   loja: Cardapio;
   quantos: number;
-  /** null: a pessoa vai buscar na loja. */
+  /** A pessoa está na loja e vai comer lá. mesa null: a loja chama pelo nome. */
+  noLocal: { mesa: number | null } | null;
+  /** null: a pessoa vai buscar, ou já está na loja. */
   destino: Endereco | null;
   cidade?: string;
   /** A loja entrega em mais de uma: a pessoa confere a dela. */
@@ -48,20 +50,22 @@ export function ConferirPedido(props: {
   /** Volta para o pagamento. */
   aoFechar: () => void;
 }) {
-  const { loja, destino, longe, ocupado, pagamento, cupom, quantos } = props;
+  const { loja, destino, noLocal, longe, ocupado, pagamento, cupom, quantos } = props;
   const Forma = ICONES[pagamento.forma];
   const fechar = () => !ocupado && props.aoFechar();
   return (
     <Janela espacada soVoltar titulo="Revise seu pedido" aoFechar={fechar} aoVoltar={() => { fechar(); return true; }}>
       <p className="revisao-loja">{loja.nome}, {quantos} {quantos === 1 ? "item" : "itens"}</p>
       <ul className="revisao">
-        {destino
+        {noLocal ? <Linha icone={<Utensils aria-hidden />} titulo={noLocal.mesa ? `Comer no local, mesa ${noLocal.mesa}` : "Comer no local"}
+            texto={noLocal.mesa ? "A loja leva até você" : "A loja chama pelo seu nome"} />
+          : destino
           ? <Linha icone={<Bike aria-hidden />} titulo={props.marcado ? "Entrega marcada" : "Entrega hoje"} texto={props.marcado ?? props.previsao ?? "A loja informa o tempo quando aceitar"} />
           : <Linha icone={<Store aria-hidden />} titulo="Buscar na loja" texto={props.marcado ?? "A loja avisa quando estiver pronto"} />}
-        {destino
+        {!noLocal && (destino
           ? <Linha icone={<MapPin aria-hidden />} titulo={destino.endereco}
               texto={[destino.apelido, destino.bairro, props.variasCidades && props.cidade, destino.complemento].filter(Boolean).join(" · ")} />
-          : <Linha icone={<MapPin aria-hidden />} titulo={loja.endereco ?? loja.nome} texto={`${loja.cidade} - ${loja.uf}`} />}
+          : <Linha icone={<MapPin aria-hidden />} titulo={loja.endereco ?? loja.nome} texto={`${loja.cidade} - ${loja.uf}`} />)}
         {destino && longe && (
           <li className="alerta" role="alert">
             <div>
