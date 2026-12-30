@@ -127,8 +127,9 @@ export function Termos() {
         ["Planos e cobrança das lojas", (
           <ul>
             <li>Pedir e entregar pelo iziFood é grátis.</li>
-            <li>A loja pode pagar mensalidade, comissão sobre os pedidos entregues pelo catálogo, ou as duas. Os valores e o período grátis aparecem no painel, em Plano e faturas.</li>
-            <li>A comissão é só sobre os produtos, já com o desconto do cupom. Taxa de entrega e pedidos registrados à mão ou no balcão não entram.</li>
+            <li>A loja pode pagar mensalidade, comissão sobre os pedidos entregues que vieram da lista de lojas do iziFood, ou as duas. Os valores e o período grátis aparecem no painel, em Plano e faturas.</li>
+            <li>A comissão é só sobre os produtos, já com o desconto do cupom. Taxa de entrega, pedidos feitos pelo link da loja ou pelo QR Code da mesa e pedidos registrados à mão ou no balcão não entram.</li>
+            <li>Um pedido é da lista quando a pessoa abriu a loja na lista ou na busca do iziFood. A loja vê quais são na planilha de vendas.</li>
             <li>Mudanças de preço são avisadas com pelo menos 30 dias de antecedência.</li>
             <li>A fatura fecha no começo do mês e é paga por Pix, no painel. O dono da loja recebe avisos antes do vencimento.</li>
             <li>Se a fatura passar do prazo, o catálogo da loja fecha até o pagamento. Os dados não são perdidos.</li>

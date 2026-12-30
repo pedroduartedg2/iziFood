@@ -62,8 +62,9 @@ select throws_ok($$ select encerrar_entrega(ped('a'), false) $$, 'Este pedido j�
 reset role;
 select is((select count(*) from privado.comissoes where pedido_id = ped('a')), 0::bigint, 'pedido digitado pela loja não paga comissão');
 update pedidos set status = 'coletado', origem = 'catalogo' where id = ped('a');
+insert into privado.origem_do_pedido (pedido_id, loja_id, fonte) values (ped('a'), i('a1'), 'izifood');
 update pedidos set status = 'entregue' where id = ped('a');
-select is((select base_centavos || ',' || valor_centavos from privado.comissoes where pedido_id = ped('a')), '2500,250', 'no do catálogo, a taxa de entrega fica fora da comissão');
+select is((select base_centavos || ',' || valor_centavos from privado.comissoes where pedido_id = ped('a')), '2500,250', 'no da lista, a taxa de entrega fica fora da comissão');
 select is((select string_agg(tipo, ',' order by id) from pedido_eventos where pedido_id = ped('a')), 'recebido,coletado,entregue', 'histórico completo');
 
 -- já tinha chamado entregador e ninguém veio

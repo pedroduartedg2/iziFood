@@ -182,7 +182,7 @@ function JanelaRegras({ dados, aoFechar, aoSalvar }: { dados: Dados; aoFechar: (
       <form onSubmit={salvar}>
         <CamposPreco atual={dados} />
         <small>
-          A comissão é sobre os produtos de pedidos do catálogo entregues. Mudança de comissão vale a partir de agora, e de
+          A comissão é sobre os produtos dos pedidos entregues que vieram da lista do iziFood. Mudança de comissão vale a partir de agora, e de
           mensalidade, a partir do próximo mês. As lojas são avisadas.
         </small>
         {numero("Dias grátis para loja nova", "gratis", dados.dias_gratis, 0, 365)}

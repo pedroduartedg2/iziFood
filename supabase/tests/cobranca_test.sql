@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(29);
+select plan(32);
 
 create function entrar(id text) returns void language sql as $$
   select set_config('request.jwt.claims',
@@ -19,7 +19,7 @@ create temp table u (id uuid);
 grant all on u to authenticated;
 
 -- Um pedido do catálogo de R$ 50,00 mais R$ 7,00 de entrega, já na rua.
-create function na_rua(p_origem text) returns uuid language plpgsql security definer as $$
+create function na_rua(p_origem text, p_fonte text default null, p_campanha text default '') returns uuid language plpgsql security definer as $$
 declare novo uuid;
 begin
   insert into pedidos (origem, status, empresa_id, loja_nome, loja_telefone, loja_endereco, cidade_chave, destino_bairro,
@@ -28,6 +28,9 @@ begin
   returning id into novo;
   insert into pedidos_cliente (pedido_id, nome, telefone, endereco, itens, valor_centavos)
   values (novo, 'Maria', '11988887777', 'Rua X, 10', 'Pizza', 5700);
+  if p_fonte is not null then
+    insert into privado.origem_do_pedido (pedido_id, loja_id, fonte, campanha) values (novo, (select id from u), p_fonte, p_campanha);
+  end if;
   return novo;
 end $$;
 grant execute on function na_rua to authenticated;
@@ -62,19 +65,33 @@ select entrar('0a');
 select is((select count(*)::int from avisos where tipo = 'preco'), 1, 'loja é avisada da mudança');
 select ok((select cobranca_da_loja((select id from u)) ->> 'gratis_ate') is not null, 'aprovada começa no período grátis');
 select entrar('01');
-select avancar_entrega(na_rua('catalogo'), 'entregue', p_sem_codigo => true);
+select avancar_entrega(na_rua('catalogo', 'izifood'), 'entregue', p_sem_codigo => true);
 reset role;
 select is((select count(*)::int from privado.comissoes), 0, 'período grátis não gera comissão');
 
 -- Acaba o período grátis
 update privado.contratos set cobrar_desde = (date_trunc('month', privado.hoje()) - interval '2 months' + interval '9 days')::date;
 set local role authenticated;
-select avancar_entrega(na_rua('catalogo'), 'entregue', p_sem_codigo => true);
+select avancar_entrega(na_rua('catalogo', 'izifood'), 'entregue', p_sem_codigo => true);
 select avancar_entrega(na_rua('manual'), 'entregue', p_sem_codigo => true);
-select avancar_entrega(na_rua('catalogo'), 'nao_entregue');
+select avancar_entrega(na_rua('catalogo', 'izifood'), 'nao_entregue');
 reset role;
 select is((select array[count(*), sum(base_centavos), sum(valor_centavos)]::int[] from privado.comissoes), array[1, 5000, 400],
-  'comissão só do catálogo entregue, e só sobre os produtos');
+  'comissão só do que veio da lista, e só sobre os produtos');
+set local role authenticated;
+select avancar_entrega(na_rua('catalogo', 'direto'), 'entregue', p_sem_codigo => true);
+select avancar_entrega(na_rua('catalogo', 'instagram', 'natal'), 'entregue', p_sem_codigo => true);
+select avancar_entrega(na_rua('catalogo', 'mesa'), 'entregue', p_sem_codigo => true);
+select avancar_entrega(na_rua('catalogo'), 'entregue', p_sem_codigo => true);
+reset role;
+select is((select count(*)::int from privado.comissoes), 1, 'link da loja, campanha, mesa e pedido sem origem não pagam');
+set local role authenticated;
+select avancar_entrega(na_rua('catalogo', 'izifood', 'natal'), 'entregue', p_sem_codigo => true);
+reset role;
+select is((select count(*)::int from privado.comissoes), 1, 'campanha da loja com o nome izifood no link também não');
+set local role authenticated;
+select throws_ok($$ select privado.veio_da_lista(gen_random_uuid()) $$, '42501', null, 'ninguém de fora consulta a origem');
+reset role;
 
 -- Mês passado inteiro no preço antigo e o pedido dentro dele
 update privado.precos set criado_em = now() - interval '3 months';

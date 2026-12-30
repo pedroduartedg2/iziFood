@@ -62,7 +62,7 @@ export function Inicio() {
     <ul className="linhas grade">
       {algumas.map((l) => (
         <li key={l.slug}>
-          <Link className={l.aberta ? "linha loja" : "linha loja fechada"} to={`/${l.slug}`}>
+          <Link className={l.aberta ? "linha loja" : "linha loja fechada"} to={`/${l.slug}`} state={{ lista: true }}>
             <Foto caminho={l.foto} />
             <div>
               <b>{l.nome}</b>
@@ -196,7 +196,7 @@ function Achados({ texto, cidade, lojas, lista }: { texto: string; cidade: strin
           <ul className="linhas grade">
             {itens.map((i) => (
               <li key={i.id}>
-                <Link className={i.aberta ? "linha produto loja" : "linha produto loja fechada"} to={`/${i.loja_slug}?produto=${i.id}`}>
+                <Link className={i.aberta ? "linha produto loja" : "linha produto loja fechada"} to={`/${i.loja_slug}?produto=${i.id}`} state={{ lista: true }}>
                   <div>
                     <b>{i.nome}</b>
                     <span>{i.loja}{cidades.length > 1 && !cidade && `, ${i.loja_cidade}`}</span>

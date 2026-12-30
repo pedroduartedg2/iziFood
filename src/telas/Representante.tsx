@@ -214,7 +214,7 @@ function Dentro({ area, email }: { area: Area; email: string }) {
           <section className="cartao largo">
             <h2>Preço de hoje</h2>
             <p>{precos.dias_gratis > 0 && `${precos.dias_gratis} dias grátis. Depois, `}{descreverPrecos(precos)}.</p>
-            <small>Taxa de entrega, vendas do balcão e pedidos registrados à mão não pagam comissão.</small>
+            <small>Pedido pelo link da loja, pela mesa ou pelo balcão não paga comissão. A taxa de entrega também não.</small>
           </section>
         )}
         {ESTE_APP === "vendas" && <CartaoInstalar para="vendas" />}

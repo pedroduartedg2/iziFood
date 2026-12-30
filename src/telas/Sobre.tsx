@@ -195,7 +195,7 @@ export function Sobre() {
                 <p>Eles contam a partir da aprovação da loja. Depois:</p>
                 <p className="valores">
                   {precos.mensalidade_centavos > 0 && <span><b>{reais(precos.mensalidade_centavos)}</b>por mês</span>}
-                  {precos.comissao_bps > 0 && <span><b>{comissao}</b>dos produtos vendidos pelo link</span>}
+                  {precos.comissao_bps > 0 && <span><b>{comissao}</b>só nos pedidos que vêm da lista do iziFood</span>}
                 </p>
               </>
             ) : <p>O preço aparece no cadastro, antes de você confirmar.</p>}
@@ -203,9 +203,10 @@ export function Sobre() {
           </div>
           <ul className="certos" aria-labelledby="sem-comissao">
             <li id="sem-comissao"><b>Não pagam comissão</b></li>
-            <li><Check />A taxa de entrega</li>
-            <li><Check />As vendas do balcão</li>
+            <li><Check />Os pedidos pelo seu link e pelas suas redes</li>
+            <li><Check />As vendas do balcão e das mesas</li>
             <li><Check />Os pedidos que você registra à mão</li>
+            <li><Check />A taxa de entrega</li>
           </ul>
         </section>
 

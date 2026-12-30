@@ -80,13 +80,23 @@ let chegada: { slug: string; origem: Origem | null } | null = daqui
 const soVisita = (o: Origem) => o.fonte === "direto" || o.fonte === "izifood" || o.fonte === "mesa";
 const mesma = (a: Origem, b: Origem) => a.fonte === b.fonte && a.campanha === b.campanha && a.anuncio === b.anuncio && a.meio === b.meio;
 
-/** Anota a visita à loja. Quem volta direto não apaga a campanha em que clicou antes. */
-export function visitou(slug: string) {
+/**
+ * Anota a visita à loja. Quem volta direto não apaga a campanha em que clicou antes.
+ * Só conta como lista do iziFood, que paga comissão, quem tocou na loja na lista ou na busca. Voltar por "Peça de novo",
+ * pela sacola ou pelo pedido mantém a origem de antes.
+ */
+export function visitou(slug: string, daLista: boolean) {
   const peloLink = chegada?.slug === slug ? chegada : null;
   chegada = null;
   const agora = Date.now();
-  const nova: Origem = peloLink?.origem ?? { fonte: peloLink ? "direto" : "izifood" };
   const antes = lerOrigem(slug);
+  if (!daLista && !peloLink && antes) {
+    if (agora - antes.visto < MESMA) return;
+    gravarOrigem(slug, { ...antes, visto: agora });
+    const { fonte, meio, campanha, anuncio, termo } = antes;
+    return void chamar("visitar_loja", { p_slug: slug, p_origem: { fonte, meio, campanha, anuncio, termo } }).catch(() => {});
+  }
+  const nova: Origem = peloLink?.origem ?? { fonte: daLista ? "izifood" : "direto" };
   const sentou = nova.fonte === "mesa" && antes?.fonte !== "mesa";
   if (antes && !sentou && agora - antes.visto < MESMA && (soVisita(nova) || mesma(nova, antes))) return;
   const fica = antes && nova.fonte !== "mesa" && soVisita(nova) && !soVisita(antes) && agora - antes.quando < VALE;

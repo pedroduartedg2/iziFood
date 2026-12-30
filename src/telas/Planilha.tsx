@@ -10,6 +10,8 @@ interface Linha {
   /** "2026-12-24T19:00", no fuso da loja. */
   quando: string;
   origem: keyof typeof ORIGEM;
+  /** Achou a loja na lista do iziFood. Só esses pagam comissão. */
+  da_lista: boolean;
   retirada: boolean;
   no_local?: boolean;
   pagamento: Pagamento;
@@ -28,7 +30,7 @@ const COLUNAS = [
 /** Ponto e vírgula, vírgula decimal e a marca do início: é como o Excel em português abre certo. */
 function montar(linhas: Linha[]) {
   const corpo = linhas.map((l) => [
-    dataCompleta(l.quando), l.quando.slice(11), l.numero, ORIGEM[l.origem],
+    dataCompleta(l.quando), l.quando.slice(11), l.numero, l.da_lista ? "Lista do iziFood" : ORIGEM[l.origem],
     l.no_local ? "No local" : l.retirada ? "Retirada" : "Entrega", PAGAMENTO[l.pagamento],
     ...[l.total - l.taxa + l.desconto, l.desconto, l.taxa, l.total, l.comissao].map(editavel),
   ]);

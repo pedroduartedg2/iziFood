@@ -307,7 +307,8 @@ function vendas(e: EstadoDemo, empresa: unknown): Venda[] {
 const soma = (lista: Venda[]) => lista.reduce((s, v) => s + v.total, 0);
 const data = (d: Date) => d.toLocaleDateString("sv");
 const doMes = (lista: Venda[], mes: string) => lista.filter((v) => data(v.quando).startsWith(mes.slice(0, 7)));
-const comissaoDe = (v: Venda, p: Precos) => (v.origem === "catalogo" ? Math.round(((v.total - v.taxa) * p.comissao_bps) / 10_000) : 0);
+const daLista = (v: Venda) => v.de?.fonte === "izifood";
+const comissaoDe = (v: Venda, p: Precos) => (daLista(v) ? Math.round(((v.total - v.taxa) * p.comissao_bps) / 10_000) : 0);
 
 function resumo(e: EstadoDemo, periodo: string, empresa: unknown) {
   const todas = vendas(e, empresa);
@@ -434,7 +435,7 @@ async function lerFotos(p: Parametros): Promise<{ ligado: boolean } | { itens: I
 let precos: Promise<Precos> | undefined;
 async function pedirPrecos(url: URL, apikey: string): Promise<Precos> {
   const r = await fetch(new URL("/rest/v1/rpc/precos", url), { method: "POST", headers: { apikey, "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
-  return r?.ok ? ((await r.json()) as Precos) : { mensalidade_centavos: 11990, comissao_bps: 800 };
+  return r?.ok ? ((await r.json()) as Precos) : { mensalidade_centavos: 14990, comissao_bps: 800 };
 }
 
 type Parametros = Record<string, unknown>;
@@ -479,7 +480,7 @@ const FUNCOES: Record<string, (e: EstadoDemo, p: Parametros) => unknown> = {
   planilha_vendas: async (e, p) => {
     const tabela = await precos!;
     return doMes(vendas(e, p.p_empresa_id), String(p.p_mes)).map((v) => ({
-      numero: v.numero, quando: `${data(v.quando)}T${v.quando.toTimeString().slice(0, 5)}`, origem: v.origem, retirada: v.retirada, pagamento: v.pagamento,
+      numero: v.numero, quando: `${data(v.quando)}T${v.quando.toTimeString().slice(0, 5)}`, origem: v.origem, da_lista: daLista(v), retirada: v.retirada, pagamento: v.pagamento,
       total: v.total, taxa: v.taxa, desconto: v.desconto, comissao: comissaoDe(v, tabela),
     }));
   },
@@ -493,7 +494,7 @@ const FUNCOES: Record<string, (e: EstadoDemo, p: Parametros) => unknown> = {
   },
   cobranca_da_loja: async (e, p) => {
     const tabela = await precos!;
-    const todas = vendas(e, p.p_empresa_id).filter((v) => v.origem === "catalogo");
+    const todas = vendas(e, p.p_empresa_id).filter(daLista);
     const conta = (mes: string) => {
       const lista = doMes(todas, mes);
       return { pedidos: lista.length, vendas_centavos: lista.reduce((s, v) => s + v.total - v.taxa, 0), comissao_centavos: lista.reduce((s, v) => s + comissaoDe(v, tabela), 0) };

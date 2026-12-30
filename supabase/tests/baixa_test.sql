@@ -58,6 +58,7 @@ update pedidos set status = 'aceito', entregador_id = i('e1') where id = ped('jo
 update pedidos set confirmado_em = null, origem = 'catalogo' where id = ped('sem_aceite');
 update pedidos set pagamento = 'pix', pix_confirmado_em = null, origem = 'catalogo' where id = ped('sem_pix');
 update pedidos set pagamento = 'pix', pix_confirmado_em = now(), origem = 'catalogo' where id = ped('pix_ok');
+insert into privado.origem_do_pedido (pedido_id, loja_id, fonte) values (ped('pix_ok'), i('a1'), 'izifood');
 delete from avisos;
 
 -- quem não pode

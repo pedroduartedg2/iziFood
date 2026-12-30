@@ -74,7 +74,7 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
     return {
       produto: q.get("produto"),
       local: local !== null,
-      ...(lugar.state as { sacola?: boolean; repetir?: ItemSacola[] } | null),
+      ...(lugar.state as { sacola?: boolean; repetir?: ItemSacola[]; lista?: boolean } | null),
     };
   });
   const [aviso, setAviso] = useState("");
@@ -151,7 +151,7 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
     setEscolhido(loja.produtos.find((p) => p.id === chegada.produto) ?? null);
     if (chegada.sacola && !largo && lerSacola(slug).length) setSacolaAberta(true);
     if (chegada.repetir?.length) refazerNaChegada(loja, chegada.repetir);
-    void navegar(lugar.pathname, { replace: true });
+    void navegar(lugar.pathname, { replace: true, state: chegada.lista ? { lista: true } : null });
   }, [loja, chegada, largo, slug, navegar, lugar.pathname]);
 
   const { usuario } = useSessao();
@@ -173,8 +173,8 @@ function Conteudo({ slug, demo }: { slug: string; demo?: string }) {
 
   const existe = Boolean(loja) && demo === undefined && !loja?.demonstracao;
   useEffect(() => {
-    if (existe) visitou(slug);
-  }, [existe, slug]);
+    if (existe) visitou(slug, Boolean(chegada.lista));
+  }, [existe, slug, chegada]);
 
   useTema(loja?.cor);
 

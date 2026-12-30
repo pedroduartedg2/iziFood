@@ -24,6 +24,14 @@ insert into produtos (id, loja_id, nome, categoria, preco_centavos) values
 insert into privado.contratos (empresa_id, cobrar_desde) values (i('a1'), '2020-01-01') on conflict (empresa_id) do update set cobrar_desde = excluded.cobrar_desde;
 insert into privado.precos (empresa_id, mensalidade_centavos, comissao_bps) values (i('a1'), 0, 1000);
 
+-- Aqui todo pedido do cardápio veio da lista do iziFood, que é o que paga comissão.
+create function veio_da_lista() returns trigger language plpgsql security definer as $$
+begin
+  insert into privado.origem_do_pedido (pedido_id, loja_id, fonte) values (new.id, new.empresa_id, 'izifood');
+  return null;
+end $$;
+create trigger veio_da_lista after insert on pedidos for each row when (new.origem = 'catalogo') execute function veio_da_lista();
+
 create function pede(token text, total int, quando text default null, cupom text default null, fone text default '11988887777',
   retirada boolean default true, pagar forma_pagamento default 'cartao') returns void language sql as $$
   select pedir(p_token => i(token), p_slug => 'burger', p_itens => jsonb_build_array(jsonb_build_object('produto_id', i('c1'), 'quantidade', 2)),
@@ -152,7 +160,7 @@ update pedidos set atualizado_em = '2026-10-31 23:30-03' where id = ped('21');
 update pedidos set atualizado_em = '2026-11-01 00:10-03' where id = ped('25');
 select entrar('0a');
 select is((select jsonb_agg(x - 'numero') from jsonb_array_elements(planilha_vendas(i('a1'), '2026-10-15')) x),
-  '[{"quando": "2026-10-31T23:30", "origem": "catalogo", "retirada": true, "no_local": false, "pagamento": "cartao", "total": 5010, "taxa": 0, "desconto": 0, "comissao": 501}]',
+  '[{"quando": "2026-10-31T23:30", "origem": "catalogo", "da_lista": true, "retirada": true, "no_local": false, "pagamento": "cartao", "total": 5010, "taxa": 0, "desconto": 0, "comissao": 501}]',
   'o mês é o da loja, com o valor e a comissão');
 select is((select jsonb_agg(x -> 'desconto') from jsonb_array_elements(planilha_vendas(i('a1'), '2026-11-01')) x), '[1002]', 'e o desconto');
 select * from finish();

@@ -75,7 +75,7 @@ Antes de aceitar, o entregador vê só a loja, o bairro (e a cidade, se for outr
 
 Em `/admin`, na aba Cobrança, você define comissão, mensalidade ou as duas. Tudo começa em zero.
 
-- A comissão é sobre os produtos de pedidos do catálogo entregues ou retirados, já com o desconto do cupom. Taxa de entrega e pedidos registrados à mão ou no balcão não entram.
+- A comissão é sobre os produtos de pedidos entregues ou retirados que vieram da lista de lojas do iziFood (quem tocou na loja na lista ou na busca), já com o desconto do cupom. Taxa de entrega, pedidos pelo link da loja ou pela mesa e pedidos registrados à mão ou no balcão não entram.
 - Loja nova tem um período grátis, contado da aprovação. A mensalidade começa no primeiro mês inteiro depois dele.
 - A fatura fecha sozinha no dia 1º. O dono é avisado ao fechar, 3 dias antes, no dia do vencimento e no último dia da tolerância.
 - Com o segredo `MP_ACCESS_TOKEN` (veja Pix automático e cartão), a loja paga por Pix no painel, o dinheiro cai na sua conta do Mercado Pago e a fatura fica paga sozinha. Sem ele, a loja paga na sua chave Pix e toca em "Já paguei", e você confirma.

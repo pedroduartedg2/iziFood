@@ -1,6 +1,6 @@
 import { type CSSProperties, useId, useState } from "react";
 import { porcento, reais } from "../lib/formato";
-import { type Cenario, CENARIO, HOJE, MINUTOS_POR_CONVERSA, MOVIMENTOS, simular, type Tabela } from "../lib/simulador";
+import { type Cenario, CENARIO, HOJE, LISTA, MINUTOS_POR_CONVERSA, MOVIMENTOS, simular, type Tabela } from "../lib/simulador";
 import "./simulador.css";
 
 const inteiro = (centavos: number) => reais(Math.round(centavos / 100) * 100).replace(/,00$/, "");
@@ -38,7 +38,7 @@ export function Simulador({ precos, inicial = CENARIO, aoMudar }: { precos: Tabe
   const app = c.hoje === "app";
   const nada = c.hoje === "nada";
   const comissao = porcento(precos.comissao_bps);
-  const depois = r.noApp + r.comissao + precos.mensalidade_centavos;
+  const depois = r.noApp + precos.mensalidade_centavos;
   const horas = Math.round(r.minutos / 60);
   const ganha = r.ganho >= 100;
 
@@ -70,7 +70,8 @@ export function Simulador({ precos, inicial = CENARIO, aoMudar }: { precos: Tabe
         {!nada && <Regua rotulo="Desses, quantos passam para o seu link" valor={c.passam} texto={`${r.movidos} de ${c.pedidos}`} de={0} ate={100} passo={5} aoMudar={(passam) => mudar({ passam })} />}
         {!app && (
           <>
-            <Regua rotulo={nada ? "Pedidos por mês pelo seu link" : "Pedidos a mais que o link pode trazer"} valor={c.novos} texto={`${c.novos} por mês`} de={0} ate={300} passo={5} aoMudar={(novos) => mudar({ novos })} />
+            <Regua rotulo={nada ? "Pedidos por mês que podem entrar" : "Pedidos a mais que podem entrar"} valor={c.novos} texto={`${c.novos} por mês`} de={0} ate={300} passo={5} aoMudar={(novos) => mudar({ novos })} />
+            {precos.comissao_bps > 0 && c.novos > 0 && <Regua rotulo="Desses, quantos vêm da lista do iziFood" valor={c.lista ?? LISTA} texto={`${r.daLista} de ${c.novos}`} de={0} ate={100} passo={5} aoMudar={(lista) => mudar({ lista })} />}
             <Regua rotulo="Ingrediente e embalagem, a cada R$ 100" valor={c.custo} texto={`R$ ${c.custo}`} de={20} ate={70} passo={5} aoMudar={(custo) => mudar({ custo })} />
           </>
         )}
@@ -85,7 +86,7 @@ export function Simulador({ precos, inicial = CENARIO, aoMudar }: { precos: Tabe
         ) : (
           <dl className="linhas-conta">
             <div><dt>Sobra dos {c.novos} pedidos{!nada && " a mais"}</dt><dd>{inteiro(r.entra)}</dd></div>
-            <div><dt>Comissão de {comissao} no link</dt><dd>− {inteiro(r.comissao)}</dd></div>
+            <div><dt>{comissao} dos {r.daLista} que vêm da lista</dt><dd>− {inteiro(r.comissao)}</dd></div>
             <div><dt>Mensalidade</dt><dd>− {reais(precos.mensalidade_centavos)}</dd></div>
           </dl>
         )}
@@ -100,9 +101,9 @@ export function Simulador({ precos, inicial = CENARIO, aoMudar }: { precos: Tabe
         </ul>
         <small>
           {app
-            ? `Já desconta a mensalidade de ${reais(precos.mensalidade_centavos)} e ${comissao} dos pedidos do link. A taxa do aplicativo está no seu extrato, confira lá.`
+            ? `Já desconta a mensalidade de ${reais(precos.mensalidade_centavos)}. Pelo seu link não tem comissão. A taxa do aplicativo está no seu extrato, confira lá.`
             : nada ? "Sobra é o que fica depois do ingrediente e da embalagem. Gás, luz e equipe não entram na conta."
-            : "Pedido que você continua recebendo na conversa e registra à mão não paga comissão."}
+            : "Pelo seu link não tem comissão, só nos pedidos de quem achou sua loja na lista do iziFood."}
           {" "}É uma simulação com os números que você colocou, não uma promessa de venda.
         </small>
       </div>

@@ -149,11 +149,11 @@ export function Apresentacao(props: { visita: Visita; precos: Tabela | null; aoS
           <div>
             <h2>{precos.dias_gratis ? `${precos.dias_gratis} dias grátis para testar` : "Quanto custa"}</h2>
             <p>Contam a partir da aprovação da loja, sem pedir cartão. Depois:</p>
-            <p className="ap-valores"><span><b>{reais(precos.mensalidade_centavos)}</b>por mês</span><span><b>{porcento(precos.comissao_bps)}</b>dos produtos vendidos pelo link</span></p>
+            <p className="ap-valores"><span><b>{reais(precos.mensalidade_centavos)}</b>por mês</span><span><b>{porcento(precos.comissao_bps)}</b>só nos pedidos que vêm da lista do iziFood</span></p>
           </div>
           <div>
             <h3>Não pagam comissão</h3>
-            <Certos itens={["A taxa de entrega", "As vendas do balcão", "Os pedidos que você registra à mão"]} />
+            <Certos itens={["Os pedidos pelo seu link e pelas suas redes", "As vendas do balcão e das mesas", "Os pedidos que você registra à mão", "A taxa de entrega"]} />
             <p>Uma fatura por mês, paga por Pix no próprio app. Se não servir, você mesmo exclui a conta.</p>
           </div>
         </>

@@ -1,0 +1,10 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set search_path = public, extensions;
+select plan(4);
+select is((select mensalidade from privado.preco(null, now())), 0, 'banco novo continua sem preço: a troca é só de quem estava em R$ 119,90');
+select is((select count(*)::int from privado.precos), 0, 'e não inventa preço');
+select ok(not has_function_privilege('anon', 'privado.veio_da_lista(uuid)', 'execute'), 'visita não consulta a origem');
+select ok(not has_function_privilege('authenticated', 'privado.registrar_comissao()', 'execute'), 'nem registra comissão');
+select * from finish();
+rollback;

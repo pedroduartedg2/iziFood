@@ -7,8 +7,8 @@ import { PagarPix, PagarPixAutomatico } from "./cliente/PagarPix";
 
 export function descreverPrecos(p: Precos) {
   const partes = [
-    p.comissao_bps && `${porcento(p.comissao_bps)} dos pedidos do catálogo`,
     p.mensalidade_centavos && `${reais(p.mensalidade_centavos)} por mês`,
+    p.comissao_bps && `${porcento(p.comissao_bps)} dos pedidos que vêm da lista do iziFood`,
   ].filter(Boolean);
   return partes.join(" e ") || "nada";
 }
@@ -21,8 +21,8 @@ export function situacaoFatura(f: Fatura) {
 
 export const contaDaFatura = (f: Fatura) =>
   [
-    f.comissao_centavos && `${reais(f.comissao_centavos)} de ${f.pedidos} ${f.pedidos === 1 ? "pedido" : "pedidos"}`,
     f.mensalidade_centavos && `${reais(f.mensalidade_centavos)} de mensalidade`,
+    f.comissao_centavos && `${reais(f.comissao_centavos)} de ${f.pedidos} ${f.pedidos === 1 ? "pedido" : "pedidos"} da lista do iziFood`,
     f.whatsapp_centavos && `${reais(f.whatsapp_centavos)} dos avisos no WhatsApp`,
   ].filter(Boolean).join(" e ");
 
@@ -73,12 +73,12 @@ export function JanelaPlano(props: { plano: Plano; aoFechar: () => void; recarre
             : `Você paga ${descreverPrecos(plano)}.`}
         </p>
         {plano.comissao_bps > 0 && (
-          <small>A conta é só sobre os produtos entregues. Taxa de entrega e pedidos que você registra à mão ou no balcão não entram.</small>
+          <small>Pedido pelo seu link, pelo QR Code da mesa, no balcão ou registrado à mão não paga comissão. Na lista, a conta é só sobre os produtos, sem a taxa de entrega.</small>
         )}
         {!plano.gratis_ate && plano.comissao_bps > 0 && (
           <dl className="contas">
-            <div><dt>Pedidos entregues neste mês</dt><dd>{plano.mes.pedidos}</dd></div>
-            <div><dt>Vendas</dt><dd>{reais(plano.mes.vendas_centavos)}</dd></div>
+            <div><dt>Pedidos da lista neste mês</dt><dd>{plano.mes.pedidos}</dd></div>
+            <div><dt>Vendas da lista</dt><dd>{reais(plano.mes.vendas_centavos)}</dd></div>
             <div><dt>Comissão até agora</dt><dd>{reais(plano.mes.comissao_centavos)}</dd></div>
           </dl>
         )}
