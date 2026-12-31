@@ -1,17 +1,22 @@
+import { ChevronRight } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { BotaoAcao, Campo, Janela, Vazio } from "../componentes/Base";
 import { Esqueleto } from "../componentes/Esqueleto";
 import { CampoDinheiro, Escolha } from "../componentes/Campos";
-import { linkWhatsApp, nomeDoMes, paraCentavos, reais } from "../lib/formato";
+import { dataCompleta, linkWhatsApp, paraCentavos, reais } from "../lib/formato";
 import { chamarPix } from "../lib/mercadoPago";
 import { normalizarChave, type TipoChave, tipoDaChave } from "../lib/pix";
 import { chamar } from "../lib/supabase";
-import type { Fatura, Precos } from "../lib/tipos";
-import { contaDaFatura, descreverPrecos, situacaoFatura } from "./Plano";
+import type { Fatura, Precos, ResumoAnual } from "../lib/tipos";
+import { contaDaFatura, descreverPrecos, nomeDaFatura, situacaoAnual, situacaoFatura, venceEm } from "./Plano";
 
 type FaturaDaLoja = Fatura & { nome: string; telefone: string };
 
+interface LojaNoAnual { id: string; nome: string; anual: ResumoAnual }
+
 interface Dados extends Precos {
+  anual_centavos: number;
+  anuais: LojaNoAnual[];
   dias_gratis: number;
   dia_vencimento: number;
   tolerancia_dias: number;
@@ -50,6 +55,7 @@ export function Cobranca() {
   const [dados, setDados] = useState<Dados | null>(null);
   const [erro, setErro] = useState("");
   const [editando, setEditando] = useState(false);
+  const [anual, setAnual] = useState<LojaNoAnual | null>(null);
   const [automatico, setAutomatico] = useState(false);
   useEffect(() => {
     chamarPix<{ faturas?: boolean }>({ acao: "estado" }).then((r) => setAutomatico(Boolean(r.faturas)), () => {});
@@ -88,6 +94,7 @@ export function Cobranca() {
           {cobra
             ? `As lojas pagam ${descreverPrecos(dados)}. Loja nova tem ${dados.dias_gratis} dias grátis. `
               + `A fatura vence todo dia ${dados.dia_vencimento}.`
+              + (dados.anual_centavos ? ` O plano anual custa ${reais(dados.anual_centavos)}.` : "")
             : "Hoje as lojas usam de graça. Defina a comissão, a mensalidade ou as duas."}
         </p>
         {cobra && automatico && <p>O Pix da fatura cai na sua conta do Mercado Pago, e ela fica paga sozinha.</p>}
@@ -102,7 +109,7 @@ export function Cobranca() {
           {abertas.map((f) => (
             <article key={f.id} className={f.informada_em ? "cartao novo" : "cartao"}>
               <header>
-                <div><strong>{f.nome}</strong><small>{nomeDoMes(f.mes)}</small></div>
+                <div><strong>{f.nome}</strong><small>{nomeDaFatura(f)}</small></div>
                 <div className="taxa"><b>{reais(f.total_centavos)}</b></div>
               </header>
               <p className={f.vencida || f.informada_em ? "cobranca cobrar" : "cobranca"}>
@@ -121,19 +128,44 @@ export function Cobranca() {
         </div>
       ) : <Vazio titulo="Nenhuma fatura aberta">As faturas fecham sozinhas no dia 1º, com o que a loja vendeu no mês anterior. O dono recebe aviso ao fechar, 3 dias antes e no dia do vencimento.</Vazio>}
 
+      {dados.anuais.length > 0 && (
+        <>
+          <h2>Planos anuais</h2>
+          <ul className="linhas">
+            {dados.anuais.map((l) => (
+              <li key={l.id}>
+                <button className="linha" onClick={() => setAnual(l)}>
+                  <div>
+                    <b>{l.nome}</b>
+                    <small className={l.anual.dias! <= 30 ? "erro" : undefined}>
+                      {l.anual.dias! <= 30 ? `O plano ${venceEm(l.anual.dias!)}` : `Até ${dataCompleta(l.anual.ate!)}`}
+                    </small>
+                  </div>
+                  <ChevronRight />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
       {pagas.length > 0 && (
         <>
           <h2>Pagas</h2>
           <ul className="linhas">
             {pagas.map((f) => (
               <li key={f.id} className="linha">
-                <div><b>{f.nome}</b><small>{nomeDoMes(f.mes)}</small></div>
+                <div><b>{f.nome}</b><small>{nomeDaFatura(f)}</small></div>
                 <b>{reais(f.total_centavos)}</b>
               </li>
             ))}
           </ul>
         </>
       )}
+      {anual && <JanelaAnual loja={anual} aoFechar={() => setAnual(null)} aoSalvar={async () => {
+        setAnual(null);
+        await carregar();
+      }} />}
       {editando && <JanelaRegras dados={dados} aoFechar={() => setEditando(false)} aoSalvar={async () => {
         setEditando(false);
         await carregar();
@@ -164,6 +196,7 @@ function JanelaRegras({ dados, aoFechar, aoSalvar }: { dados: Dados; aoFechar: (
         p_chave_pix: chave,
         p_recebedor: texto("recebedor"),
         p_cidade: texto("cidade"),
+        p_anual_centavos: paraCentavos(texto("anual")) ?? 0,
       });
       await aoSalvar();
     } catch (falha) {
@@ -185,6 +218,8 @@ function JanelaRegras({ dados, aoFechar, aoSalvar }: { dados: Dados; aoFechar: (
           A comissão é sobre os produtos dos pedidos entregues que vieram da lista do iziFood. Mudança de comissão vale a partir de agora, e de
           mensalidade, a partir do próximo mês. As lojas são avisadas.
         </small>
+        <CampoDinheiro rotulo="Plano anual, 12 meses de uma vez" nome="anual" inicial={dados.anual_centavos}
+          dica="A loja pode escolher em Plano e faturas. Use 0 para não oferecer." />
         {numero("Dias grátis para loja nova", "gratis", dados.dias_gratis, 0, 365)}
         <div className="lado-a-lado junto">
           {numero("Dia do vencimento", "vencimento", dados.dia_vencimento, 1, 28)}
@@ -241,6 +276,89 @@ export function JanelaPreco(props: {
               Voltar ao preço padrão
             </BotaoAcao>
           )}
+        </div>
+      </form>
+    </Janela>
+  );
+}
+
+/** Último dia dos 12 meses que começam em `de`, como o banco calcula. */
+function fimDoAnual(de: string) {
+  const [ano, mes, dia] = de.split("-").map(Number);
+  if (!ano || !mes || !dia) return null;
+  const fim = new Date(Date.UTC(ano + 1, mes - 1, dia));
+  if (fim.getUTCMonth() !== mes - 1) fim.setUTCDate(0); // 29 de fevereiro
+  fim.setUTCDate(fim.getUTCDate() - 1);
+  return fim.toISOString().slice(0, 10);
+}
+
+/** Para quem pagou por fora do app. A loja que paga pelo app entra sozinha. */
+export function JanelaAnual(props: { loja: LojaNoAnual; aoFechar: () => void; aoSalvar: () => Promise<void> }) {
+  const { loja } = props;
+  const { anual } = loja;
+  const [erro, setErro] = useState("");
+  const [de, setDe] = useState(anual.comeca);
+  const [ocupado, setOcupado] = useState(false);
+  const [encerrando, setEncerrando] = useState(false);
+  const fim = fimDoAnual(de);
+
+  async function enviar(e: FormEvent<HTMLFormElement>, funcao: string, campos: (texto: (nome: string) => number | null) => Record<string, unknown>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    setErro("");
+    setOcupado(true);
+    try {
+      await chamar(funcao, { p_empresa_id: loja.id, ...campos((nome) => paraCentavos(String(form.get(nome) ?? ""))) });
+      await props.aoSalvar();
+    } catch (falha) {
+      setErro((falha as Error).message);
+      setOcupado(false);
+    }
+  }
+  const falhou = erro && <p className="erro" role="alert">{erro}</p>;
+
+  if (encerrando) return (
+    <Janela espacada titulo={`Encerrar o anual de ${loja.nome}?`} aoFechar={props.aoFechar}>
+      <form onSubmit={(e) => void enviar(e, "admin_encerrar_anual", (valor) => ({ p_devolvido_centavos: valor("devolvido") ?? 0 }))}>
+        <p>
+          {anual.dias! < 0 ? "A loja volta a receber pedidos e a pagar por mês, a partir do próximo mês."
+            : "O plano termina hoje, e a loja passa a pagar por mês a partir do próximo mês. Se houver uma renovação paga que ainda não começou, só ela é cancelada."}
+        </p>
+        <CampoDinheiro rotulo="Quanto você devolveu" nome="devolvido" inicial={0}
+          dica={`A loja pagou ${reais(anual.pago_centavos ?? 0)}. O app não devolve o dinheiro: isto só acerta o total recebido.`} />
+        {falhou}
+        <div className="acoes">
+          <button className="botao principal" disabled={ocupado}>Encerrar plano anual</button>
+          <button type="button" className="botao texto" onClick={() => { setErro(""); setEncerrando(false); }}>Voltar</button>
+        </div>
+      </form>
+    </Janela>
+  );
+
+  return (
+    <Janela espacada titulo={`Plano anual de ${loja.nome}`} aoFechar={props.aoFechar}>
+      <form onSubmit={(e) => void enviar(e, "admin_salvar_anual", (valor) => ({
+        p_de: de, p_centavos: valor("recebido"), p_renovacao_centavos: valor("renovacao"),
+      }))}>
+        <p>
+          {anual.ate ? `${situacaoAnual(anual)}. Se ela já pagou a renovação para você, registre aqui.`
+            : "Registre aqui os 12 meses que a loja já pagou para você. Ela não paga mensalidade nesse tempo."}
+        </p>
+        <Campo rotulo="Começa em" dica={fim ? `Vale até ${dataCompleta(fim)}.` : undefined}>
+          {(id) => <input id={id} type="date" value={de} onChange={(e) => setDe(e.target.value)} required />}
+        </Campo>
+        <div className="lado-a-lado junto">
+          <CampoDinheiro rotulo="Valor recebido" nome="recebido" inicial={anual.valor_centavos} />
+          <CampoDinheiro rotulo="Valor da renovação" nome="renovacao" inicial={anual.valor_centavos} />
+        </div>
+        <small>
+          A loja recebe a confirmação agora e avisos por e-mail e no celular 30, 15, 7, 3 e 1 dia antes de vencer. Sem renovar, ela para de
+          receber pedidos, e os avisos continuam. Ela renova com Pix em Plano e faturas.
+        </small>
+        {falhou}
+        <div className="acoes">
+          <button className="botao principal" disabled={ocupado}>{anual.ate ? "Registrar renovação" : "Registrar plano anual"}</button>
+          {anual.ate && <button type="button" className="botao texto" onClick={() => { setErro(""); setEncerrando(true); }}>Encerrar plano</button>}
         </div>
       </form>
     </Janela>

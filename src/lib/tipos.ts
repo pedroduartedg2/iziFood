@@ -105,6 +105,9 @@ export interface Fatura {
   informada_em: string | null;
   paga_em: string | null;
   vencida: boolean;
+  /** Só no plano anual: os 12 meses que ela paga. */
+  anual_de: string | null;
+  anual_ate: string | null;
 }
 
 export interface Precos {
@@ -115,10 +118,24 @@ export interface Precos {
 
 export interface Plano extends Precos {
   gratis_ate: string | null;
+  /** null: paga por mês. dias fica negativo depois de vencer. */
+  anual: { de: string; ate: string; dias: number; vencido: boolean } | null;
+  /** Quanto custam 12 meses para esta loja. 0: não oferece. */
+  anual_centavos: number;
   mes: { pedidos: number; vendas_centavos: number; comissao_centavos: number };
   em_atraso: boolean;
   pix: { chave: string; nome: string | null; cidade: string | null } | null;
   faturas: Fatura[];
+}
+
+/** O plano anual na administração. Sem ate, a loja paga por mês. comeca é o dia sugerido para os próximos 12 meses. */
+export interface ResumoAnual {
+  de: string | null;
+  ate: string | null;
+  dias: number | null;
+  pago_centavos: number | null;
+  valor_centavos: number;
+  comeca: string;
 }
 
 /** Por que a loja não ficou com o pedido. "mudanca" é de quem pediu e não quis sem o item que faltou. */

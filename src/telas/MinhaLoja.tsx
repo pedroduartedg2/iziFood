@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Janela } from "../componentes/Base";
 import { Esqueleto } from "../componentes/Esqueleto";
 import { baixarCartaz } from "../lib/cartaz";
-import { reais } from "../lib/formato";
+import { dataCompleta, reais } from "../lib/formato";
 import { chamarPix, type ContaMp } from "../lib/mercadoPago";
 import { chamar } from "../lib/supabase";
 import type { Acesso, Fixo, Loja, Pedido, Plano } from "../lib/tipos";
@@ -21,7 +21,7 @@ import { JanelaMercadoPago } from "./MercadoPago";
 import { JanelaOferta, resumoOferta } from "./Oferta";
 import { JanelaQrLocal } from "./QrLocal";
 import { JanelaBloqueados, JanelaEquipe, JanelaFixos } from "./Pessoas";
-import { JanelaPlano, situacaoFatura } from "./Plano";
+import { anualAberta, faturaAberta as abertaDo, JanelaPlano, situacaoFatura, venceEm } from "./Plano";
 import { JanelaWhatsApp, resumoWhatsApp, type WhatsAppDaLoja } from "./WhatsApp";
 
 type Aberta = Ajuste | "mercado-pago" | "perfil" | "cupons" | "fidelidade" | "meio" | "oferta" | "impressao" | "fixos" | "equipe" | "bloqueados" | "unidade" | "plano" | "whatsapp" | "qr" | "qr-local" | "sair" | null;
@@ -72,7 +72,7 @@ export function MinhaLoja(props: {
   const gerente = dono || papel === "gerente";
   if (loja === undefined && !catalogo.falhou) return <Esqueleto />;
 
-  const faturaAberta = plano?.faturas.find((f) => !f.paga_em);
+  const faturaAberta = plano ? abertaDo(plano) : undefined;
   const cobra = plano && plano.comissao_bps + plano.mensalidade_centavos + plano.faturas.length > 0;
 
   const linha = (qual: Exclude<Aberta, null>, titulo: string, resumo: string) => (
@@ -125,8 +125,11 @@ export function MinhaLoja(props: {
             loja && dono && ajustar("pix"),
             loja && dono && (temMp || contaMp) && linha("mercado-pago", "Pix automático e cartão",
               contaMp ? "Ligado. O pedido é confirmado sozinho" : "Pare de conferir o banco a cada pedido"),
-            dono && cobra && linha("plano", "Plano e faturas", faturaAberta
+            dono && cobra && linha("plano", "Plano e faturas", plano.anual?.vencido ? "O plano anual venceu. Renove para voltar a vender"
+              : faturaAberta
               ? `${reais(faturaAberta.total_centavos)}. ${situacaoFatura(faturaAberta)}`
+              : plano.anual && plano.anual.dias <= 30 ? (anualAberta(plano)?.informada_em ? "Conferindo o Pix da renovação" : `O plano anual ${venceEm(plano.anual.dias)}`)
+              : plano.anual ? `Anual, até ${dataCompleta(plano.anual.ate)}`
               : plano.gratis_ate ? "No período grátis" : "Tudo em dia"),
           ])}
         </div>
@@ -202,7 +205,7 @@ export function MinhaLoja(props: {
         <JanelaFixos perfil={perfil} fixos={fixos} podeMudar={gerente} recarregar={props.recarregarFixos} aoFechar={fechar} />
       )}
       {aberta === "equipe" && <JanelaEquipe perfil={perfil} usuario={props.usuario} aoFechar={fechar} />}
-      {aberta === "plano" && plano && <JanelaPlano plano={plano} recarregar={props.recarregarPlano} aoFechar={fechar} />}
+      {aberta === "plano" && plano && <JanelaPlano plano={plano} empresa={perfil.id} recarregar={props.recarregarPlano} aoFechar={fechar} />}
       {aberta === "whatsapp" && zap && (
         <JanelaWhatsApp perfil={perfil} atual={zap} aoFechar={fechar} aoSalvar={async () => {
           await recarregarZap();

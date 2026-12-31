@@ -132,6 +132,7 @@ export function Termos() {
             <li>Um pedido é da lista quando a pessoa abriu a loja na lista ou na busca do iziFood. A loja vê quais são na planilha de vendas.</li>
             <li>Mudanças de preço são avisadas com pelo menos 30 dias de antecedência.</li>
             <li>A fatura fecha no começo do mês e é paga por Pix, no painel. O dono da loja recebe avisos antes do vencimento.</li>
+            <li>O plano anual é pago de uma vez, vale 12 meses e cobre só a mensalidade. Ele não se renova sozinho: o dono recebe avisos antes do fim e, sem a renovação, a loja para de receber pedidos novos até renovar. Os dados não são perdidos.</li>
             <li>Se a fatura passar do prazo, o catálogo da loja fecha até o pagamento. Os dados não são perdidos.</li>
           </ul>
         )],

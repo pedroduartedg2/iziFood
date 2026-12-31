@@ -78,6 +78,7 @@ Em `/admin`, na aba Cobrança, você define comissão, mensalidade ou as duas. T
 - A comissão é sobre os produtos de pedidos entregues ou retirados que vieram da lista de lojas do iziFood (quem tocou na loja na lista ou na busca), já com o desconto do cupom. Taxa de entrega, pedidos pelo link da loja ou pela mesa e pedidos registrados à mão ou no balcão não entram.
 - Loja nova tem um período grátis, contado da aprovação. A mensalidade começa no primeiro mês inteiro depois dele.
 - A fatura fecha sozinha no dia 1º. O dono é avisado ao fechar, 3 dias antes, no dia do vencimento e no último dia da tolerância.
+- Plano anual: 12 meses de mensalidade pagos de uma vez. A loja assina em Plano e faturas, ou você registra no cadastro dela quando já recebeu por fora. Não renova sozinho: a renovação aparece 30 dias antes, os avisos vão 30, 15, 7, 3 e 1 dia antes e no último dia, e continuam por 30 dias depois. Vencido, a loja não recebe pedidos novos até renovar. Comissão e avisos no WhatsApp seguem na fatura do mês.
 - Com o segredo `MP_ACCESS_TOKEN` (veja Pix automático e cartão), a loja paga por Pix no painel, o dinheiro cai na sua conta do Mercado Pago e a fatura fica paga sozinha. Sem ele, a loja paga na sua chave Pix e toca em "Já paguei", e você confirma.
 - Passado o vencimento mais a tolerância, o catálogo da loja fecha até ela pagar.
 - Dá para combinar um preço diferente com uma loja, em Cadastros.
@@ -129,7 +130,7 @@ O botão do Google aparece quando o provedor e a confirmação de e-mail estão 
 
 As capas ficam em `public/emails`, feitas com os desenhos do site, e o desenho do e-mail na função `emails`. Os modelos de login (`supabase/templates`) usam o mesmo desenho.
 
-Cadastro recebido, conta aprovada ou suspensa, faturas, mudança de preço, equipe e WhatsApp desconectado também chegam por e-mail. Pedido novo só vai por e-mail quando nenhum celular da loja está com os avisos ligados, no máximo um por hora. O banco guarda a fila (`privado.emails`) e a função `emails` envia pelo Resend, de `avisos@izifood.app`, a cada minuto. Precisa do segredo `RESEND_API_KEY` em Edge Functions > Secrets, com permissão só de envio. Sem ele, a fila espera por até 2 dias.
+Cadastro recebido, conta aprovada ou suspensa, faturas, plano anual, mudança de preço, equipe e WhatsApp desconectado também chegam por e-mail. Pedido novo só vai por e-mail quando nenhum celular da loja está com os avisos ligados, no máximo um por hora. O banco guarda a fila (`privado.emails`) e a função `emails` envia pelo Resend, de `avisos@izifood.app`, a cada minuto. Precisa do segredo `RESEND_API_KEY` em Edge Functions > Secrets, com permissão só de envio. Sem ele, a fila espera por até 2 dias.
 
 ## Aprovar cadastros
 

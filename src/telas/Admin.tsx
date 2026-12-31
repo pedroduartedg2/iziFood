@@ -10,14 +10,14 @@ import { mostrarNaTela } from "../lib/destino";
 import { formatarTelefone, linkWhatsApp, quando } from "../lib/formato";
 import { chamar } from "../lib/supabase";
 import { simples } from "../lib/texto";
-import { type Aviso, type Perfil, type Precos, ROTULO_VEICULO } from "../lib/tipos";
-import { Cobranca, JanelaPreco } from "./AdminCobranca";
+import { type Aviso, type Perfil, type Precos, type ResumoAnual, ROTULO_VEICULO } from "../lib/tipos";
+import { Cobranca, JanelaAnual, JanelaPreco } from "./AdminCobranca";
 import { QuemTrouxe, Representantes } from "./AdminRepresentantes";
 import { Hoje } from "./AdminHoje";
 import { BotaoConta } from "./Conta";
 import { JanelaDocumentos } from "./Documentos";
 import { JanelaLinkSenha } from "./LinkSenha";
-import { descreverPrecos } from "./Plano";
+import { descreverPrecos, situacaoAnual } from "./Plano";
 import { type Entrada, JanelaSegundoPasso, PedirCodigo } from "./SegundoPasso";
 
 type Cadastro = Perfil & Precos & {
@@ -25,6 +25,8 @@ type Cadastro = Perfil & Precos & {
   loja_slug: string | null;
   vinculos: string[];
   preco_proprio: boolean;
+  /** null: a loja ainda não foi aprovada. */
+  anual: ResumoAnual | null;
   /** O que falta para o entregador poder trabalhar. */
   pendencia: string | null;
   nota: number | null;
@@ -47,6 +49,7 @@ export function Admin({ usuario }: { usuario: string }) {
   const [busca, setBusca] = useState("");
   const [aba, setAba] = useState<Perfil["tipo"] | "cobranca" | "vendas">("empresa");
   const [preco, setPreco] = useState<Cadastro | null>(null);
+  const [anual, setAnual] = useState<Cadastro | null>(null);
   const [documentos, setDocumentos] = useState<Cadastro | null>(null);
   const [senha, setSenha] = useState(false);
   const [aberto, setAberto] = useState("");
@@ -134,7 +137,8 @@ export function Admin({ usuario }: { usuario: string }) {
         )}
         {c.tipo === "empresa" && c.situacao === "aprovado" && (
           <p>
-            {c.comissao_bps || c.mensalidade_centavos ? `Paga ${descreverPrecos(c)}` : "Usa de graça"}
+            {c.anual?.ate ? `${situacaoAnual(c.anual)}. Também paga ${descreverPrecos({ ...c, mensalidade_centavos: 0 })}`
+              : c.comissao_bps || c.mensalidade_centavos ? `Paga ${descreverPrecos(c)}` : "Usa de graça"}
             {c.preco_proprio && ", preço combinado"}.
           </p>
         )}
@@ -156,6 +160,9 @@ export function Admin({ usuario }: { usuario: string }) {
         <div className="acoes">
           {c.tipo === "empresa" && c.situacao === "aprovado" && (
             <button className="botao secundario" onClick={() => setPreco(c)}>Mudar preço</button>
+          )}
+          {c.anual && c.situacao === "aprovado" && !c.demonstracao && (
+            <button className="botao secundario" onClick={() => setAnual(c)}>Plano anual</button>
           )}
           {c.loja_slug && c.situacao === "aprovado" && (
             <BotaoAcao classe="secundario" acao={mudar("admin_demonstracao", { p_id: c.id, p_liga: !c.demonstracao })}>
@@ -253,6 +260,12 @@ export function Admin({ usuario }: { usuario: string }) {
         {documentos && <JanelaDocumentos id={documentos.id} nome={documentos.nome} aoFechar={() => setDocumentos(null)} />}
         {segundoPasso && <JanelaSegundoPasso aoFechar={() => setSegundoPasso(false)} aoMudar={() => void carregar()} />}
         {senha && <JanelaLinkSenha aoFechar={() => setSenha(false)} />}
+        {anual?.anual && (
+          <JanelaAnual loja={{ id: anual.id, nome: anual.nome, anual: anual.anual }} aoFechar={() => setAnual(null)} aoSalvar={async () => {
+            setAnual(null);
+            await carregar();
+          }} />
+        )}
         {preco && (
           <JanelaPreco loja={preco} aoFechar={() => setPreco(null)} aoSalvar={async () => {
             setPreco(null);

@@ -19,7 +19,7 @@ export async function acharAviso(texto: string): Promise<Aviso | null> {
 
 /** Avisos de quem opera o iziFood se resolvem na administração, e não no painel da loja. */
 export const doAdmin = ({ tipo, pedido_id, empresa_id }: Aviso) =>
-  ["novo_cadastro", "fatura_informada", "fatura_paga", "fatura_recusada"].includes(tipo) || (tipo === "acerto" && !pedido_id && !empresa_id);
+  ["novo_cadastro", "fatura_informada", "fatura_paga", "fatura_recusada", "anual_loja"].includes(tipo) || (tipo === "acerto" && !pedido_id && !empresa_id);
 
 /** Leva até o pedido e pisca o contorno, para a pessoa achar qual é entre os outros. */
 export function mostrarNaTela(e: HTMLElement) {

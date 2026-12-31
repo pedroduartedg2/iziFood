@@ -37,7 +37,7 @@ import { Aceitar, Atrasar, Pausar, Recusar, TirarItens } from "./NaCorreria";
 import { NovoPedido } from "./NovoPedido";
 import { PedidoFeito } from "./PedidoFeito";
 import { Planilha } from "./Planilha";
-import { JanelaPlano } from "./Plano";
+import { anualAberta, JanelaPlano, venceEm } from "./Plano";
 import { Relatorio } from "./Relatorio";
 import { Avaliacoes, Ganhos, Vendas } from "./Vendas";
 import { LevarJuntas, Lista, MinhaRota, Saidas, TrocarVista, useJuntas } from "./VerPedidos";
@@ -175,7 +175,7 @@ export function Painel(props: {
     if (aviso.tipo === "cadastro") void recarregar();
     if (aviso.tipo === "equipe") void recarregarFixos();
     if (aviso.tipo === "pix") void recarregarContaMp();
-    if (aviso.tipo === "fatura" || aviso.tipo === "preco") void recarregarPlano();
+    if (["fatura", "preco", "anual"].includes(aviso.tipo)) void recarregarPlano();
   });
   const empresa = perfil.tipo === "empresa";
   useImpressaoAutomatica(empresa && imprimeSozinha, pedidos, comanda, imprimir);
@@ -266,7 +266,7 @@ export function Painel(props: {
     const dono = papel === "dono";
     const ajustar = tipo === "equipe" && empresa_id ? (titulo.includes("entregador") ? "fixos" : dono ? "equipe" : null)
       : tipo === "pix" && dono ? "mercado-pago" : null;
-    const faturas = dono && (tipo === "fatura" || tipo === "preco");
+    const faturas = dono && ["fatura", "preco", "anual"].includes(tipo);
     setAba(ajustar || faturas ? "perfil" : "pedidos");
     setAjuste(ajustar);
     setPlanoAberto(faturas);
@@ -766,7 +766,7 @@ export function Painel(props: {
                     <b>{!loja.aberta || plano?.em_atraso ? "Loja fechada" : pausadaAte ? "Pedidos pausados" : agora && !agora.aberta ? "Fora do horário" : "Loja aberta"}</b>
                     <small>
                       {!loja.aberta ? "Toque para receber pedidos"
-                        : plano?.em_atraso ? "Volta assim que a fatura for paga"
+                        : plano?.em_atraso ? (plano.anual?.vencido ? "Volta assim que o plano for renovado" : "Volta assim que a fatura for paga")
                         : pausadaAte ? `Volta às ${quando(pausadaAte)}. Toque para voltar agora`
                         : agora && !agora.aberta ? (agora.abre ? `Abre sozinha ${agora.abre}` : (papel === "dono" ? "Confira o horário em Loja" : "Fale com quem é dono da loja"))
                         : loja.horarios ? "Fecha sozinha" : "Recebendo pedidos"}
@@ -984,8 +984,14 @@ export function Painel(props: {
         ))}
         {plano?.em_atraso && (
           <div className="faixa">
-            <span>Seu catálogo está fechado por fatura em atraso.</span>
-            <button className="botao principal pequeno" onClick={() => setPlanoAberto(true)}>Pagar</button>
+            <span>{plano.anual?.vencido ? <><b>Seu plano anual venceu.</b> A loja não recebe pedidos novos até a renovação.</> : "Seu catálogo está fechado por fatura em atraso."}</span>
+            <button className="botao principal pequeno" onClick={() => setPlanoAberto(true)}>{plano.anual?.vencido ? "Renovar" : "Pagar"}</button>
+          </div>
+        )}
+        {plano?.anual && !plano.em_atraso && plano.anual.dias <= 7 && !anualAberta(plano)?.informada_em && (
+          <div className="faixa">
+            <span>Seu plano anual {venceEm(plano.anual.dias)}. Depois disso, a loja para de receber pedidos.</span>
+            <button className="botao principal pequeno" onClick={() => setPlanoAberto(true)}>Renovar</button>
           </div>
         )}
         <AppMudou para={empresa ? "loja" : "entregador"} />
@@ -1092,7 +1098,7 @@ export function Painel(props: {
       )}
 
       {planoAberto && plano && (
-        <JanelaPlano plano={plano} recarregar={recarregarPlano} aoFechar={() => setPlanoAberto(false)} />
+        <JanelaPlano plano={plano} empresa={perfil.id} recarregar={recarregarPlano} aoFechar={() => setPlanoAberto(false)} />
       )}
 
       {avisosAbertos && (
