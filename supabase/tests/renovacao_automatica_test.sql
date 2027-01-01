@@ -127,17 +127,14 @@ select is((select devolver_centavos from privado.debitos where mp_id = 'd3'), 15
 select renovacao_devolvida('d3');
 
 -- A rotina
-create function chamou() returns int language sql security definer as $$ select count(*)::int from net.chamadas where body ? 'renovacoes' $$;
-select vault.create_secret('http://x/enviar-push', 'push_url') where not exists (select 1 from vault.decrypted_secrets where name = 'push_url');
-create temp table base as select chamou() as n;
-update privado.renovacoes set conferida_em = now() - interval '2 hours';
-select privado.conferir_renovacoes();
-select is(chamou() - n, 0, 'longe da cobrança, não incomoda o Mercado Pago') from base;
+create function rotina(antes interval) returns boolean language sql security definer as $$
+  update privado.renovacoes set conferida_em = now() - antes;
+  select privado.conferir_renovacoes();
+  select (ren('a1')).conferida_em = now() $$;
+select is(rotina('2 hours'), false, 'longe da cobrança, não incomoda o Mercado Pago');
 insert into faturas (empresa_id, mes, pedidos, vendas_centavos, comissao_centavos, mensalidade_centavos, vence_em) values (i('a1'), '2020-03-01', 0, 0, 0, 5000, privado.hoje() + 9);
-select privado.conferir_renovacoes();
-select is(chamou() - n, 1, 'fatura nova: acerta o valor lá') from base;
-select privado.conferir_renovacoes();
-select is(chamou() - n, 1, 'sem repetir antes da resposta') from base;
+select is(rotina('2 hours'), true, 'fatura nova: acerta o valor lá');
+select is(rotina('1 minute'), false, 'sem repetir antes da resposta');
 
 -- ------------------------------------------------------------------ plano anual
 select entrar('0c');
