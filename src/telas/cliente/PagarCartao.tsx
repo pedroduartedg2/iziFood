@@ -110,7 +110,11 @@ export function PagarCartao({ token, pedido, cartao, aoMudar }: {
               ) : (
                 <button className="botao texto" onClick={() => setEntrando(true)}>Entrar na conta para guardar o cartão</button>
               )}
-              <Digitar key={cartao.chave} chave={cartao.chave!} centavos={pedido.total_centavos} aoEnviar={(dados) => enviar({ ...dados, guardar: Boolean(usuario) && guardar })} />
+              <DigitarCartao
+                key={cartao.chave} chave={cartao.chave!} centavos={pedido.total_centavos}
+                rodape="Crédito, à vista. O número do cartão vai direto para o Mercado Pago. A loja e o iziFood não veem."
+                aoEnviar={(dados) => enviar({ ...dados, guardar: Boolean(usuario) && guardar })}
+              />
             </>
           )}
         </>
@@ -188,7 +192,13 @@ function DigitarCodigo({ chave, cartao, aoEnviar }: { chave: string; cartao: Car
   );
 }
 
-function Digitar({ chave, centavos, aoEnviar }: { chave: string; centavos: number; aoEnviar: (dados: DadosDoCartao) => Promise<void> }) {
+export function DigitarCartao({ chave, centavos, botao, rodape, aoEnviar }: {
+  chave: string;
+  centavos: number;
+  botao?: string;
+  rodape: string;
+  aoEnviar: (dados: DadosDoCartao) => Promise<void>;
+}) {
   const [estado, setEstado] = useState<"abrindo" | "aberto" | "falhou">("abrindo");
   const [vez, setVez] = useState(0);
   const enviar = useRef(aoEnviar);
@@ -201,7 +211,7 @@ function Digitar({ chave, centavos, aoEnviar }: { chave: string; centavos: numbe
     const falhar = () => !saiu && setEstado("falhou");
     // Quem entrou na conta não digita o e-mail de novo.
     supabase.auth.getSession().then(({ data }) => abrirFormulario({
-      onde: "cartao-mp", chave, centavos, email: data.session?.user.email,
+      onde: "cartao-mp", chave, centavos, botao, email: data.session?.user.email,
       aoAbrir: () => !saiu && setEstado("aberto"),
       aoFalhar: falhar,
       // O formulário só serve uma vez: depois da resposta, abre outro limpo.
@@ -214,7 +224,7 @@ function Digitar({ chave, centavos, aoEnviar }: { chave: string; centavos: numbe
       saiu = true;
       brick?.unmount();
     };
-  }, [chave, centavos, vez]);
+  }, [chave, centavos, botao, vez]);
 
   return (
     <>
@@ -226,7 +236,7 @@ function Digitar({ chave, centavos, aoEnviar }: { chave: string; centavos: numbe
         </>
       )}
       <div id="cartao-mp" hidden={estado === "falhou"} />
-      <small className="seguro"><Lock aria-hidden /> Crédito, à vista. O número do cartão vai direto para o Mercado Pago. A loja e o iziFood não veem.</small>
+      <small className="seguro"><Lock aria-hidden /> {rodape}</small>
     </>
   );
 }

@@ -120,6 +120,14 @@ export interface Plano extends Precos {
   gratis_ate: string | null;
   /** null: paga por mês. dias fica negativo depois de vencer. */
   anual: { de: string; ate: string; dias: number; vencido: boolean } | null;
+  /** Renovação automática no cartão. em: a próxima cobrança, ou quando seria a primeira. faturas: o que ela paga. */
+  cartao: {
+    situacao: "desligada" | "ligando" | "ligada" | "recusada";
+    em: string;
+    final: string | null;
+    centavos: number;
+    faturas: string[];
+  } | null;
   /** Quanto custam 12 meses para esta loja. 0: não oferece. */
   anual_centavos: number;
   mes: { pedidos: number; vendas_centavos: number; comissao_centavos: number };

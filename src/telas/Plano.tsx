@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BotaoAcao, Janela } from "../componentes/Base";
+import { chamarPix } from "../lib/mercadoPago";
 import { dataCompleta, dia, nomeDoMes, porcento, reais } from "../lib/formato";
 import { chamar } from "../lib/supabase";
 import type { Fatura, Plano, Precos } from "../lib/tipos";
+import { DigitarCartao } from "./cliente/PagarCartao";
 import { PagarPix, PagarPixAutomatico } from "./cliente/PagarPix";
 
 export function descreverPrecos(p: Precos) {
@@ -31,6 +33,10 @@ export const nomeDaFatura = (f: Fatura) => (f.anual_de ? "Plano anual" : nomeDoM
 /** A que está para pagar. O plano anual fica à parte: pedir e não pagar não é dívida. */
 export const faturaAberta = (p: Plano) => [...p.faturas].reverse().find((f) => !f.paga_em && !f.anual_de);
 export const anualAberta = (p: Plano) => p.faturas.find((f) => !f.paga_em && f.anual_de);
+
+/** A renovação automática já vai cobrar esta fatura. */
+export const noCartao = (p: Plano, f?: Fatura) => Boolean(f && p.cartao?.situacao === "ligada" && p.cartao.faturas.includes(f.id));
+const doCartao = (p: Plano) => (p.cartao?.final ? `cartão final ${p.cartao.final}` : "seu cartão");
 
 /** "vence em 3 dias", para completar "O plano anual...". */
 export const venceEm = (dias: number) =>
@@ -69,6 +75,117 @@ function Pagar({ plano, fatura, recarregar }: { plano: Plano; fatura: Fatura; re
   );
 }
 
+/** O cartão paga sozinho, mas quem quiser adianta com Pix. */
+function PagarAntes(props: { plano: Plano; fatura: Fatura; recarregar: () => Promise<void> }) {
+  const [pagando, setPagando] = useState(false);
+  return pagando ? <Pagar {...props} /> : <button className="botao secundario" onClick={() => setPagando(true)}>Pagar agora com Pix</button>;
+}
+
+/** Cadastrar, trocar e desligar o cartão que paga sozinho. */
+function Renovacao({ plano, empresa, recarregar }: { plano: Plano; empresa: string; recarregar: () => Promise<void> }) {
+  const [chave, setChave] = useState<string | null>(null);
+  const [aberta, setAberta] = useState<"cartao" | "desligar" | null>(null);
+  const [erro, setErro] = useState("");
+  const cartao = plano.cartao;
+  const ligando = cartao?.situacao === "ligando";
+  useEffect(() => {
+    chamarPix<{ cartao?: string | null }>({ acao: "estado" }).then((r) => setChave(r.cartao ?? null), () => {});
+  }, []);
+  useEffect(() => {
+    if (!ligando) return;
+    const relogio = setInterval(() => void recarregar(), 10_000);
+    return () => clearInterval(relogio);
+  }, [ligando, recarregar]);
+  if (!cartao || (!chave && cartao.situacao === "desligada")) return null;
+
+  const ligada = cartao.situacao === "ligada" || cartao.situacao === "recusada";
+  const diaDoMes = Number(cartao.em.slice(8));
+  const fatura = faturaAberta(plano);
+  const fechar = () => {
+    setErro("");
+    setAberta(null);
+  };
+  const falhou = erro && <p className="erro" role="alert">{erro}</p>;
+  return (
+    <section className="grupo">
+      <div>
+        <h3>Renovação automática</h3>
+        {cartao.situacao === "recusada" ? (
+          <p className="erro">O {doCartao(plano).replace(/^seu /, "")} não passou. Pague com Pix ou troque o cartão.</p>
+        ) : (
+          <p>
+            {ligando ? "Conferindo o cartão. Isso pode levar alguns minutos."
+              : !ligada ? (plano.anual ? "Cadastre um cartão de crédito, e o plano anual renova sozinho." : "Cadastre um cartão de crédito, e a fatura é paga sozinha todo mês.")
+              : cartao.centavos ? `Ligada. Vamos cobrar ${reais(cartao.centavos)} no ${doCartao(plano)} em ${dataCompleta(cartao.em)}.`
+              : `Ligada no ${doCartao(plano)}. Nada em aberto agora. Quando houver, a cobrança é no dia ${diaDoMes}.`}
+          </p>
+        )}
+      </div>
+      {!ligando && (
+        <div className={ligada && chave ? "lado-a-lado junto" : "acoes"}>
+          {chave && <button className="botao secundario" onClick={() => setAberta("cartao")}>{ligada ? "Trocar cartão" : "Cadastrar cartão"}</button>}
+          {ligada && <button className="botao texto" onClick={() => setAberta("desligar")}>Desligar</button>}
+        </div>
+      )}
+      {aberta === "cartao" && chave && (
+        <Janela espacada titulo={ligada ? "Trocar cartão" : "Renovação automática"} aoFechar={fechar}>
+          {!ligada && (
+            <>
+              <p>
+                Todo dia {diaDoMes}, cobramos no cartão o que estiver em aberto:{" "}
+                {plano.anual ? `a renovação do plano anual, hoje de ${reais(plano.anual_centavos)}, antes de ele vencer`
+                  : plano.mensalidade_centavos ? `a mensalidade, hoje de ${reais(plano.mensalidade_centavos)}` : "a fatura do mês"}
+                {plano.comissao_bps > 0 && ", a comissão dos pedidos da lista"} e os avisos no WhatsApp, se você usar.
+              </p>
+              <p>
+                A primeira cobrança é em <b>{dataCompleta(cartao.em)}</b>. A gente avisa o valor 3 dias antes, e você desliga quando quiser.
+                {fatura && fatura.vence_em < cartao.em && ` A fatura de ${nomeDoMes(fatura.mes)} vence antes disso: pague com Pix.`}
+              </p>
+            </>
+          )}
+          {falhou}
+          <DigitarCartao
+            chave={chave} centavos={cartao.centavos || plano.mensalidade_centavos || plano.anual_centavos} botao={ligada ? "Trocar cartão" : "Ligar renovação automática"}
+            rodape="O número do cartão vai direto para o Mercado Pago, e o iziFood não vê. Para conferir o cartão, pode aparecer uma cobrança pequena, que volta."
+            aoEnviar={async ({ final, ...dados }) => {
+              setErro("");
+              try {
+                await chamarPix({ acao: "renovar", empresa, cartao: dados, final });
+                await recarregar();
+                fechar();
+              } catch (e) {
+                setErro((e as Error).message);
+              }
+            }}
+          />
+        </Janela>
+      )}
+      {aberta === "desligar" && (
+        <Janela espacada titulo="Desligar a renovação automática?" aoFechar={fechar}>
+          <p>
+            O cartão não é mais cobrado, e você volta a pagar com Pix.
+            {plano.anual && ` Seu plano anual continua até ${dataCompleta(plano.anual.ate)}.`}
+          </p>
+          {falhou}
+          <div className="acoes">
+            <BotaoAcao classe="principal" acao={async () => {
+              setErro("");
+              try {
+                await chamar("desligar_renovacao", { p_empresa_id: empresa });
+                await recarregar();
+                fechar();
+              } catch (e) {
+                setErro((e as Error).message);
+              }
+            }}>Desligar</BotaoAcao>
+            <button className="botao texto" onClick={fechar}>Voltar</button>
+          </div>
+        </Janela>
+      )}
+    </section>
+  );
+}
+
 /** Assinar, acompanhar e renovar os 12 meses. */
 function Anual({ plano, empresa, recarregar }: { plano: Plano; empresa: string; recarregar: () => Promise<void> }) {
   const [pagando, setPagando] = useState(false);
@@ -93,7 +210,7 @@ function Anual({ plano, empresa, recarregar }: { plano: Plano; empresa: string; 
             <Pagar plano={plano} fatura={aberta} recarregar={recarregar} />
             <small>
               {plano.gratis_ate ? `Os 12 meses começam em ${dataCompleta(aberta.anual_de!)}, depois dos seus dias grátis. ` : "Os 12 meses começam no dia do pagamento. "}
-              Não renova sozinho: a gente avisa antes de acabar.
+              A gente avisa antes de acabar. Para renovar sozinho, cadastre um cartão depois de pagar.
             </small>
           </>
         ) : (
@@ -121,6 +238,7 @@ function Anual({ plano, empresa, recarregar }: { plano: Plano; empresa: string; 
         <p>
           {anual.dias < 0
             ? conferindo ? "Sua loja está recebendo pedidos enquanto a gente confere o Pix." : `Ele valeu até ${dataCompleta(anual.ate)}. Sua loja não recebe pedidos novos até a renovação.`
+            : noCartao(plano, aberta) ? `Vale até ${dataCompleta(anual.ate)}. Renova sozinho em ${dataCompleta(plano.cartao!.em)}, por ${reais(aberta!.total_centavos)} no ${doCartao(plano)}.`
             : `Vale até ${dataCompleta(anual.ate)}.${anual.dias <= 60 ? ` Ele ${venceEm(anual.dias)}.` : ""}`}
         </p>
       </div>
@@ -132,7 +250,9 @@ function Anual({ plano, empresa, recarregar }: { plano: Plano; empresa: string; 
           </small>
         </>
       ) : (
-        <button className="botao principal" onClick={() => setPagando(true)}>Renovar por {reais(aberta.total_centavos)}</button>
+        <button className={`botao ${noCartao(plano, aberta) ? "secundario" : "principal"}`} onClick={() => setPagando(true)}>
+          {noCartao(plano, aberta) ? "Renovar agora com Pix" : `Renovar por ${reais(aberta.total_centavos)}`}
+        </button>
       ))}
     </section>
   );
@@ -152,10 +272,11 @@ export function JanelaPlano(props: { plano: Plano; empresa: string; aoFechar: ()
         <section className="grupo">
           <div>
             <h3>Fatura de {nomeDoMes(aberta.mes)}</h3>
-            <p>{situacaoFatura(aberta)}. {contaDaFatura(aberta)}.</p>
+            <p>{noCartao(plano, aberta) ? `Vamos cobrar ${reais(aberta.total_centavos)} no ${doCartao(plano)} em ${dia(plano.cartao!.em)}` : situacaoFatura(aberta)}. {contaDaFatura(aberta)}.</p>
           </div>
           {plano.em_atraso && !plano.anual?.vencido && <p className="erro">Seu catálogo está fechado até o pagamento.</p>}
-          <Pagar plano={plano} fatura={aberta} recarregar={props.recarregar} />
+          {noCartao(plano, aberta) && !plano.em_atraso ? <PagarAntes plano={plano} fatura={aberta} recarregar={props.recarregar} />
+            : <Pagar plano={plano} fatura={aberta} recarregar={props.recarregar} />}
         </section>
       )}
       {!plano.anual?.vencido && plano.anual && anual}
@@ -178,6 +299,7 @@ export function JanelaPlano(props: { plano: Plano; empresa: string; aoFechar: ()
           </dl>
         )}
       </section>
+      {(cobra || plano.anual) && <Renovacao plano={plano} empresa={props.empresa} recarregar={props.recarregar} />}
       {!plano.anual && anual}
       {outras.length > 0 && (
         <section className="grupo">

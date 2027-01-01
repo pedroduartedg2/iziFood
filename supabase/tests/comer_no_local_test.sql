@@ -77,7 +77,7 @@ select ok((select z.texto from p('11') x, privado.texto_do_zap(jsonb_populate_re
 select entrar('0a');
 select lives_ok($$ select entregar_no_balcao((p('11')).id) $$, 'a loja encerra quando leva até a mesa');
 select is((p('11')).status::text, 'entregue', 'encerrado');
-select is(planilha_vendas(i('a1'), current_date - 1) -> 0 ->> 'no_local', 'true', 'a planilha separa quem comeu no local');
+select is(planilha_vendas(i('a1'), (now() at time zone 'America/Sao_Paulo')::date) -> 0 ->> 'no_local', 'true', 'a planilha separa quem comeu no local');
 
 -- sem número de mesa: chama pelo nome
 update lojas set mesas = null where id = i('a1');

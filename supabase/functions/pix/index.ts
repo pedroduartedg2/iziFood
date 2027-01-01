@@ -1,4 +1,4 @@
-// Tudo que fala com o Mercado Pago passa por aqui. As regras e o estado ficam no banco (migrations pix_automatico, fatura_automatica, cartao_no_app, cartao_guardado e pagar_ao_fechar).
+// Tudo que fala com o Mercado Pago passa por aqui. As regras e o estado ficam no banco (migrations pix_automatico, fatura_automatica, cartao_no_app, cartao_guardado, pagar_ao_fechar e renovacao_automatica).
 // GET com ?code: a loja voltou da autorização. POST com x-signature: aviso do Mercado Pago.
 // POST com x-segredo: o banco. Outros POST: o app, com { acao }.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -112,7 +112,7 @@ interface Opcoes {
   chave?: string;
   corpo?: unknown;
   aparelho?: string;
-  metodo?: "DELETE";
+  metodo?: "DELETE" | "PUT";
 }
 async function mercadoPago<T>(caminho: string, opcoes: Opcoes = {}): Promise<T> {
   const resposta = await fetch(MERCADO_PAGO + caminho, {
@@ -473,6 +473,165 @@ async function acertarTodas(ids: string[]) {
   return { conferidas: ids.length, falhas: falhas.length };
 }
 
+// --------------------------------------------------------------------------------------- renovação automática
+
+// A loja que usa o iziFood paga o que deve no cartão, todo mês, por uma assinatura na conta de quem opera o iziFood.
+const contaDoIzifood = () => env("MP_ACCESS_TOKEN");
+/** A chave pública da mesma aplicação. Ela vai para o navegador, que monta o formulário do cartão. */
+const chaveDoIzifood = () => (Deno.env.get("MP_ACCESS_TOKEN") && Deno.env.get("MP_PUBLIC_KEY")) || null;
+
+interface Renovacao {
+  id: string;
+  mp_id: string | null;
+  situacao: "criando" | "ativa" | "cancelando" | "encerrada";
+  dia: string;
+  criada_em: string;
+  /** O que está em aberto para a próxima cobrança, e as faturas que isso paga. */
+  centavos: number;
+  faturas: string[];
+  pausar: boolean;
+  inicial: number;
+  devolver: { id: string; pagamento: string; centavos: number }[];
+}
+interface Assinatura {
+  id: string;
+  status: string;
+  external_reference?: string | number;
+  next_payment_date?: string;
+  auto_recurring?: { transaction_amount?: number | string };
+}
+interface Debito {
+  id: string | number;
+  status: string;
+  transaction_amount: number | string;
+  payment?: { id?: string | number; status?: string };
+}
+const emCentavos = (valor?: number | string) => Math.round(Number(valor ?? 0) * 100) || 0;
+/** O dia no Brasil. */
+const diaDe = (data?: string) =>
+  data && !Number.isNaN(Date.parse(data)) ? new Date(data).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }) : null;
+const mudarAssinatura = (id: string, corpo: unknown) =>
+  mercadoPago<Assinatura>(`/preapproval/${id}`, { acesso: contaDoIzifood(), metodo: "PUT", corpo });
+
+const marcarRenovacao = (r: Renovacao, a: Assinatura, faturas: string[], final?: string | null) =>
+  rpc("renovacao_marcar", {
+    p_id: r.id, p_mp_id: a.id, p_dia: diaDe(a.next_payment_date), p_centavos: emCentavos(a.auto_recurring?.transaction_amount), p_faturas: faturas, p_final: final ?? null,
+  });
+
+/** null: deu certo, ou ainda não dá para saber. Um texto: o que dizer para a pessoa. */
+async function cadastrarCartao(id: string, cartao: Cartao, final: string | null): Promise<string | null> {
+  const r = await rpc<Renovacao>("renovacao_ver", { p_id: id });
+  try {
+    if (r.mp_id) {
+      await mudarAssinatura(r.mp_id, { card_token_id: cartao.token });
+      await rpc("renovacao_trocar", { p_id: id, p_final: final });
+      await acertarRenovacao(id).catch((erro) => console.error("acertar renovação", id, erro));
+      return null;
+    }
+    const a = await mercadoPago<Assinatura>("/preapproval", { acesso: contaDoIzifood(), chave: r.id, corpo: {
+      reason: "Plano iziFood",
+      external_reference: r.id,
+      payer_email: cartao.email,
+      card_token_id: cartao.token,
+      auto_recurring: {
+        frequency: 1, frequency_type: "months", currency_id: "BRL",
+        start_date: `${r.dia}T12:00:00.000-03:00`, transaction_amount: r.inicial / 100,
+      },
+      back_url: SITE,
+      status: "authorized",
+    } });
+    await marcarRenovacao(r, a, r.faturas, final);
+    return null;
+  } catch (erro) {
+    console.error("cadastrar cartão", id, erro);
+    if (!(erro instanceof Recusado)) return r.mp_id ? "Não deu certo agora. Tente de novo em instantes." : null; // a rotina procura a resposta
+    if (!r.mp_id) await rpc("renovacao_encerrar", { p_id: id });
+    return /CC_VAL|validation has failed|rejected/i.test(erro.texto)
+      ? "O banco não aprovou este cartão. Confira os dados ou tente outro."
+      : "O cartão não pôde ser cadastrado. Confira os dados e o e-mail, ou tente outro cartão.";
+  }
+}
+
+/** A resposta da criação se perdeu: procura pela nossa referência entre as mais novas. */
+async function procurarAssinatura(id: string): Promise<Assinatura | null> {
+  const { results } = await mercadoPago<{ results?: Assinatura[] }>("/preapproval/search?sort=date_created:desc&limit=50", { acesso: contaDoIzifood() });
+  return results?.find((a) => String(a.external_reference) === id) ?? null;
+}
+
+async function debitosDa(assinatura: string) {
+  const todos: Debito[] = [];
+  for (let total = 1; todos.length < total && todos.length < 300;) {
+    const busca = new URLSearchParams({ preapproval_id: assinatura, limit: "15", offset: String(todos.length) });
+    const { results, paging } = await mercadoPago<{ results?: Debito[]; paging?: { total?: number } }>(`/authorized_payments/search?${busca}`, { acesso: contaDoIzifood() });
+    if (!results?.length) break;
+    todos.push(...results);
+    total = paging?.total ?? 0;
+  }
+  return todos;
+}
+
+/** null: ainda vai ser cobrado, ou já foi resolvido de outro jeito. */
+function situacaoDoDebito(d: Debito) {
+  const pago = d.payment?.status;
+  if (pago === "approved") return "paga";
+  if (pago === "pending" || pago === "authorized" || pago === "in_process") return "andando";
+  return pago === "rejected" || pago === "cancelled" || d.status === "recycling" ? "recusada" : null;
+}
+
+/** Registra o que foi cobrado, devolve o que passou da conta e deixa o valor da próxima cobrança certo. */
+async function acertarRenovacao(id: string) {
+  let r = await rpc<Renovacao | null>("renovacao_ver", { p_id: id });
+  if (!r) return;
+  if (!r.mp_id) {
+    const achada = await procurarAssinatura(id);
+    if (!achada) {
+      // Três minutos depois e ninguém conhece: o pedido não chegou lá.
+      if (Date.now() - new Date(r.criada_em).getTime() > 180_000) await rpc("renovacao_encerrar", { p_id: id });
+      return;
+    }
+    await marcarRenovacao(r, achada, []);
+    r.mp_id = achada.id;
+  }
+  const assinatura = r.mp_id;
+  let a: Assinatura;
+  try {
+    a = await mercadoPago<Assinatura>(`/preapproval/${assinatura}`, { acesso: contaDoIzifood() });
+  } catch (erro) {
+    // O iziFood trocou de conta no Mercado Pago, e a assinatura ficou na antiga.
+    if (erro instanceof Recusado && [403, 404].includes(erro.status)) return void (await rpc("renovacao_encerrar", { p_id: id }));
+    throw erro;
+  }
+  for (const d of await debitosDa(assinatura)) {
+    const situacao = situacaoDoDebito(d);
+    if (!situacao) continue;
+    await rpc("renovacao_debito", {
+      p_id: id, p_mp_id: String(d.id), p_situacao: situacao, p_centavos: emCentavos(d.transaction_amount),
+      p_pagamento: d.payment?.id ? String(d.payment.id) : null,
+    });
+  }
+  r = await rpc<Renovacao>("renovacao_ver", { p_id: id });
+  for (const d of r.devolver) {
+    await mercadoPago(`/v1/payments/${d.pagamento}/refunds`, { acesso: contaDoIzifood(), chave: `${d.id}-devolver`, corpo: { amount: d.centavos / 100 } });
+    await rpc("renovacao_devolvida", { p_mp_id: d.id });
+  }
+  if (r.situacao === "encerrada") return;
+  if (r.situacao === "cancelando") {
+    if (a.status !== "cancelled") await mudarAssinatura(assinatura, { status: "cancelled" });
+    return void (await rpc("renovacao_encerrar", { p_id: id }));
+  }
+  if (a.status === "cancelled") return void (await rpc("renovacao_encerrar", { p_id: id }));
+  if (r.pausar) {
+    if (a.status === "authorized") a = { ...a, ...(await mudarAssinatura(assinatura, { status: "paused" })) };
+  } else if (a.status === "paused") {
+    a = { ...a, ...(await mudarAssinatura(assinatura, { status: "authorized" })) };
+  }
+  // Pausada não aceita mudar o valor.
+  if (!r.pausar && r.centavos > 0 && emCentavos(a.auto_recurring?.transaction_amount) !== r.centavos) {
+    a = { ...a, ...(await mudarAssinatura(assinatura, { auto_recurring: { transaction_amount: r.centavos / 100, currency_id: "BRL" } })) };
+  }
+  await marcarRenovacao(r, a, r.faturas);
+}
+
 // ------------------------------------------------------------------------------------------- ligar a conta
 
 const base64url = (bytes: ArrayBuffer) =>
@@ -601,9 +760,9 @@ function lerCartao(x: unknown): CartaoDoApp | null {
 
 async function pedidoDoApp(req: Request) {
   const corpo = (await req.json().catch(() => ({}))) as {
-    acao?: string; empresa?: string; token?: string; pedido?: string; fatura?: string; cartao?: unknown;
+    acao?: string; empresa?: string; token?: string; pedido?: string; fatura?: string; cartao?: unknown; final?: string;
   };
-  if (corpo.acao === "estado") return responder(200, { disponivel: configurado(), faturas: Boolean(Deno.env.get("MP_ACCESS_TOKEN")) });
+  if (corpo.acao === "estado") return responder(200, { disponivel: configurado(), faturas: Boolean(Deno.env.get("MP_ACCESS_TOKEN")), cartao: chaveDoIzifood() });
   if (!configurado()) return responder(503, { erro: "O Pix automático ainda não está disponível." });
 
   // As permissões são conferidas no banco, com o login de quem chamou. O cliente entra pelo token do pedido.
@@ -621,6 +780,15 @@ async function pedidoDoApp(req: Request) {
   if (corpo.acao === "ligar") {
     const { data, recusa } = await comoPessoa<string>("ligar_mercado_pago", { p_empresa_id: corpo.empresa });
     return recusa ?? responder(200, { url: await linkParaLigar(data!) });
+  }
+  if (corpo.acao === "renovar") {
+    const cartao = lerCartao(corpo.cartao);
+    if (!cartao?.email) return responder(400, { erro: "Confira os dados do cartão e tente de novo." });
+    if (!chaveDoIzifood()) return responder(503, { erro: "A renovação automática ainda não está disponível." });
+    const { data, recusa } = await comoPessoa<string>("ligar_renovacao", { p_empresa_id: corpo.empresa });
+    if (recusa) return recusa;
+    const erro = await cadastrarCartao(data!, cartao, /^\d{4}$/.test(corpo.final ?? "") ? corpo.final! : null);
+    return erro ? responder(400, { erro }) : responder(200, {});
   }
   if (corpo.acao === "cartao") {
     const cartao = corpo.cartao ? lerCartao(corpo.cartao) : null;
@@ -671,9 +839,10 @@ Deno.serve(async (req) => {
     if (req.headers.has("x-segredo")) {
       segredo ??= (await rpc<{ segredo: string }>("segredos_push")).segredo;
       if (!segredo || req.headers.get("x-segredo") !== segredo) return responder(401, { erro: "não autorizado" });
-      const corpo = (await req.json()) as { cobrancas?: string[]; renovar?: string; apagar_cartoes?: string[] };
+      const corpo = (await req.json()) as { cobrancas?: string[]; renovar?: string; apagar_cartoes?: string[]; renovacoes?: string[] };
       if (corpo.renovar) await renovar(corpo.renovar);
       for (const id of corpo.apagar_cartoes ?? []) await apagarCartao(id).catch((erro) => console.error("apagar cartão", id, erro));
+      for (const id of corpo.renovacoes ?? []) await acertarRenovacao(id).catch((erro) => console.error("renovação", id, erro));
       return responder(200, corpo.cobrancas ? await acertarTodas(corpo.cobrancas) : {});
     }
     return await pedidoDoApp(req);

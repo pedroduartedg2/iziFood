@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Janela } from "../componentes/Base";
 import { Esqueleto } from "../componentes/Esqueleto";
 import { baixarCartaz } from "../lib/cartaz";
-import { dataCompleta, reais } from "../lib/formato";
+import { dataCompleta, dia, reais } from "../lib/formato";
 import { chamarPix, type ContaMp } from "../lib/mercadoPago";
 import { chamar } from "../lib/supabase";
 import type { Acesso, Fixo, Loja, Pedido, Plano } from "../lib/tipos";
@@ -21,7 +21,7 @@ import { JanelaMercadoPago } from "./MercadoPago";
 import { JanelaOferta, resumoOferta } from "./Oferta";
 import { JanelaQrLocal } from "./QrLocal";
 import { JanelaBloqueados, JanelaEquipe, JanelaFixos } from "./Pessoas";
-import { anualAberta, faturaAberta as abertaDo, JanelaPlano, situacaoFatura, venceEm } from "./Plano";
+import { anualAberta, faturaAberta as abertaDo, JanelaPlano, noCartao, situacaoFatura, venceEm } from "./Plano";
 import { JanelaWhatsApp, resumoWhatsApp, type WhatsAppDaLoja } from "./WhatsApp";
 
 type Aberta = Ajuste | "mercado-pago" | "perfil" | "cupons" | "fidelidade" | "meio" | "oferta" | "impressao" | "fixos" | "equipe" | "bloqueados" | "unidade" | "plano" | "whatsapp" | "qr" | "qr-local" | "sair" | null;
@@ -127,7 +127,8 @@ export function MinhaLoja(props: {
               contaMp ? "Ligado. O pedido é confirmado sozinho" : "Pare de conferir o banco a cada pedido"),
             dono && cobra && linha("plano", "Plano e faturas", plano.anual?.vencido ? "O plano anual venceu. Renove para voltar a vender"
               : faturaAberta
-              ? `${reais(faturaAberta.total_centavos)}. ${situacaoFatura(faturaAberta)}`
+              ? `${reais(faturaAberta.total_centavos)}${noCartao(plano, faturaAberta) ? ` no cartão em ${dia(plano.cartao!.em)}` : `. ${situacaoFatura(faturaAberta)}`}`
+              : plano.anual && noCartao(plano, anualAberta(plano)) ? `O plano anual renova sozinho em ${dia(plano.cartao!.em)}`
               : plano.anual && plano.anual.dias <= 30 ? (anualAberta(plano)?.informada_em ? "Conferindo o Pix da renovação" : `O plano anual ${venceEm(plano.anual.dias)}`)
               : plano.anual ? `Anual, até ${dataCompleta(plano.anual.ate)}`
               : plano.gratis_ate ? "No período grátis" : "Tudo em dia"),

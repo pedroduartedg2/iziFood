@@ -37,7 +37,7 @@ import { Aceitar, Atrasar, Pausar, Recusar, TirarItens } from "./NaCorreria";
 import { NovoPedido } from "./NovoPedido";
 import { PedidoFeito } from "./PedidoFeito";
 import { Planilha } from "./Planilha";
-import { anualAberta, JanelaPlano, venceEm } from "./Plano";
+import { anualAberta, JanelaPlano, noCartao, venceEm } from "./Plano";
 import { Relatorio } from "./Relatorio";
 import { Avaliacoes, Ganhos, Vendas } from "./Vendas";
 import { LevarJuntas, Lista, MinhaRota, Saidas, TrocarVista, useJuntas } from "./VerPedidos";
@@ -988,7 +988,7 @@ export function Painel(props: {
             <button className="botao principal pequeno" onClick={() => setPlanoAberto(true)}>{plano.anual?.vencido ? "Renovar" : "Pagar"}</button>
           </div>
         )}
-        {plano?.anual && !plano.em_atraso && plano.anual.dias <= 7 && !anualAberta(plano)?.informada_em && (
+        {plano?.anual && !plano.em_atraso && plano.anual.dias <= 7 && !anualAberta(plano)?.informada_em && !noCartao(plano, anualAberta(plano)) && (
           <div className="faixa">
             <span>Seu plano anual {venceEm(plano.anual.dias)}. Depois disso, a loja para de receber pedidos.</span>
             <button className="botao principal pequeno" onClick={() => setPlanoAberto(true)}>Renovar</button>

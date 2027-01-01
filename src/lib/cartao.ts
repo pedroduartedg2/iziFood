@@ -20,6 +20,8 @@ export interface DadosDoCartao {
   email: string;
   documento?: { type: string; number: string };
   aparelho?: string;
+  /** Os 4 últimos números, só para mostrar. */
+  final?: string;
   /** Guarda na conta de quem está pagando, se o pagamento passar. */
   guardar?: boolean;
 }
@@ -152,6 +154,8 @@ export async function abrirFormulario(p: {
   chave: string;
   centavos: number;
   email?: string;
+  /** O que o botão diz. Sem nada, "Pagar". */
+  botao?: string;
   aoAbrir: () => void;
   aoFalhar: () => void;
   aoEnviar: (dados: DadosDoCartao) => Promise<void>;
@@ -164,7 +168,7 @@ export async function abrirFormulario(p: {
       paymentMethods: { minInstallments: 1, maxInstallments: 1, types: { excluded: ["debit_card", "prepaid_card"] } },
       visual: {
         hideFormTitle: true,
-        texts: { formSubmit: "Pagar" },
+        texts: { formSubmit: p.botao ?? "Pagar" },
         style: {
           customVariables: {
             textPrimaryColor: cor("--tinta"), textSecondaryColor: cor("--cinza"),
@@ -182,12 +186,12 @@ export async function abrirFormulario(p: {
       onError: (erro: { type?: string; message?: string }) => {
         if (erro.type === "critical") p.aoFalhar();
       },
-      onSubmit: ({ token, payment_method_id, payer }: Formulario) => {
+      onSubmit: ({ token, payment_method_id, payer }: Formulario, mais?: { lastFourDigits?: string }) => {
         const { type, number } = payer.identification ?? {};
         return p.aoEnviar({
           token, bandeira: payment_method_id, email: payer.email ?? p.email ?? "",
           documento: type && number ? { type, number } : undefined,
-          aparelho: window.MP_DEVICE_SESSION_ID,
+          aparelho: window.MP_DEVICE_SESSION_ID, final: mais?.lastFourDigits,
         });
       },
     },

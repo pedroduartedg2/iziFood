@@ -156,7 +156,7 @@ select is((select anual ->> 'ate' from admin_perfis() where id = eu()), null, 'd
 select ok(aberta(), 'sem fechar');
 select throws_ok($$ select admin_encerrar_anual(eu()) $$, 'P0001', null, 'e não há mais o que encerrar');
 reset role;
-select is(privado.mes_tem_mensalidade(eu(), date_trunc('month', hoje())::date), false, 'o mês da troca não paga');
+select is(privado.mes_tem_mensalidade(eu(), date_trunc('month', hoje())::date), hoje() = date_trunc('month', hoje())::date, 'o mês da troca só paga se ela foi no dia 1º');
 select is(privado.mes_tem_mensalidade(eu(), (date_trunc('month', hoje()) + interval '1 month')::date), true, 'o seguinte já paga');
 
 -- ------------------------------------------------------------------ a loja compra no app

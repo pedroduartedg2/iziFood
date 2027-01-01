@@ -509,7 +509,7 @@ const FUNCOES: Record<string, (e: EstadoDemo, p: Parametros) => unknown> = {
       id: "fatura-1", mes, ...fechado, mensalidade_centavos: tabela.mensalidade_centavos, whatsapp_centavos: 0, total_centavos: fechado.comissao_centavos + tabela.mensalidade_centavos,
       vence_em: `${este.slice(0, 8)}10`, informada_em: `${este}T12:00:00Z`, paga_em: `${este}T12:00:00Z`, vencida: false, anual_de: null, anual_ate: null,
     };
-    return { mensalidade_centavos: tabela.mensalidade_centavos, comissao_bps: tabela.comissao_bps, gratis_ate: null, anual: null, anual_centavos: 0, mes: conta(este), em_atraso: false, pix: null, faturas: p.p_empresa_id === LOJA ? [fatura] : [] };
+    return { mensalidade_centavos: tabela.mensalidade_centavos, comissao_bps: tabela.comissao_bps, gratis_ate: null, anual: null, anual_centavos: 0, cartao: null, mes: conta(este), em_atraso: false, pix: null, faturas: p.p_empresa_id === LOJA ? [fatura] : [] };
   },
 
   confirmar_pedido: (e, p) => {

@@ -3,14 +3,15 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { BotaoAcao, Campo, Janela, Vazio } from "../componentes/Base";
 import { Esqueleto } from "../componentes/Esqueleto";
 import { CampoDinheiro, Escolha } from "../componentes/Campos";
-import { dataCompleta, linkWhatsApp, paraCentavos, reais } from "../lib/formato";
+import { dataCompleta, dia, linkWhatsApp, paraCentavos, reais } from "../lib/formato";
 import { chamarPix } from "../lib/mercadoPago";
 import { normalizarChave, type TipoChave, tipoDaChave } from "../lib/pix";
 import { chamar } from "../lib/supabase";
 import type { Fatura, Precos, ResumoAnual } from "../lib/tipos";
 import { contaDaFatura, descreverPrecos, nomeDaFatura, situacaoAnual, situacaoFatura, venceEm } from "./Plano";
 
-type FaturaDaLoja = Fatura & { nome: string; telefone: string };
+/** cartao_em: a renovação automática cobra sozinha neste dia. */
+type FaturaDaLoja = Fatura & { nome: string; telefone: string; cartao_em: string | null };
 
 interface LojaNoAnual { id: string; nome: string; anual: ResumoAnual }
 
@@ -113,7 +114,7 @@ export function Cobranca() {
                 <div className="taxa"><b>{reais(f.total_centavos)}</b></div>
               </header>
               <p className={f.vencida || f.informada_em ? "cobranca cobrar" : "cobranca"}>
-                {f.informada_em ? "A loja avisou que pagou" : situacaoFatura(f)}
+                {f.informada_em ? "A loja avisou que pagou" : f.cartao_em ? `O cartão da loja paga sozinho em ${dia(f.cartao_em)}` : situacaoFatura(f)}
               </p>
               <p>{contaDaFatura(f)}</p>
               <div className="acoes">
@@ -353,7 +354,7 @@ export function JanelaAnual(props: { loja: LojaNoAnual; aoFechar: () => void; ao
         </div>
         <small>
           A loja recebe a confirmação agora e avisos por e-mail e no celular 30, 15, 7, 3 e 1 dia antes de vencer. Sem renovar, ela para de
-          receber pedidos, e os avisos continuam. Ela renova com Pix em Plano e faturas.
+          receber pedidos, e os avisos continuam. Ela renova com Pix em Plano e faturas, ou sozinha, se cadastrar um cartão.
         </small>
         {falhou}
         <div className="acoes">
